@@ -1,0 +1,28 @@
+# Prevent host macOS/Windows virtualenvs and node_modules from leaking into Linux image
+.venv/
+**/.venv/
+venv/
+**/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Local runtime state & secrets
+data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+
+# Caches & tooling
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.git/
+.DS_Store
+specs/
+

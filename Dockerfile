@@ -15,19 +15,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends sqlite3 \
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
-COPY backend/pyproject.toml ./backend/
+ENV UV_LINK_MODE=copy
+COPY backend/pyproject.toml backend/uv.lock* ./backend/
 RUN cd backend && uv sync --no-dev
 
-COPY backend/ ./backend/
+COPY backend/alembic.ini ./backend/alembic.ini
+COPY backend/alembic ./backend/alembic
+COPY backend/app ./backend/app
+COPY backend/content ./backend/content
 COPY scripts/backup.sh ./scripts/backup.sh
 RUN chmod +x ./scripts/backup.sh
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
 
+ENV PATH="/app/backend/.venv/bin:${PATH}"
 ENV DATABASE_URL=sqlite:////data/brightspark.db
 ENV FRONTEND_DIST_DIR=/app/frontend/dist
 ENV PYTHONUNBUFFERED=1
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "cd /app/backend && .venv/bin/alembic upgrade head && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000"]
-
+CMD ["sh", "-c", "cd /app/backend && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
