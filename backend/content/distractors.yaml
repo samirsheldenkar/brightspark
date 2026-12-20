@@ -1,0 +1,54 @@
+distractors:
+  # Maths
+  off_by_one_table: Off by one multiple when recalling times tables
+  wrong_operation_add_sub: Added or subtracted instead of multiplying or dividing
+  rounded_wrong_direction: Rounded in the wrong direction at the halfway or lower digit
+  rounded_wrong_place: Rounded to the wrong place value column (e.g. tens instead of hundreds)
+  roman_numeral_order: Misread subtractive Roman numeral order (e.g. IV or IX)
+  unit_fraction_only: Found the unit fraction but forgot to multiply by the numerator
+  inverted_fraction_step: Divided by the numerator instead of the denominator
+  base_100_time_error: Treated an hour as 100 minutes instead of 60 minutes
+  elapsed_time_direction: Subtracted time instead of adding (or vice versa)
+  am_pm_confusion: Confused am and pm when crossing midday or midnight
+  perimeter_area_confusion: Confused perimeter (around the outside) with area (inside)
+  forgot_all_four_sides: Added only two sides instead of all four sides for perimeter
+  money_pounds_pence_error: Misplaced the decimal point between pounds and pence
+  forgot_second_step: Completed only the first step of a two-step word problem
+  wrong_change_subtraction: Added cost to paid amount instead of subtracting for change
+
+  # English
+  opposite_meaning_trap: Picked an antonym when asked for a synonym (or vice versa)
+  near_sound_word: Chose a word that looks or sounds similar rather than matching the meaning
+  wrong_word_class: Confused word classes (e.g. adjective vs adverb or noun vs verb)
+  homophone_confusion: Confused two homophones with different meanings
+  plural_apostrophe_error: Added an apostrophe to a simple plural noun
+  contraction_vs_possession: Confused a contraction with a possessive form (e.g. it's vs its)
+  missing_speech_punctuation: Missed punctuation inside or around inverted commas
+  literal_misread: Misread a detail from the wrong line of the passage
+  over_inference: Guessed beyond what the passage clues actually support
+  wrong_context_meaning: Chose a different dictionary meaning that does not fit this sentence
+
+  # Verbal Reasoning
+  surface_link_distractor: Grouped words by a surface feature instead of the true category
+  invalid_compound_order: Reversed the order of the compound word halves
+  partial_word_match: Picked a word contained inside a single word rather than spanning two words
+  wrong_shift_direction: Shifted letters backward instead of forward (or vice versa)
+  off_by_one_shift: Off by one letter when counting alphabet shifts
+  ignored_alternating_rule: Missed that the sequence alternates between two different steps
+  constant_vs_doubling: Assumed a constant addition step instead of doubling or growing jumps
+  tracked_only_one_letter: Tracked only the first letter in a letter-pair sequence
+
+  # Non-Verbal & Spatial Reasoning
+  wrong_rotation_direction: Rotated anticlockwise instead of clockwise (or vice versa)
+  wrong_rotation_angle: Turned by 90° instead of 180° (or vice versa)
+  wrong_fill_pattern: Missed the shading/fill progression rule
+  wrong_shape_count: Miscounted the number of shapes in the pattern
+  wrong_dot_corner: Placed the inner dot in the wrong corner
+  wrong_shape_kind: Changed the base shape incorrectly
+  partial_rule_match: Followed one rule correctly but missed the second changing rule
+  mirror_flip_decoy: Picked a mirror-flipped decoy instead of a true rotation
+  wrong_mirror_axis: Reflected across the wrong axis (vertical instead of horizontal, or vice versa)
+  rotation_instead_of_reflection: Rotated the figure instead of reflecting it across the mirror line
+  numeric_calculation_error: Calculation slip on a numeric answer
+  short_input_mismatch: Answer spelling or wording did not match the target word
+

@@ -1,0 +1,367 @@
+# 5 original UK Year 4 curated passages (150-220 words each), 4 tagged questions per passage.
+passages:
+  - id: "lantern_harbour"
+    title: "The Lantern at Saltwick Harbour"
+    year_band: "Y4"
+    paragraphs:
+      - "A chilly October mist curled over Saltwick Harbour as Clara zipped up her yellow waterproof jacket. Every Saturday morning, she helped her grandfather inspect the brass harbour lantern at the end of the stone jetty. Although the old beacon was no longer needed by large ferries, local fishing boats still relied on its steady amber glow whenever sea fog rolled in."
+      - "Halfway along the slippery flagstones, Clara spotted a tangled bundle of blue nylon rope wedged between two iron rings. Beside it sat a small wooden crate stamped with faded white letters: 'M.V. Kestrel'. Grandad frowned and tapped his pocket watch. 'The Kestrel sailed out at dawn,' he murmured, 'and Old Arthur never leaves his spare mooring rope behind.'"
+      - "Without wasting a moment, Clara knelt carefully and checked the knot. The frayed end showed a clean diagonal cut, as though it had snapped suddenly against a sharp barnacle. She tucked the rope neatly under her arm and hurried back toward the harbourmaster's hut. By the time the amber lantern flickered to life against the grey afternoon, Arthur's trawler was already chugging safely around the headland."
+    questions:
+      - id: "lh_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [1, 2]
+        stem: "What colour waterproof jacket was Clara wearing in paragraph 1?"
+        answer: "Yellow"
+        distractors:
+          - ["Blue", "literal_misread"]
+          - ["Amber", "literal_misread"]
+          - ["Grey", "literal_misread"]
+          - ["White", "literal_misread"]
+        hints:
+          - "Scan the very first sentence of the passage."
+          - "Look right before the words 'waterproof jacket'."
+          - "Paragraph 1 says Clara zipped up her yellow waterproof jacket."
+        explanation: "Paragraph 1 explicitly states that Clara 'zipped up her yellow waterproof jacket'."
+      - id: "lh_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [2]
+        stem: "What was stamped on the small wooden crate Clara found?"
+        answer: "M.V. Kestrel"
+        distractors:
+          - ["Saltwick Harbour", "literal_misread"]
+          - ["Old Arthur", "literal_misread"]
+          - ["Amber Beacon", "literal_misread"]
+          - ["Brass Lantern", "literal_misread"]
+        hints:
+          - "Look in paragraph 2 where Clara spots the wooden crate."
+          - "Check the words printed in faded white letters inside quotation marks."
+          - "The crate was stamped with 'M.V. Kestrel'."
+        explanation: "Paragraph 2 says the wooden crate was stamped with faded white letters: 'M.V. Kestrel'."
+      - id: "lh_q3"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [2]
+        stem: "Why did Grandad frown when he saw the mooring rope on the jetty?"
+        answer: "He realised something unusual had happened because Arthur was normally very tidy."
+        distractors:
+          - ["He was annoyed that Clara arrived late on Saturday.", "over_inference"]
+          - ["He wanted to sell the blue rope to the large ferries.", "over_inference"]
+          - ["He had forgotten his pocket watch at home.", "literal_misread"]
+          - ["He was angry that the lantern had broken.", "over_inference"]
+        hints:
+          - "Read what Grandad murmurs right after he frowns in paragraph 2."
+          - "He says Arthur 'never leaves his spare mooring rope behind'."
+          - "Because Arthur is normally careful, leaving the rope behind warned Grandad something was wrong."
+        explanation: "Grandad notes that Arthur never leaves his spare rope behind, suggesting something unexpected happened."
+      - id: "lh_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [3]
+        stem: "In paragraph 3, what does the word 'frayed' tell us about the end of the rope?"
+        answer: "Its threads were worn and coming apart."
+        distractors:
+          - ["It was freshly painted bright blue.", "wrong_context_meaning"]
+          - ["It was frozen solid in the mist.", "over_inference"]
+          - ["It was tied into a neat bow.", "wrong_context_meaning"]
+          - ["It was brand new from the shop.", "wrong_context_meaning"]
+        hints:
+          - "Look at the sentence in paragraph 3 describing how the rope snapped against a barnacle."
+          - "Think about what rope fibres look like when they rub against sharp rocks and snap."
+          - "'Frayed' means the strands at the end are unravelled and worn."
+        explanation: "In context, 'frayed' describes rope strands that are worn and unravelling where it snapped."
+
+  - id: "clockwork_robin"
+    title: "The Clockwork Robin"
+    year_band: "Y4"
+    paragraphs:
+      - "Inside Mr Finch's dusty repair shop on Elm Street, shelves groaned beneath antique teapots, brass compasses, and ticking grandfather clocks. Ten-year-old Noah loved visiting after school because Mr Finch let him inspect the tiny gears through a jeweller's magnifying lens. Today, however, a curious velvet box sat alone on the velvet workbench."
+      - "Mr Finch lifted the lid to reveal a mechanical robin no larger than a plum. Its copper feathers had dulled to dark brown, and one miniature wing hung slightly crooked. 'A lady brought this in from her attic,' Mr Finch explained, turning a silver key underneath the bird's belly. Nothing happened except a faint metallic click."
+      - "Noah squinted through the lens and noticed a speck of dried candle wax jammed tightly between two golden cogs. Using a wooden toothpick, Mr Finch gently nudged the crumb free and oiled the tiny axle. On the next turn of the silver key, the little robin puffed its chest, fluttered both wings, and sang three clear, bell-like notes."
+    questions:
+      - id: "cr_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [1]
+        stem: "Where was Mr Finch's repair shop located?"
+        answer: "On Elm Street"
+        distractors:
+          - ["Beside the harbour", "literal_misread"]
+          - ["Inside a school attic", "literal_misread"]
+          - ["On Oak Avenue", "literal_misread"]
+          - ["In a clock tower", "literal_misread"]
+        hints:
+          - "Check the opening words of paragraph 1."
+          - "Look for the street name mentioned right after 'repair shop'."
+          - "Paragraph 1 says Mr Finch's shop is on Elm Street."
+        explanation: "The first sentence tells us Mr Finch's dusty repair shop is on Elm Street."
+      - id: "cr_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [3]
+        stem: "What was stopping the clockwork robin from working properly?"
+        answer: "A speck of dried candle wax jammed between two cogs."
+        distractors:
+          - ["A missing silver key.", "literal_misread"]
+          - ["A broken wooden toothpick.", "literal_misread"]
+          - ["Dust inside a brass compass.", "literal_misread"]
+          - ["A cracked magnifying lens.", "literal_misread"]
+        hints:
+          - "Read the first sentence of paragraph 3."
+          - "What did Noah spot when he squinted through the magnifying lens?"
+          - "He noticed dried candle wax jammed tightly between two golden cogs."
+        explanation: "Paragraph 3 states that 'a speck of dried candle wax jammed tightly between two golden cogs'."
+      - id: "cr_q3"
+        skill_tag: "inference"
+        level: 1
+        highlight_lines: [1]
+        stem: "What does the phrase 'shelves groaned beneath antique teapots' suggest about the shop?"
+        answer: "The shelves were packed full of heavy old objects."
+        distractors:
+          - ["The shelves were haunted by noisy ghosts.", "over_inference"]
+          - ["The shop was almost empty and newly built.", "literal_misread"]
+          - ["Mr Finch only repaired wooden furniture.", "over_inference"]
+          - ["The teapots were all made of light paper.", "literal_misread"]
+        hints:
+          - "Think about why a wooden shelf might sound like it is 'groaning'."
+          - "It is figurative language showing there is a lot of weight resting on the shelves."
+          - "The shelves were heavily loaded with many old items."
+        explanation: "'Groaned beneath' shows the shelves were weighed down by lots of heavy antique items."
+      - id: "cr_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [2]
+        stem: "Which word is closest in meaning to 'miniature' as used in paragraph 2?"
+        answer: "Tiny"
+        distractors:
+          - ["Shiny", "wrong_context_meaning"]
+          - ["Crooked", "literal_misread"]
+          - ["Noisy", "wrong_context_meaning"]
+          - ["Heavy", "wrong_context_meaning"]
+        hints:
+          - "Paragraph 2 says the mechanical robin was 'no larger than a plum'."
+          - "If the whole bird is plum-sized, how big would its 'miniature wing' be?"
+          - "'Miniature' means very small or tiny."
+        explanation: "'Miniature' means a very small version of something—closest in meaning to 'tiny'."
+
+  - id: "hedgerow_highway"
+    title: "The Hedgerow Highway"
+    year_band: "Y4"
+    paragraphs:
+      - "To a hurried walker, a countryside hedgerow may look like an ordinary wall of hawthorn, hazel, and prickly brambles. To Britain's wildlife, however, a dense hedge is a bustling motorway that links woods, meadows, and ponds safely together. Without these leafy corridors, small mammals would have to dart across open fields where hungry owls and foxes can easily spot them."
+      - "Hedgehogs rely heavily on hedgerows during spring and autumn. Under the tangled roots, dry fallen leaves create warm tunnels where they sleep through the bright daytime hours. Once twilight settles, a hedgehog trots out to hunt beetles, caterpillars, and earthworms, sometimes travelling over two kilometres in a single night."
+      - "Farmers and volunteers across the UK now plant thousands of metres of new native hedging each winter. They trim hedges in late winter rather than summer so nesting robins and wrens are never disturbed. Even a simple gap at the base of a garden fence—a 'hedgehog highway'—can help these spiky travellers explore safely."
+    questions:
+      - id: "hh_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [2]
+        stem: "How far can a hedgehog travel in a single night according to paragraph 2?"
+        answer: "Over two kilometres"
+        distractors:
+          - ["Exactly two metres", "literal_misread"]
+          - ["Ten kilometres", "literal_misread"]
+          - ["Half a kilometre", "literal_misread"]
+          - ["Twenty centimetres", "literal_misread"]
+        hints:
+          - "Look at the final sentence of paragraph 2."
+          - "Find the metric distance mentioned right before 'in a single night'."
+          - "Paragraph 2 says hedgehogs can travel 'over two kilometres in a single night'."
+        explanation: "Paragraph 2 explicitly says a hedgehog may travel 'over two kilometres in a single night'."
+      - id: "hh_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [3]
+        stem: "Why do farmers trim hedges in late winter rather than summer?"
+        answer: "So nesting birds like robins and wrens are not disturbed."
+        distractors:
+          - ["Because hawthorn only grows in winter.", "literal_misread"]
+          - ["Because foxes sleep inside the hedges in summer.", "over_inference"]
+          - ["Because beetles eat the shears in summer.", "over_inference"]
+          - ["Because walkers prefer tall hedges in winter.", "literal_misread"]
+        hints:
+          - "Read the second sentence of paragraph 3."
+          - "Look right after the words 'rather than summer so...'."
+          - "They avoid summer trimming so nesting robins and wrens are never disturbed."
+        explanation: "Paragraph 3 states hedges are trimmed in late winter 'so nesting robins and wrens are never disturbed'."
+      - id: "hh_q3"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [1]
+        stem: "Why does the author call a hedgerow a 'bustling motorway' in paragraph 1?"
+        answer: "Because many animals travel along it safely between different habitats."
+        distractors:
+          - ["Because cars drive through the middle of the bushes.", "literal_misread"]
+          - ["Because it is made of grey tarmac and concrete.", "wrong_context_meaning"]
+          - ["Because it is completely silent and deserted.", "wrong_context_meaning"]
+          - ["Because only foxes are allowed to use it.", "over_inference"]
+        hints:
+          - "Think about what a motorway does—it connects places for lots of travellers."
+          - "Paragraph 1 says hedgerows link 'woods, meadows, and ponds safely together'."
+          - "The metaphor shows hedges are busy travel routes for wildlife."
+        explanation: "Comparing a hedge to a 'bustling motorway' highlights that many creatures travel along it to move safely between habitats."
+      - id: "hh_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [2]
+        stem: "In paragraph 2, what time of day does 'twilight' describe?"
+        answer: "The dim light just after sunset as evening begins."
+        distractors:
+          - ["The brightest hour right at midday.", "wrong_context_meaning"]
+          - ["Early morning when the sun rises high.", "wrong_context_meaning"]
+          - ["The middle of a winter blizzard.", "over_inference"]
+          - ["A sunny afternoon at lunchtime.", "wrong_context_meaning"]
+        hints:
+          - "Paragraph 2 says hedgehogs sleep during the 'bright daytime hours' and trot out once 'twilight settles'."
+          - "They then travel 'in a single night', so twilight comes right between daytime and night."
+          - "'Twilight' is the soft dusk light just after sunset."
+        explanation: "Since hedgehogs sleep in daytime and hunt through the night, 'twilight' means dusk—just as evening turns to night."
+
+  - id: "canal_narrowboat"
+    title: "Through the Seven Locks"
+    year_band: "Y4"
+    paragraphs:
+      - "Painted forest green with cheerful red roses along its bow, the narrowboat 'Kingfisher' glided smoothly along the Kennet and Avon Canal. It was Tariq's first family holiday afloat, and his favourite job was operating the heavy wooden lock gates with a curved iron windlass."
+      - "At lock number four, Tariq cranked the metal paddle slowly upward. White water surged through the sluice, lifting the narrowboat three metres higher inside the brick chamber until it sat level with the upper canal. His younger sister, Zara, cheered from the stern while holding tightly onto their terrier, Pip, who barked excitedly at a pair of gliding swans."
+      - "Once the upper gates swung wide, Mum steered gently forward into a sunny stretch lined with weeping willows. A moorhen bobbed into the reeds as they drifted past an arched stone bridge. 'Only three locks left before tea and jam scones,' Dad called out, checking the kettle whistling below deck."
+    questions:
+      - id: "cn_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [1]
+        stem: "What was the name of Tariq's family narrowboat?"
+        answer: "Kingfisher"
+        distractors:
+          - ["Moorhen", "literal_misread"]
+          - ["Willow", "literal_misread"]
+          - ["Kestrel", "literal_misread"]
+          - ["Kennet", "literal_misread"]
+        hints:
+          - "Look at the first sentence of paragraph 1."
+          - "Find the name inside single quotation marks after 'the narrowboat'."
+          - "The narrowboat was called 'Kingfisher'."
+        explanation: "Paragraph 1 names the narrowboat 'Kingfisher'."
+      - id: "cn_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [2]
+        stem: "How many metres higher did the water lift the boat at lock number four?"
+        answer: "Three metres"
+        distractors:
+          - ["Four metres", "literal_misread"]
+          - ["Seven metres", "literal_misread"]
+          - ["Two metres", "literal_misread"]
+          - ["One metre", "literal_misread"]
+        hints:
+          - "Scan paragraph 2 for the word 'metres'."
+          - "Don't confuse the lock number (four) with the height lifted."
+          - "Paragraph 2 says white water lifted the boat 'three metres higher'."
+        explanation: "Paragraph 2 states the water lifted the narrowboat 'three metres higher inside the brick chamber'."
+      - id: "cn_q3"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [2]
+        stem: "Why was Zara holding tightly onto Pip at lock number four?"
+        answer: "Pip was excited by the swans and might have jumped into the water."
+        distractors:
+          - ["Pip was fast asleep on the cabin floor.", "literal_misread"]
+          - ["Zara wanted Pip to turn the iron windlass.", "over_inference"]
+          - ["Pip was frightened of the jam scones.", "over_inference"]
+          - ["Zara did not like the weeping willows.", "over_inference"]
+        hints:
+          - "Read the last sentence of paragraph 2 carefully."
+          - "Notice Pip 'barked excitedly at a pair of gliding swans' while on a boat."
+          - "Zara held Pip tightly to stop the excited dog jumping toward the swans."
+        explanation: "Because Pip was barking excitedly at swans on the canal, Zara held onto him tightly to keep him safe."
+      - id: "cn_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [2]
+        stem: "In paragraph 2, what does the verb 'surged' tell us about how the water entered the lock?"
+        answer: "It rushed in powerfully and rapidly."
+        distractors:
+          - ["It dripped in one slow drop at a time.", "wrong_context_meaning"]
+          - ["It froze into sheets of solid ice.", "wrong_context_meaning"]
+          - ["It dried up completely.", "wrong_context_meaning"]
+          - ["It floated gently upward like mist.", "wrong_context_meaning"]
+        hints:
+          - "Notice the water was 'white water' lifting a heavy narrowboat three metres up."
+          - "Does 'surged' suggest a gentle trickle or a sudden powerful rush?"
+          - "'Surged' means rushed forward suddenly with great force."
+        explanation: "'Surged' conveys a strong, rapid rush of water filling the lock chamber."
+
+  - id: "roman_mosaic"
+    title: "The Buried Mosaic"
+    year_band: "Y4"
+    paragraphs:
+      - "During a dry August afternoon in Cirencester, Year 4 pupil Ethan was helping his aunt weed an overgrown corner of her vegetable patch. When his hand trowel struck something unexpectedly flat and hard beneath the soil, he expected another plain chunk of limestone. Instead, brushing away the loose earth revealed a tiny square of terracotta red beside a piece of creamy white."
+      - "Curious, Aunt Helen fetched a soft paintbrush and a watering can. As they gently rinsed the dusty stones, a curving band of dark blue tiles appeared, forming the sleek tail of a leaping dolphin. Every cube—called a tessera—was barely wider than Ethan's thumbnail, yet fitted together like a jigsaw puzzle."
+      - "That evening, a local archaeologist visited with a sketchbook and measuring tape. She explained that nearly two thousand years ago, Cirencester had been Corinium, one of the grandest towns in Roman Britain. Ethan grinned as he realised a Roman family had once walked across the very same dolphin pattern in their sunlit courtyard."
+    questions:
+      - id: "rm_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [2]
+        stem: "What creature was pictured in the dark blue mosaic tiles?"
+        answer: "A dolphin"
+        distractors:
+          - ["A lion", "literal_misread"]
+          - ["An eagle", "literal_misread"]
+          - ["A horse", "literal_misread"]
+          - ["A tortoise", "literal_misread"]
+        hints:
+          - "Scan paragraph 2 for the animal formed by the curving dark blue tiles."
+          - "Read right after 'forming the sleek tail of...'."
+          - "The tiles showed a leaping dolphin."
+        explanation: "Paragraph 2 says the dark blue tiles formed 'the sleek tail of a leaping dolphin'."
+      - id: "rm_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [3]
+        stem: "What was the Roman name for Cirencester?"
+        answer: "Corinium"
+        distractors:
+          - ["Tessera", "literal_misread"]
+          - ["Terracotta", "literal_misread"]
+          - ["Londinium", "over_inference"]
+          - ["Britannia", "literal_misread"]
+        hints:
+          - "Look in paragraph 3 where the local archaeologist explains the town's history."
+          - "Find the capitalised Roman town name right after 'Cirencester had been'."
+          - "The Roman name was Corinium."
+        explanation: "Paragraph 3 states that 'Cirencester had been Corinium, one of the grandest towns in Roman Britain'."
+      - id: "rm_q3"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [2]
+        stem: "Why did Aunt Helen choose a soft paintbrush instead of a metal spade to clean the tiles?"
+        answer: "She wanted to uncover the delicate ancient tiles without scratching or breaking them."
+        distractors:
+          - ["She planned to paint the white tiles bright blue.", "over_inference"]
+          - ["She had lost her garden trowel in the grass.", "literal_misread"]
+          - ["She thought the tiles were made of wet clay.", "over_inference"]
+          - ["The archaeologist told her to paint a dolphin.", "literal_misread"]
+        hints:
+          - "Think about how fragile two-thousand-year-old mosaic tiles might be."
+          - "Notice the word 'gently' in paragraph 2."
+          - "A soft brush removes earth without damaging the ancient stones."
+        explanation: "Using a soft paintbrush and rinsing gently shows Aunt Helen took care not to damage the ancient mosaic."
+      - id: "rm_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [1]
+        stem: "What does Ethan expecting 'another plain chunk of limestone' tell us about the garden soil?"
+        answer: "They had already dug up ordinary limestone rocks there many times before."
+        distractors:
+          - ["Ethan had never seen a stone in his life.", "over_inference"]
+          - ["The garden was filled only with terracotta pots.", "literal_misread"]
+          - ["Aunt Helen was building a brand-new limestone wall.", "over_inference"]
+          - ["Ethan already knew a Roman villa lay underneath.", "over_inference"]
+        hints:
+          - "Pay close attention to the clue word 'another'."
+          - "Why would someone expect 'another' plain chunk of limestone?"
+          - "Because finding ordinary limestone pieces in that soil was very common."
+        explanation: "The word 'another' implies Ethan and his aunt frequently encountered ordinary chunks of limestone while gardening."
+

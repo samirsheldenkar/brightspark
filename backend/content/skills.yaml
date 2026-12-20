@@ -1,0 +1,244 @@
+skills:
+  # ---------------- MATHS (6 Year 4 Skills) ----------------
+  - id: maths.times_tables_inverse
+    subject: maths
+    category: multiplication_division
+    title: Times Tables & Inverse Division
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.times_tables_inverse
+    interaction: numeric
+    rule_summary: Multiplication and division are opposites—if you know 7 × 8 = 56, then 56 ÷ 8 = 7.
+
+  - id: maths.place_value_rounding
+    subject: maths
+    category: number_place_value
+    title: Place Value & Rounding
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.place_value_rounding
+    interaction: mcq
+    rule_summary: Look one digit to the right of the place you are rounding to—5 or more rounds up, 4 or less rounds down.
+
+  - id: maths.fractions_of_amounts
+    subject: maths
+    category: fractions
+    title: Fractions of Amounts
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.fractions_of_amounts
+    interaction: numeric
+    rule_summary: Divide the whole amount by the bottom number (denominator), then multiply by the top number (numerator).
+
+  - id: maths.elapsed_time
+    subject: maths
+    category: measurement_time
+    title: Elapsed Time & Clocks
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.elapsed_time
+    interaction: mcq
+    rule_summary: Remember there are 60 minutes in an hour—jump to the next full hour first, then add the leftover minutes.
+
+  - id: maths.perimeter_area
+    subject: maths
+    category: geometry_measurement
+    title: Perimeter & Area
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.perimeter_area
+    interaction: numeric
+    rule_summary: Perimeter is the total distance all the way around the outside; area is the space inside (length × width for rectangles).
+
+  - id: maths.money_word_problems
+    subject: maths
+    category: money_word_problems
+    title: UK Money Word Problems
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.money_word_problems
+    interaction: numeric
+    rule_summary: Remember £1 equals 100p—work out the total cost of the items first, then subtract from what you paid to find the change.
+
+  # ---------------- ENGLISH (6 Year 4 Skills) ----------------
+  - id: english.synonyms_antonyms
+    subject: english
+    category: vocabulary
+    title: Synonyms & Antonyms
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.synonyms_antonyms
+    interaction: mcq
+    rule_summary: A synonym has nearly the same meaning, while an antonym means the opposite—check the word class matches too.
+
+  - id: english.homophones
+    subject: english
+    category: spelling_homophones
+    title: Homophones in Context
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.homophones
+    interaction: mcq
+    rule_summary: Homophones sound alike but have different meanings and spellings—read the whole sentence to check which meaning fits.
+
+  - id: english.word_classes
+    subject: english
+    category: grammar
+    title: Word Classes (Parts of Speech)
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.word_classes
+    interaction: mcq
+    rule_summary: Check what job the word does in the sentence—nouns name things, verbs show actions/states, adjectives describe nouns, and adverbs describe verbs.
+
+  - id: english.apostrophes_punctuation
+    subject: english
+    category: punctuation
+    title: Apostrophes & Punctuation
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.apostrophes_punctuation
+    interaction: mcq
+    rule_summary: Use an apostrophe for missing letters (don't) or ownership (the dog's bowl), never just to make a plain plural.
+
+  - id: english.comprehension_retrieval
+    subject: english
+    category: comprehension
+    title: Comprehension — Fact Retrieval
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.comprehension_retrieval
+    interaction: mcq
+    rule_summary: Scan the numbered lines in the passage for exact key words and verify the fact directly in the text.
+
+  - id: english.comprehension_inference
+    subject: english
+    category: comprehension
+    title: Comprehension — Inference & Meaning
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.comprehension_inference
+    interaction: mcq
+    rule_summary: Read between the lines—use clues from actions, dialogue, and surrounding words to work out feelings or word meanings.
+
+  # ---------------- VERBAL REASONING (6 Year 4 Skills) ----------------
+  - id: vr.odd_one_out
+    subject: vr
+    category: vocabulary_logic
+    title: Odd One Out (Words)
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: vr.odd_one_out
+    interaction: mcq
+    rule_summary: Look for the shared category or meaning that links four of the words together—the remaining word is the odd one out.
+
+  - id: vr.compound_words
+    subject: vr
+    category: word_building
+    title: Compound Words
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: vr.compound_words
+    interaction: mcq
+    rule_summary: Join one word from the first list directly onto one word from the second list (without changing spellings) to make one real word.
+
+  - id: vr.hidden_words
+    subject: vr
+    category: word_building
+    title: Hidden Four-Letter Words
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: vr.hidden_words
+    interaction: mcq
+    rule_summary: A four-letter word is hidden across the end of one word and the beginning of the very next word—ignore spaces and punctuation.
+
+  - id: vr.letter_codes
+    subject: vr
+    category: codes_ciphers
+    title: Letter Shift Codes
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: vr.letter_codes
+    interaction: mcq
+    rule_summary: Use the A–Z alphabet strip to count the exact number of steps forward or backward from each letter to its coded letter.
+
+  - id: vr.number_sequences
+    subject: vr
+    category: number_patterns
+    title: Number Sequences
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: vr.number_sequences
+    interaction: mcq
+    rule_summary: Write down the jump between each pair of neighbours to spot whether the sequence adds, subtracts, doubles, or alternates.
+
+  - id: vr.alphabet_sequences
+    subject: vr
+    category: codes_ciphers
+    title: Alphabet Sequences
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: vr.alphabet_sequences
+    interaction: mcq
+    rule_summary: Track the first letter and second letter separately along the A–Z strip—each position follows its own regular step.
+
+  # ---------------- NON-VERBAL & SPATIAL REASONING (6 Year 4 Skills) ----------------
+  - id: nvr.series_single
+    subject: nvr
+    category: nvr_2d_series
+    title: Shape Series (Pattern Rules)
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: nvr.series_single
+    interaction: mcq
+    rule_summary: Check one visual feature at a time—shape, rotation, shading, count, or dot corner—to see how each box changes step by step.
+
+  - id: nvr.odd_one_out
+    subject: nvr
+    category: nvr_2d_classification
+    title: Odd One Out (Shapes)
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: nvr.odd_one_out
+    interaction: mcq
+    rule_summary: Compare all five figures using shape, shading, count, size, and dot position—four share the same exact rule while one breaks it.
+
+  - id: nvr.matrix_2x2
+    subject: nvr
+    category: nvr_2d_matrix
+    title: 2×2 Shape Matrices
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: nvr.matrix_2x2
+    interaction: mcq
+    rule_summary: Find what changes moving across the top row, then apply the exact same change across the bottom row (and check down the columns too).
+
+  - id: nvr.analogies
+    subject: nvr
+    category: nvr_2d_analogies
+    title: "Shape Analogies (A → B :: C → ?)"
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: nvr.analogies
+    interaction: mcq
+    rule_summary: Work out every change that turns shape A into shape B, then apply those exact same changes to shape C.
+
+  - id: nvr.spatial_reflection
+    subject: nvr
+    category: spatial_2d
+    title: Mirror Reflections
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: nvr.spatial_reflection
+    interaction: mcq
+    rule_summary: Parts closest to the dotted mirror line stay closest to the mirror line on the other side, just flipped over like a reflection.
+
+  - id: nvr.spatial_rotation_2d
+    subject: nvr
+    category: spatial_2d
+    title: 2D Shape Rotation
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: nvr.spatial_rotation_2d
+    interaction: mcq
+    rule_summary: Turning a shape keeps its handedness the same—watch out for sneaky mirror-flipped distractors that cannot be reached by rotating.

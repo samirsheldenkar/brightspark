@@ -1,0 +1,129 @@
+compound_pairs:
+  - {left: "rain", right: "bow", word: "rainbow", level: 1}
+  - {left: "sun", right: "shine", word: "sunshine", level: 1}
+  - {left: "foot", right: "ball", word: "football", level: 1}
+  - {left: "cup", right: "board", word: "cupboard", level: 1}
+  - {left: "star", right: "fish", word: "starfish", level: 1}
+  - {left: "play", right: "ground", word: "playground", level: 1}
+  - {left: "book", right: "shelf", word: "bookshelf", level: 1}
+  - {left: "snow", right: "flake", word: "snowflake", level: 1}
+  - {left: "butter", right: "fly", word: "butterfly", level: 1}
+  - {left: "tooth", right: "brush", word: "toothbrush", level: 1}
+  - {left: "tea", right: "pot", word: "teapot", level: 1}
+  - {left: "bed", right: "room", word: "bedroom", level: 1}
+  - {left: "class", right: "room", word: "classroom", level: 1}
+  - {left: "fire", right: "work", word: "firework", level: 1}
+  - {left: "hand", right: "bag", word: "handbag", level: 1}
+  - {left: "key", right: "board", word: "keyboard", level: 2}
+  - {left: "back", right: "pack", word: "backpack", level: 2}
+  - {left: "water", right: "fall", word: "waterfall", level: 2}
+  - {left: "light", right: "house", word: "lighthouse", level: 2}
+  - {left: "sand", right: "castle", word: "sandcastle", level: 2}
+  - {left: "note", right: "book", word: "notebook", level: 2}
+  - {left: "moon", right: "light", word: "moonlight", level: 2}
+  - {left: "ear", right: "ring", word: "earring", level: 2}
+  - {left: "head", right: "phone", word: "headphone", level: 2}
+  - {left: "pan", right: "cake", word: "pancake", level: 2}
+  - {left: "rail", right: "way", word: "railway", level: 2}
+  - {left: "green", right: "house", word: "greenhouse", level: 2}
+  - {left: "wind", right: "mill", word: "windmill", level: 2}
+  - {left: "straw", right: "berry", word: "strawberry", level: 2}
+  - {left: "grass", right: "hopper", word: "grasshopper", level: 2}
+  - {left: "black", right: "bird", word: "blackbird", level: 3}
+  - {left: "dragon", right: "fly", word: "dragonfly", level: 3}
+  - {left: "earth", right: "quake", word: "earthquake", level: 3}
+  - {left: "foot", right: "print", word: "footprint", level: 3}
+  - {left: "horse", right: "shoe", word: "horseshoe", level: 3}
+  - {left: "life", right: "boat", word: "lifeboat", level: 3}
+  - {left: "match", right: "stick", word: "matchstick", level: 3}
+  - {left: "news", right: "paper", word: "newspaper", level: 3}
+  - {left: "out", right: "doors", word: "outdoors", level: 3}
+  - {left: "over", right: "coat", word: "overcoat", level: 3}
+  - {left: "post", right: "card", word: "postcard", level: 3}
+  - {left: "sail", right: "boat", word: "sailboat", level: 3}
+  - {left: "scare", right: "crow", word: "scarecrow", level: 3}
+  - {left: "ship", right: "wreck", word: "shipwreck", level: 3}
+  - {left: "sun", right: "flower", word: "sunflower", level: 3}
+
+odd_one_out_groups:
+  - category: "fruits"
+    words: ["apple", "banana", "pear", "plum", "grape", "peach", "cherry"]
+    outliers: ["carrot", "potato", "turnip", "onion"]
+    level: 1
+  - category: "planets in our solar system"
+    words: ["Mars", "Venus", "Saturn", "Jupiter", "Neptune", "Mercury"]
+    outliers: ["Moon", "Comet", "Galaxy", "Asteroid"]
+    level: 1
+  - category: "musical instruments"
+    words: ["violin", "flute", "trumpet", "cello", "harp", "oboe"]
+    outliers: ["chorus", "melody", "concert", "tempo"]
+    level: 1
+  - category: "2D flat shapes"
+    words: ["triangle", "square", "pentagon", "hexagon", "octagon", "rhombus"]
+    outliers: ["cube", "sphere", "cylinder", "pyramid"]
+    level: 1
+  - category: "types of trees"
+    words: ["oak", "birch", "willow", "beech", "maple", "sycamore"]
+    outliers: ["daisy", "tulip", "buttercup", "daffodil"]
+    level: 1
+  - category: "months of the year"
+    words: ["April", "August", "October", "March", "June", "November"]
+    outliers: ["Tuesday", "Autumn", "Friday", "Winter"]
+    level: 1
+  - category: "items of clothing"
+    words: ["jumper", "trousers", "cardigan", "jacket", "scarf", "waistcoat"]
+    outliers: ["suitcase", "umbrella", "rucksack", "cushion"]
+    level: 1
+  - category: "vehicles that travel on water"
+    words: ["ferry", "kayak", "barge", "yacht", "canoe", "trawler"]
+    outliers: ["glider", "tram", "lorry", "helicopter"]
+    level: 2
+  - category: "birds of prey or UK wild birds"
+    words: ["robin", "sparrow", "blackbird", "kestrel", "owl", "magpie"]
+    outliers: ["bat", "squirrel", "hedgehog", "badger"]
+    level: 2
+  - category: "metric units of length"
+    words: ["millimetre", "centimetre", "metre", "kilometre"]
+    outliers: ["kilogram", "litre", "gram", "millilitre"]
+    level: 2
+  - category: "words meaning very large"
+    words: ["enormous", "gigantic", "colossal", "massive", "huge", "immense"]
+    outliers: ["minute", "tiny", "slender", "narrow"]
+    level: 2
+  - category: "words meaning very fast"
+    words: ["swift", "rapid", "brisk", "speedy", "nimble", "hasty"]
+    outliers: ["sluggish", "steady", "gentle", "drowsy"]
+    level: 2
+  - category: "kitchen utensils and tools"
+    words: ["whisk", "ladle", "spatula", "grater", "colander", "peeler"]
+    outliers: ["trowel", "spanner", "chisel", "mallet"]
+    level: 2
+  - category: "UK capital or coastal cities"
+    words: ["London", "Cardiff", "Edinburgh", "Belfast", "Bristol", "Brighton"]
+    outliers: ["Thames", "Severn", "Snowdon", "Ben Nevis"]
+    level: 2
+  - category: "words meaning brave"
+    words: ["courageous", "fearless", "valiant", "bold", "daring", "heroic"]
+    outliers: ["timid", "cautious", "anxious", "reluctant"]
+    level: 3
+  - category: "types of weather precipitation"
+    words: ["drizzle", "sleet", "hail", "snow", "downpour"]
+    outliers: ["breeze", "gale", "fog", "frost"]
+    level: 3
+  - category: "parts of a flowering plant"
+    words: ["petal", "stem", "root", "sepal", "stamen", "leaf"]
+    outliers: ["acorn", "soil", "pebble", "compost"]
+    level: 3
+  - category: "words meaning happy or cheerful"
+    words: ["jovial", "elated", "gleeful", "merry", "delighted", "jolly"]
+    outliers: ["gloomy", "sombre", "weary", "grumpy"]
+    level: 3
+  - category: "metal elements or alloys"
+    words: ["copper", "bronze", "silver", "iron", "brass", "tin"]
+    outliers: ["granite", "marble", "chalk", "slate"]
+    level: 3
+  - category: "words describing quiet sounds"
+    words: ["whisper", "murmur", "rustle", "hum", "sigh"]
+    outliers: ["roar", "thunder", "clatter", "shriek"]
+    level: 3
+

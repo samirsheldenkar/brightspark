@@ -1,0 +1,172 @@
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from app.schemas.question import SessionMode, Subject, YearBand
+
+SubjectFilter = Literal["all", "maths", "english", "vr", "nvr"]
+ExamBoard = Literal["GL", "ISEB", "mixed"]
+
+
+class HealthResponse(BaseModel):
+    status: str
+    db_ok: bool
+    llm_configured: bool
+    skills_count: int
+
+
+class SkillWithMastery(BaseModel):
+    id: str
+    subject: Subject
+    category: str
+    title: str
+    year_band: YearBand
+    exam_boards: list[str]
+    interaction: str
+    rule_summary: str
+    mastery_score: float
+    streak: int
+    attempts_count: int
+    next_review_at: datetime
+
+
+class LearnerSettingsDTO(BaseModel):
+    active_year_band: YearBand
+    exam_board_focus: ExamBoard
+    difficulty_cap: int = Field(ge=1, le=3)
+    daily_target: int = Field(ge=5, le=100)
+    available_year_bands: list[YearBand] = Field(default_factory=lambda: ["Y4"])
+
+
+class UpdateSettingsRequest(BaseModel):
+    active_year_band: YearBand | None = None
+    exam_board_focus: ExamBoard | None = None
+    difficulty_cap: int | None = Field(default=None, ge=1, le=3)
+    daily_target: int | None = Field(default=None, ge=5, le=100)
+
+
+class CreateSessionRequest(BaseModel):
+    mode: SessionMode = "learn"
+    year_band: YearBand = "Y4"
+    subject_filter: SubjectFilter = "all"
+    target_count: int = Field(default=10, ge=1, le=50)
+    exam_board: ExamBoard = "GL"
+
+
+class AttemptSummary(BaseModel):
+    id: str
+    question_id: str
+    skill_id: str
+    skill_title: str
+    subject: Subject
+    difficulty: int
+    learner_response: str
+    correct_answer: str | None = None
+    is_correct: bool
+    is_retry: bool
+    distractor_tag: str | None = None
+    distractor_label: str | None = None
+    hints_used: int
+    time_ms: int
+    created_at: datetime
+    question_snapshot: dict[str, Any] | None = None
+
+
+class SessionResponse(BaseModel):
+    id: str
+    mode: SessionMode
+    year_band: YearBand
+    exam_board: ExamBoard
+    subject_filter: SubjectFilter
+    target_count: int
+    timer_seconds: int | None
+    started_at: datetime
+    ended_at: datetime | None
+    completed_count: int = 0
+    correct_count: int = 0
+    avg_time_ms: int = 0
+    remaining_seconds: int | None = None
+    attempts: list[AttemptSummary] = Field(default_factory=list)
+
+
+class GradeRequest(BaseModel):
+    question_id: str
+    response: str
+    hints_used: int = Field(default=0, ge=0, le=10)
+    time_ms: int = Field(default=0, ge=0)
+
+
+class UpdatedMasteryDTO(BaseModel):
+    skill_id: str
+    mastery_score: float
+    streak: int
+    attempts_count: int
+    next_review_at: datetime
+
+
+class GradeResponse(BaseModel):
+    attempt_id: str
+    is_correct: bool
+    is_retry: bool
+    correct_answer: str | None = None
+    explanation: str | None = None
+    distractor_tag: str | None = None
+    distractor_label: str | None = None
+    updated_mastery: UpdatedMasteryDTO
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    question_id: str | None = None
+    action: Literal["hint", "explain_mistake", "freeform", "generate_english"] = "hint"
+    hint_level: int = Field(default=1, ge=1, le=3)
+    message: str | None = None
+
+
+class RecurringMistakeDTO(BaseModel):
+    distractor_tag: str
+    label: str
+    count: int
+    subject: str | None = None
+
+
+class SubjectPacingDTO(BaseModel):
+    subject: Subject
+    avg_time_ms: int
+    attempts_count: int
+    accuracy_pct: float
+
+
+class ParentOverviewResponse(BaseModel):
+    settings: LearnerSettingsDTO
+    skills: list[SkillWithMastery]
+    top_mistakes: list[RecurringMistakeDTO]
+    subject_pacing: list[SubjectPacingDTO]
+    recent_sessions: list[SessionResponse]
+    recent_attempts: list[AttemptSummary]
+
+
+class AttemptReplayResponse(BaseModel):
+    id: str
+    session_id: str
+    skill_id: str
+    skill_title: str
+    subject: Subject
+    difficulty: int
+    year_band: YearBand
+    learner_response: str
+    is_correct: bool
+    is_retry: bool
+    distractor_tag: str | None
+    distractor_label: str | None
+    hints_used: int
+    time_ms: int
+    created_at: datetime
+    question: dict[str, Any]
+
+
+class ResetMasteryRequest(BaseModel):
+    scope: Literal["skill", "all"] = "all"
+    skill_id: str | None = None
+

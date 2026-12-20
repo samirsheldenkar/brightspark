@@ -1,0 +1,143 @@
+import { useState, type FormEvent } from "react";
+import type { GradeResponse, Question } from "../types/api";
+import { SvgBlockView } from "./blocks/SvgBlockView";
+
+interface AnswerInputProps {
+  question: Question;
+  selectedValue: string;
+  onChange: (value: string) => void;
+  onSubmit: (value: string) => void;
+  disabled: boolean;
+  gradeResult: GradeResponse | null;
+}
+
+export function AnswerInput({
+  question,
+  selectedValue,
+  onChange,
+  onSubmit,
+  disabled,
+  gradeResult,
+}: AnswerInputProps) {
+  const [focused, setFocused] = useState(false);
+
+  if (question.interaction === "mcq") {
+    const isSvgOptions = question.options.some((o) => o.content.type === "svg");
+    return (
+      <div
+        role="radiogroup"
+        aria-label="Answer options"
+        className={
+          isSvgOptions
+            ? "grid grid-cols-2 sm:grid-cols-5 gap-3"
+            : "grid grid-cols-1 gap-3"
+        }
+      >
+        {question.options.map((opt) => {
+          const isSelected = selectedValue === opt.id;
+          const isCorrectOption = gradeResult?.correct_answer === opt.id;
+          const isWrongSelection = gradeResult && !gradeResult.is_correct && isSelected;
+
+          let cardClass =
+            "border-stone-200 bg-white hover:border-sky-400 hover:bg-sky-50/40 text-slate-800";
+          if (gradeResult) {
+            if (isCorrectOption) {
+              cardClass = "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200";
+            } else if (isWrongSelection) {
+              cardClass = "border-rose-400 bg-rose-50 text-rose-950 ring-2 ring-rose-200";
+            } else {
+              cardClass = "border-stone-200 bg-stone-50/60 text-slate-500";
+            }
+          } else if (isSelected) {
+            cardClass = "border-sky-600 bg-sky-50 text-sky-950 ring-2 ring-sky-200";
+          }
+
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              disabled={disabled}
+              onClick={() => {
+                onChange(opt.id);
+                onSubmit(opt.id);
+              }}
+              className={`min-h-[56px] rounded-2xl border-2 p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-default ${
+                isSvgOptions ? "flex flex-col items-center gap-2" : "flex items-center gap-4"
+              } ${cardClass}`}
+            >
+              <span
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold ${
+                  isSelected
+                    ? "bg-sky-600 text-white"
+                    : "bg-stone-100 text-slate-700"
+                }`}
+              >
+                {opt.id}
+              </span>
+              {opt.content.type === "svg" ? (
+                <SvgBlockView block={opt.content} compact />
+              ) : (
+                <span className="text-base sm:text-lg font-medium leading-snug">
+                  {opt.content.content}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const handleFormSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedValue.trim() || disabled) return;
+    onSubmit(selectedValue.trim());
+  };
+
+  return (
+    <form onSubmit={handleFormSubmit} className="space-y-3">
+      <label className="block text-sm font-semibold text-slate-600" htmlFor={`ans-${question.id}`}>
+        {question.interaction === "numeric" ? "Type your number answer" : "Type your answer"}
+      </label>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div
+          className={`flex flex-1 items-center rounded-2xl border-2 bg-white px-4 transition-colors ${
+            focused ? "border-sky-500 ring-2 ring-sky-100" : "border-stone-300"
+          }`}
+        >
+          {question.unit_label === "£" && (
+            <span className="mr-2 text-lg font-bold text-slate-500 select-none">£</span>
+          )}
+          <input
+            id={`ans-${question.id}`}
+            type="text"
+            inputMode={question.interaction === "numeric" ? "decimal" : "text"}
+            autoComplete="off"
+            disabled={disabled}
+            value={selectedValue}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={question.interaction === "numeric" ? "e.g. 24" : "Type answer..."}
+            className="min-h-[52px] w-full bg-transparent text-lg font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:text-slate-500"
+          />
+          {question.unit_label && question.unit_label !== "£" && (
+            <span className="ml-2 rounded-lg bg-stone-100 px-2.5 py-1 text-sm font-semibold text-slate-600 select-none">
+              {question.unit_label}
+            </span>
+          )}
+        </div>
+        <button
+          type="submit"
+          disabled={disabled || !selectedValue.trim()}
+          className="min-h-[54px] rounded-2xl bg-sky-600 px-7 text-base font-bold text-white shadow-xs transition hover:bg-sky-700 disabled:bg-stone-300 disabled:text-stone-500"
+        >
+          Check Answer
+        </button>
+      </div>
+    </form>
+  );
+}
+

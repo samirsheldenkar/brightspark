@@ -1,0 +1,55 @@
+# 48 verified Year 4 hidden 4-letter words spanning consecutively across two adjacent words.
+hidden_words:
+  # Level 1 (clear concrete nouns & everyday words)
+  - {sentence: "The big dog ate a warm biscuit.", answer: "gate", level: 1}
+  - {sentence: "Please stop entering the quiet library late.", answer: "open", level: 1}
+  - {sentence: "The last artist painted a bright rainbow.", answer: "star", level: 1}
+  - {sentence: "The rich and kindly baker shared warm scones.", answer: "hand", level: 1}
+  - {sentence: "Robin shot one arrow across the meadow.", answer: "near", level: 1}
+  - {sentence: "We will maybe arrive before tea time.", answer: "bear", level: 1}
+  - {sentence: "Maya made artwork for the school fair.", answer: "dear", level: 1}
+  - {sentence: "The army marched along the cobbled lane.", answer: "hear", level: 1}
+  - {sentence: "Gran chose new earrings for the concert.", answer: "wear", level: 1}
+  - {sentence: "My early train arrived right on time.", answer: "year", level: 1}
+  - {sentence: "The ginger cat ears twitched at every sound.", answer: "tear", level: 1}
+  - {sentence: "A tall and sturdy oak stood beside the pond.", answer: "land", level: 1}
+  - {sentence: "He smiled yes and packed his rucksack.", answer: "sand", level: 1}
+  - {sentence: "We took a cab and reached the station early.", answer: "band", level: 1}
+  - {sentence: "A shiny suit of armour guarded the hall.", answer: "farm", level: 1}
+  - {sentence: "We saw armchairs lined up in the study.", answer: "warm", level: 1}
+
+  # Level 2 (varied splits and slightly longer Year 4 sentences)
+  - {sentence: "That big dog, old and gentle, loves afternoon naps.", answer: "gold", level: 2}
+  - {sentence: "A magic old lantern glowed inside the garden shed.", answer: "cold", level: 2}
+  - {sentence: "The box of old postcards came from Yorkshire.", answer: "fold", level: 2}
+  - {sentence: "The museum glows with old Roman coins.", answer: "hold", level: 2}
+  - {sentence: "By the fire sat old Uncle Arthur reading quietly.", answer: "told", level: 2}
+  - {sentence: "The stone bridge was old yet remarkably strong.", answer: "sold", level: 2}
+  - {sentence: "We bought four ice lollies at the seaside pier.", answer: "rice", level: 2}
+  - {sentence: "The skaters glided from ice rink to the warm cafe.", answer: "mice", level: 2}
+  - {sentence: "The ducks waddled carefully on ice this morning.", answer: "nice", level: 2}
+  - {sentence: "She poured red ice pops into four tall glasses.", answer: "dice", level: 2}
+  - {sentence: "After football practice we all ate warm pasta.", answer: "late", level: 2}
+  - {sentence: "Sam ate a crisp green apple at morning break.", answer: "mate", level: 2}
+  - {sentence: "The young kid ate three slices of sweet melon.", answer: "date", level: 2}
+  - {sentence: "My brother ate every last strawberry jam tart.", answer: "rate", level: 2}
+  - {sentence: "The tiny elf ate a crumb of spiced gingerbread.", answer: "fate", level: 2}
+  - {sentence: "The fluffy alpaca kept munching sweet meadow hay.", answer: "cake", level: 2}
+
+  # Level 3 (stretch vocabulary & trickier word boundaries)
+  - {sentence: "Her blue umbrella kept the heavy autumn rain off.", answer: "lake", level: 3}
+  - {sentence: "School drama keeps everyone busy on Friday afternoons.", answer: "make", level: 3}
+  - {sentence: "The brass tuba kept a steady deep rhythm.", answer: "bake", level: 3}
+  - {sentence: "The cosy sofa stood beside the tall oak bookcase.", answer: "fast", level: 3}
+  - {sentence: "A white alpaca stood near the wooden pasture fence.", answer: "cast", level: 3}
+  - {sentence: "Grandpa stood proudly beside his prize garden marrow.", answer: "past", level: 3}
+  - {sentence: "The pupils built a drama stage in the assembly hall.", answer: "mast", level: 3}
+  - {sentence: "The sleepy koala stayed high in the gum branches.", answer: "last", level: 3}
+  - {sentence: "A glowing lava stream rolled slowly down the slope.", answer: "vast", level: 3}
+  - {sentence: "The folded map landed softly on the kitchen floor.", answer: "plan", level: 3}
+  - {sentence: "His woollen hat ripped on a thorny hedgerow bush.", answer: "trip", level: 3}
+  - {sentence: "A silver fish in the clear brook darted away.", answer: "shin", level: 3}
+  - {sentence: "Let us watch inside the cosy woodland badger hide.", answer: "chin", level: 3}
+  - {sentence: "She wrote neatly with ink from a glass bottle.", answer: "thin", level: 3}
+  - {sentence: "A stripy wasp inside the sunny porch buzzed past.", answer: "spin", level: 3}
+  - {sentence: "The sky cleared, but wind rattled the cottage panes.", answer: "twin", level: 3}

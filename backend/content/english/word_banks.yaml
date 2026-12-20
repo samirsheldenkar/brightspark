@@ -1,0 +1,148 @@
+synonyms_antonyms:
+  # mode: "synonym" or "antonym"
+  - {word: "rapid", answer: "swift", mode: "synonym", level: 1, distractors: [["slow", "opposite_meaning_trap"], ["rabbit", "near_sound_word"], ["heavy", "wrong_context_meaning"], ["quiet", "wrong_context_meaning"]]}
+  - {word: "ancient", answer: "very old", mode: "synonym", level: 1, distractors: [["modern", "opposite_meaning_trap"], ["patient", "near_sound_word"], ["bright", "wrong_context_meaning"], ["tiny", "wrong_context_meaning"]]}
+  - {word: "enormous", answer: "gigantic", mode: "synonym", level: 1, distractors: [["minute", "opposite_meaning_trap"], ["normal", "near_sound_word"], ["gentle", "wrong_context_meaning"], ["bitter", "wrong_context_meaning"]]}
+  - {word: "brave", answer: "courageous", mode: "synonym", level: 1, distractors: [["timid", "opposite_meaning_trap"], ["wave", "near_sound_word"], ["sleepy", "wrong_context_meaning"], ["narrow", "wrong_context_meaning"]]}
+  - {word: "happy", answer: "cheerful", mode: "synonym", level: 1, distractors: [["gloomy", "opposite_meaning_trap"], ["harbour", "near_sound_word"], ["steep", "wrong_context_meaning"], ["rough", "wrong_context_meaning"]]}
+  - {word: "bright", answer: "dim", mode: "antonym", level: 1, distractors: [["shiny", "opposite_meaning_trap"], ["bridge", "near_sound_word"], ["soft", "wrong_context_meaning"], ["tall", "wrong_context_meaning"]]}
+  - {word: "expand", answer: "shrink", mode: "antonym", level: 1, distractors: [["grow", "opposite_meaning_trap"], ["explain", "near_sound_word"], ["float", "wrong_context_meaning"], ["whisper", "wrong_context_meaning"]]}
+  - {word: "generous", answer: "selfish", mode: "antonym", level: 1, distractors: [["kind", "opposite_meaning_trap"], ["general", "near_sound_word"], ["noisy", "wrong_context_meaning"], ["fragile", "wrong_context_meaning"]]}
+  - {word: "cautious", answer: "careful", mode: "synonym", level: 2, distractors: [["reckless", "opposite_meaning_trap"], ["cushion", "near_sound_word"], ["hollow", "wrong_context_meaning"], ["shallow", "wrong_context_meaning"]]}
+  - {word: "peculiar", answer: "unusual", mode: "synonym", level: 2, distractors: [["ordinary", "opposite_meaning_trap"], ["particular", "near_sound_word"], ["polite", "wrong_context_meaning"], ["generous", "wrong_context_meaning"]]}
+  - {word: "scarce", answer: "rare", mode: "synonym", level: 2, distractors: [["plentiful", "opposite_meaning_trap"], ["scared", "near_sound_word"], ["sharp", "wrong_context_meaning"], ["steady", "wrong_context_meaning"]]}
+  - {word: "vanish", answer: "disappear", mode: "synonym", level: 2, distractors: [["emerge", "opposite_meaning_trap"], ["varnish", "near_sound_word"], ["wander", "wrong_context_meaning"], ["gather", "wrong_context_meaning"]]}
+  - {word: "fragile", answer: "sturdy", mode: "antonym", level: 2, distractors: [["delicate", "opposite_meaning_trap"], ["fragrant", "near_sound_word"], ["vivid", "wrong_context_meaning"], ["silent", "wrong_context_meaning"]]}
+  - {word: "victory", answer: "defeat", mode: "antonym", level: 2, distractors: [["triumph", "opposite_meaning_trap"], ["visitor", "near_sound_word"], ["journey", "wrong_context_meaning"], ["shelter", "wrong_context_meaning"]]}
+  - {word: "reluctant", answer: "eager", mode: "antonym", level: 2, distractors: [["unwilling", "opposite_meaning_trap"], ["relevant", "near_sound_word"], ["hollow", "wrong_context_meaning"], ["brisk", "wrong_context_meaning"]]}
+  - {word: "abundant", answer: "plentiful", mode: "synonym", level: 3, distractors: [["scarce", "opposite_meaning_trap"], ["abandoned", "near_sound_word"], ["strict", "wrong_context_meaning"], ["dull", "wrong_context_meaning"]]}
+  - {word: "nimble", answer: "agile", mode: "synonym", level: 3, distractors: [["clumsy", "opposite_meaning_trap"], ["thimble", "near_sound_word"], ["stern", "wrong_context_meaning"], ["solemn", "wrong_context_meaning"]]}
+  - {word: "conceal", answer: "hide", mode: "synonym", level: 3, distractors: [["reveal", "opposite_meaning_trap"], ["cancel", "near_sound_word"], ["admire", "wrong_context_meaning"], ["borrow", "wrong_context_meaning"]]}
+  - {word: "hostile", answer: "friendly", mode: "antonym", level: 3, distractors: [["unfriendly", "opposite_meaning_trap"], ["hostel", "near_sound_word"], ["weary", "wrong_context_meaning"], ["hasty", "wrong_context_meaning"]]}
+  - {word: "transparent", answer: "opaque", mode: "antonym", level: 3, distractors: [["clear", "opposite_meaning_trap"], ["transport", "near_sound_word"], ["graceful", "wrong_context_meaning"], ["vivid", "wrong_context_meaning"]]}
+  - {word: "serene", answer: "peaceful", mode: "synonym", level: 3, distractors: [["chaotic", "opposite_meaning_trap"], ["severe", "near_sound_word"], ["clumsy", "wrong_context_meaning"], ["ragged", "wrong_context_meaning"]]}
+
+homophones:
+  - {sentence: "The pupils hung ___ coats neatly on the pegs.", answer: "their", level: 1, options: ["their", "there", "they're", "theirs"], hint: "Does this word show ownership, a place, or 'they are'?", explanation: "'Their' shows belonging—the coats belong to the pupils."}
+  - {sentence: "Look over ___ beside the willow tree!", answer: "there", level: 1, options: ["there", "their", "they're", "where"], hint: "Notice the word 'here' hidden inside the spelling for a place.", explanation: "'There' refers to a place (just like 'here')."}
+  - {sentence: "___ going to visit the science museum tomorrow.", answer: "They're", level: 1, options: ["They're", "Their", "There", "Where"], hint: "Try replacing the gap with 'They are'—does it make sense?", explanation: "'They're' is the contraction of 'they are'."}
+  - {sentence: "Can you ___ the robins singing outside the window?", answer: "hear", level: 1, options: ["hear", "here", "hair", "hare"], hint: "Look for the word 'ear' hidden inside the correct spelling.", explanation: "'Hear' relates to listening with your ear."}
+  - {sentence: "We walked ___ the busy market square to the bakery.", answer: "through", level: 1, options: ["through", "threw", "though", "thorough"], hint: "This word means moving from one side to the other, not tossing a ball.", explanation: "'Through' means passing across or into a space; 'threw' is the past tense of throw."}
+  - {sentence: "Amira ate ___ much chocolate cake at the picnic.", answer: "too", level: 1, options: ["too", "to", "two", "tow"], hint: "Use the spelling with an extra 'o' when something means 'excessively' or 'also'.", explanation: "'Too' means more than enough (excessively)."}
+  - {sentence: "Which jacket will you ___ in the chilly rain?", answer: "wear", level: 2, options: ["wear", "where", "were", "we're"], hint: "We need a verb meaning to have clothes on your body.", explanation: "'Wear' means to have clothing on; 'where' asks about place and 'were' is a past tense verb."}
+  - {sentence: "The brave knight rode swiftly into the misty ___.", answer: "night", level: 2, options: ["night", "knight", "knot", "neat"], hint: "One spelling has a silent 'k' for a medieval warrior; the other means darkness.", explanation: "'Night' is the dark part of the day; 'knight' is a warrior."}
+  - {sentence: "Please write your address clearly on this ___ of paper.", answer: "piece", level: 2, options: ["piece", "peace", "peas", "pace"], hint: "Remember 'a piece of pie'—the correct spelling starts with 'pie'.", explanation: "'Piece' means a portion or sheet of something; 'peace' means calm."}
+  - {sentence: "The baker kneaded smooth white ___ to make sourdough loaves.", answer: "flour", level: 2, options: ["flour", "flower", "floor", "flaw"], hint: "A baker uses grain powder, not a garden plant.", explanation: "'Flour' is ground grain used in baking; 'flower' is a blossom."}
+  - {sentence: "We must ___ our violin scales every evening before the concert.", answer: "practise", level: 3, options: ["practise", "practice", "practised", "practical"], hint: "In British English, remember 'ice' is a noun (practice) and 'ise' is a verb (practise).", explanation: "In British English, 'practise' (with an 's') is the verb meaning to rehearse."}
+  - {sentence: "The train remained completely ___ at the red signal for five minutes.", answer: "stationary", level: 3, options: ["stationary", "stationery", "station", "statuary"], hint: "'Stationery' with an 'e' is for envelopes; 'stationary' with an 'a' means standing still.", explanation: "'Stationary' means not moving; 'stationery' means pens and paper."}
+  - {sentence: "The heavy autumn storm did not ___ the sturdy lighthouse.", answer: "affect", level: 3, options: ["affect", "effect", "effort", "affair"], hint: "We need a verb meaning 'to influence or change'.", explanation: "'Affect' is usually the verb meaning to influence; 'effect' is usually the noun meaning result."}
+  - {sentence: "The headteacher gave us helpful ___ before the swimming gala.", answer: "advice", level: 3, options: ["advice", "advise", "advised", "device"], hint: "In British English, 'advice' (with 'c') is a noun you can give, while 'advise' (with 's') is a verb.", explanation: "'Advice' is the noun form; 'advise' is the verb."}
+
+word_classes:
+  - {sentence: "The **golden** retriever bounded across the park.", target: "golden", answer: "Adjective", level: 1, options: ["Adjective", "Noun", "Verb", "Adverb", "Preposition"], explanation: "'Golden' describes the noun 'retriever', so it is an adjective."}
+  - {sentence: "Oliver **sprinted** towards the finishing line.", target: "sprinted", answer: "Verb", level: 1, options: ["Verb", "Noun", "Adjective", "Adverb", "Pronoun"], explanation: "'Sprinted' is an action word showing what Oliver did, so it is a verb."}
+  - {sentence: "A curious **squirrel** balanced on the garden fence.", target: "squirrel", answer: "Noun", level: 1, options: ["Noun", "Verb", "Adjective", "Adverb", "Conjunction"], explanation: "'Squirrel' names an animal, so it is a noun."}
+  - {sentence: "The owl glided **silently** over the moonlit field.", target: "silently", answer: "Adverb", level: 1, options: ["Adverb", "Adjective", "Verb", "Noun", "Preposition"], explanation: "'Silently' tells us how the owl glided (describing the verb), so it is an adverb."}
+  - {sentence: "The children built a **tall** sandcastle near the tide.", target: "tall", answer: "Adjective", level: 1, options: ["Adjective", "Adverb", "Noun", "Verb", "Determiner"], explanation: "'Tall' describes the noun 'sandcastle', so it is an adjective."}
+  - {sentence: "The robin perched **beneath** the snowy hawthorn branch.", target: "beneath", answer: "Preposition", level: 2, options: ["Preposition", "Adverb", "Conjunction", "Pronoun", "Verb"], explanation: "'Beneath' shows the position of the robin relative to the branch, so it is a preposition."}
+  - {sentence: "We stayed indoors **because** thunder rumbled overhead.", target: "because", answer: "Conjunction", level: 2, options: ["Conjunction", "Preposition", "Adverb", "Pronoun", "Adjective"], explanation: "'Because' joins two clauses together, so it is a subordinating conjunction."}
+  - {sentence: "**They** collected shiny conkers along the footpath.", target: "They", answer: "Pronoun", level: 2, options: ["Pronoun", "Noun", "Determiner", "Verb", "Adjective"], explanation: "'They' replaces the names of the people, so it is a pronoun."}
+  - {sentence: "Priya placed her sketchbook **inside** her rucksack.", target: "inside", answer: "Preposition", level: 2, options: ["Preposition", "Conjunction", "Adjective", "Noun", "Verb"], explanation: "'Inside' shows where the sketchbook was placed relative to the rucksack."}
+  - {sentence: "He wanted to cycle, **although** the wind was fierce.", target: "although", answer: "Conjunction", level: 2, options: ["Conjunction", "Preposition", "Adverb", "Pronoun", "Determiner"], explanation: "'Although' links a contrasting subordinate clause, so it is a conjunction."}
+  - {sentence: "**Every** pupil received a shiny bookmark after assembly.", target: "Every", answer: "Determiner", level: 3, options: ["Determiner", "Pronoun", "Adverb", "Preposition", "Conjunction"], explanation: "'Every' specifies the noun 'pupil' right after it, so it is a determiner."}
+  - {sentence: "The train made a **fast** journey from Leeds to York.", target: "fast", answer: "Adjective", level: 3, options: ["Adjective", "Adverb", "Verb", "Noun", "Preposition"], explanation: "Here 'fast' describes the noun 'journey', making it an adjective (not an adverb)."}
+  - {sentence: "Please **water** the tomato seedlings in the greenhouse.", target: "water", answer: "Verb", level: 3, options: ["Verb", "Noun", "Adjective", "Adverb", "Preposition"], explanation: "In this sentence 'water' is an action command, so it functions as a verb."}
+  - {sentence: "**Several** boats bobbed gently in the sheltered harbour.", target: "Several", answer: "Determiner", level: 3, options: ["Determiner", "Pronoun", "Adverb", "Conjunction", "Verb"], explanation: "'Several' quantifies the noun 'boats', so it is a determiner."}
+  - {sentence: "She answered the tricky riddle **quite** effortlessly.", target: "quite", answer: "Adverb", level: 3, options: ["Adverb", "Adjective", "Determiner", "Preposition", "Conjunction"], explanation: "'Quite' modifies the adverb 'effortlessly', so it is an adverb of degree."}
+
+apostrophes_punctuation:
+  - prompt: "Which sentence uses an apostrophe correctly?"
+    level: 1
+    answer: "The dog's muddy paws left prints on the mat."
+    distractors:
+      - ["The dogs's muddy paws left prints on the mat.", "contraction_vs_possession"]
+      - ["The dog's muddy paw's left prints on the mat.", "plural_apostrophe_error"]
+      - ["The dogs muddy paws left print's on the mat.", "plural_apostrophe_error"]
+      - ["The dogs muddy paws' left prints on the mat.", "plural_apostrophe_error"]
+    hint: "Only one dog owns the paws—check that plain plurals like 'paws' and 'prints' have no apostrophe."
+    explanation: "'Dog's' shows singular possession; 'paws' and 'prints' are ordinary plurals so they take no apostrophe."
+  - prompt: "Which sentence uses contractions correctly?"
+    level: 1
+    answer: "We couldn't find our mittens, so we'll check the porch."
+    distractors:
+      - ["We could'nt find our mittens, so we'll check the porch.", "contraction_vs_possession"]
+      - ["We couldnt find our mitten's, so we'll check the porch.", "plural_apostrophe_error"]
+      - ["We couldn't find our mittens, so well' check the porch.", "contraction_vs_possession"]
+      - ["We couldn't find our mitten's, so we'll check the porch.", "plural_apostrophe_error"]
+    hint: "An apostrophe goes right where the missing letters were taken out ('could not' → 'couldn't')."
+    explanation: "'Couldn't' replaces the 'o' in 'not', and 'we'll' replaces 'wi' in 'we will'."
+  - prompt: "Which sentence uses 'its' or 'it's' correctly?"
+    level: 1
+    answer: "The hedgehog curled into its prickly ball."
+    distractors:
+      - ["The hedgehog curled into it's prickly ball.", "contraction_vs_possession"]
+      - ["The hedgehog curled into its' prickly ball.", "contraction_vs_possession"]
+      - ["The hedgehog's curled into it's prickly ball.", "contraction_vs_possession"]
+      - ["The hedgehogs curled into it's prickly ball.", "contraction_vs_possession"]
+    hint: "Try replacing the word with 'it is'—if 'it is' sounds wrong, use 'its' without an apostrophe."
+    explanation: "Possessive 'its' never has an apostrophe; 'it's' always means 'it is' or 'it has'."
+  - prompt: "Which sentence punctuates a fronted adverbial correctly?"
+    level: 2
+    answer: "After the heavy rain, bright puddles sparkled on the lane."
+    distractors:
+      - ["After the heavy rain bright puddles sparkled on the lane.", "missing_speech_punctuation"]
+      - ["After, the heavy rain bright puddles sparkled on the lane.", "missing_speech_punctuation"]
+      - ["After the heavy rain, bright puddle's sparkled on the lane.", "plural_apostrophe_error"]
+      - ["After the heavy rain; bright puddles, sparkled on the lane.", "missing_speech_punctuation"]
+    hint: "A fronted adverbial at the start of a sentence is followed by a single comma."
+    explanation: "'After the heavy rain,' is a fronted adverbial telling when, so it needs a comma directly after it."
+  - prompt: "Which sentence punctuates direct speech correctly?"
+    level: 2
+    answer: "\"Look at that rainbow!\" exclaimed Maya."
+    distractors:
+      - ["\"Look at that rainbow\"! exclaimed Maya.", "missing_speech_punctuation"]
+      - ["\"Look at that rainbow exclaimed Maya.\"", "missing_speech_punctuation"]
+      - ["Look at that rainbow! \"exclaimed Maya.\"", "missing_speech_punctuation"]
+      - ["\"Look at that rainbow\" exclaimed Maya!", "missing_speech_punctuation"]
+    hint: "The exclamation mark belongs inside the closing inverted commas, and the reporting verb starts with a lowercase letter."
+    explanation: "End punctuation (!, ?, or ,) goes inside the closing speech marks, and 'exclaimed' stays lowercase."
+  - prompt: "Which sentence shows plural possession (more than one boy) correctly?"
+    level: 2
+    answer: "The boys' coats were hanging in the cloakroom."
+    distractors:
+      - ["The boy's coats were hanging in the cloakroom.", "contraction_vs_possession"]
+      - ["The boys coat's were hanging in the cloakroom.", "plural_apostrophe_error"]
+      - ["The boy's coat's were hanging in the cloakroom.", "plural_apostrophe_error"]
+      - ["The bo'ys coats were hanging in the cloakroom.", "contraction_vs_possession"]
+    hint: "When a plural noun already ends in 's', place the apostrophe right after the 's'."
+    explanation: "'Boys'' places the apostrophe after the plural 's' to show the coats belong to several boys."
+  - prompt: "Which sentence uses apostrophes and plurals correctly?"
+    level: 3
+    answer: "The children's paintings filled three gallery walls."
+    distractors:
+      - ["The childrens' paintings filled three gallery walls.", "contraction_vs_possession"]
+      - ["The children's painting's filled three gallery walls.", "plural_apostrophe_error"]
+      - ["The childrens paintings filled three gallery wall's.", "plural_apostrophe_error"]
+      - ["The children's paintings filled three gallery wall's.", "plural_apostrophe_error"]
+    hint: "'Children' is already plural and doesn't end in 's', so add 's after 'children'."
+    explanation: "Irregular plurals without a final 's' (like 'children') take 's: 'children's'."
+  - prompt: "Which sentence punctuates split direct speech correctly?"
+    level: 3
+    answer: "\"Grab your torch,\" whispered Leo, \"before the path gets dark.\""
+    distractors:
+      - ["\"Grab your torch\", whispered Leo, \"Before the path gets dark.\"", "missing_speech_punctuation"]
+      - ["\"Grab your torch\" whispered Leo \"before the path gets dark.\"", "missing_speech_punctuation"]
+      - ["\"Grab your torch,\" whispered Leo. \"before the path gets dark.\"", "missing_speech_punctuation"]
+      - ["\"Grab your torch\" whispered Leo, \"before the path gets dark.\"", "missing_speech_punctuation"]
+    hint: "When one spoken sentence is split in the middle, use commas inside the first part and after the speaker, and keep the continuation lowercase."
+    explanation: "The comma goes inside 'torch,', a comma follows 'Leo,', and 'before' continues lowercase."
+  - prompt: "Which sentence uses both 'it's' and 'its' accurately?"
+    level: 3
+    answer: "It's amazing how a spider weaves its delicate web."
+    distractors:
+      - ["Its amazing how a spider weaves it's delicate web.", "contraction_vs_possession"]
+      - ["It's amazing how a spider weaves it's delicate web.", "contraction_vs_possession"]
+      - ["Its amazing how a spider weaves its delicate web.", "contraction_vs_possession"]
+      - ["It's amazing how a spider weave's its delicate web.", "plural_apostrophe_error"]
+    hint: "Check both spots with the 'it is' test: 'It is amazing...' works, while '...weaves it is delicate web' does not."
+    explanation: "'It's' = 'It is'; 'its' shows that the web belongs to the spider."
