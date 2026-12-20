@@ -1,6 +1,6 @@
-# Architectural Development Specification: BrightSpark 11+ (Years 4–6)
+# Architectural Development Specification: BrightSpark 11+ (Phase 1: Year 4 Milestone)
 
-> **Document Purpose:** Self-contained engineering specification for an agentic development platform. Implement all sections in order, verifying each phase against the acceptance criteria in Section 11.
+> **Document Purpose:** Self-contained engineering specification for an agentic development platform. **Build target for this milestone is Phase 1 (Year 4 — 24 skills, Learn/Practice/Sprint modes, full Y4–Y6-ready architecture).** Phases 2 (Year 5) and 3 (Year 6) are documented as additive roadmap packs so the database schema, APIs, and UI require zero breaking changes later. Implement all Phase 1 sections in order, verifying against the acceptance criteria in Section 11.
 
 ---
 
@@ -19,11 +19,16 @@
 
 Because UK state grammar (GL Assessment) tests are sat in **early Autumn of Year 6** (September/October) and independent school pre-tests (ISEB) run across **Autumn–Spring of Year 6**, preparation progresses across three distinct year bands:
 
-| Year Band | Age | Role in 11+ Journey | Active Skill Pool | Target Pacing & Exam Alignment |
-| :--- | :--- | :--- | :--- | :--- |
-| **`Y4`** | 8–9 | **Foundation & Runway:** Automatic 12×12 fluency, Lower KS2 maths/SPaG, reading stamina, gentle intro to VR & 2D NVR. | 24 skills (`Y4` only; 6 per subject) | Untimed **Learn** default; optional 5m **Sprint**; 4–5 options; low-stress coaching. |
-| **`Y5`** | 9–10 | **Core 11+ Acceleration:** Upper KS2 mastery (FDP, ratio, BIDMAS, angles), full GL 21 VR families, Cloze & Spot-the-Mistake English, 3×3 matrices & NVR codes. | 40 skills (`Y4` + `Y5`; 10 per subject) | **Practice** + 10m **Sprint** drills; building toward ~60s/q (Maths/English) and ~45s/q (VR/NVR). |
-| **`Y6`** | 10–11 | **Exam Execution & Stretch:** Algebra, statistics, active/passive & figurative devices, GL "Choose TWO", VR logic, spatial paper folding & 3D cubes/nets, mock stamina. | 48 skills (`Y4` + `Y5` + `Y6`; 12 per subject) | Full **Mock** exam pacing: GL fixed-timer sections (~50q/50m Maths & English, ~80q/50m VR, ~12q/6m NVR) or ISEB adaptive no-backtrack mode. |
+| Year Band | Milestone | Age | Role in 11+ Journey | Active Skill Pool | Target Pacing & Exam Alignment |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`Y4`** | **Phase 1 (Build Now)** | 8–9 | **Foundation & Runway:** Automatic 12×12 fluency, Lower KS2 maths/SPaG, reading stamina, gentle intro to VR & 2D NVR/Spatial. | **24 skills** (`Y4` only; 6 per subject) | Untimed **Learn** default; **Practice**; optional 5m pausable **Sprint**; 4–5 options; low-stress coaching. |
+| **`Y5`** | *Phase 2 (Roadmap)* | 9–10 | **Core 11+ Acceleration:** Upper KS2 mastery (FDP, ratio, BIDMAS, angles), full GL 21 VR families, Cloze & Spot-the-Mistake English, 3×3 matrices & NVR codes. | +16 skills (40 cumulative; 10 per subject) | Adds 10m **Sprint** & **Mock** drills; building toward ~60s/q (Maths/English) and ~45s/q (VR/NVR). |
+| **`Y6`** | *Phase 3 (Roadmap)* | 10–11 | **Exam Execution & Stretch:** Algebra, statistics, active/passive & figurative devices, GL "Choose TWO", VR logic, spatial paper folding & 3D cubes/nets, mock stamina. | +8 skills (48 cumulative; 12 per subject) | Full **Mock** exam pacing: GL fixed-timer sections (~50q/50m Maths & English, ~80q/50m VR, ~12q/6m NVR) or ISEB adaptive no-backtrack mode. |
+
+### Phase 1 Boundary (What Ships Now vs. Later)
+
+* **In Scope for Phase 1:** Full backend/frontend/Docker architecture (Y4–Y6 schema-ready), **24 Year 4 skills (6 per subject)** with deterministic generators & curated Y4 content, **Learn / Practice / Sprint (5m)** modes, EMA mastery + 60/25/15 selector, deterministic grading, Socratic SSE tutor with offline fallback, and PIN-gated Parent Dashboard with visual replay & settings.
+* **Deferred to Phases 2–3 (Additive Content/Generator Packs):** The 16 Year 5 generators (`cloze.yaml`, `matrix_3x3`, `codes`, `fdp_percentages`, `ratio_proportion`, etc.), the 8 Year 6 generators (`spatial_paper_folding`, `spatial_3d_blocks_nets`, `algebra_sequences`, `vr.logic_deduction`, etc.), and **Mock** exam mode. The DB schema, `year_band` filtering, and API routes remain forward-compatible for all three bands from day one.
 
 ### Shared Calibration Rules
 
@@ -63,22 +68,22 @@ brightspark-11plus/
 │   │   ├── config.py                # Pydantic BaseSettings (env vars)
 │   │   ├── db/
 │   │   │   ├── database.py          # SQLite WAL engine & session dependency
-│   │   │   ├── models.py            # SQLModel ORM tables
-│   │   │   └── seed.py              # Idempotent 48-skill Y4–Y6 graph & default settings seeder
+│   │   │   ├── models.py            # SQLModel ORM tables (Y4–Y6 schema-ready)
+│   │   │   └── seed.py              # Idempotent Phase 1 24-skill Y4 graph & default settings seeder
 │   │   ├── schemas/
 │   │   │   ├── question.py          # Polymorphic Question & ContentBlock models
 │   │   │   └── api.py               # Request/response DTOs (sessions, grade, chat, parent)
 │   │   ├── generators/
 │   │   │   ├── base.py              # @register_generator, seeded RNG, validator, distractor labels
-│   │   │   ├── maths.py             # 12 deterministic Maths generators (Y4–Y6)
-│   │   │   ├── vr.py                # 12 deterministic GL-aligned VR generators (Y4–Y6)
+│   │   │   ├── maths.py             # 6 Year 4 Maths generators (Phase 2/3 extend here)
+│   │   │   ├── vr.py                # 6 Year 4 GL-aligned VR generators (Phase 2/3 extend here)
 │   │   │   ├── nvr/
 │   │   │   │   ├── state.py         # ShapeState, symmetry-normalized canonical_key()
 │   │   │   │   ├── transforms.py    # Pure 2D transform & rule functions
-│   │   │   │   ├── svg_render.py    # Deterministic inline SVG renderer (2D, paper fold, isometric 3D, nets)
-│   │   │   │   ├── generators.py    # 8 2D NVR generators (Series, Matrix, Analogies, Codes, etc.)
-│   │   │   │   └── spatial.py       # 4 Spatial generators (Reflection, Rotation, Paper Fold, 3D/Nets)
-│   │   │   └── english.py           # 12 English generators (curated passages, SPaG, cloze, vocab)
+│   │   │   │   ├── svg_render.py    # Deterministic inline SVG renderer (2D shapes + mirror/rotation)
+│   │   │   │   ├── generators.py    # 4 Year 4 2D NVR generators (Series, Odd One Out, 2x2 Matrix, Analogies)
+│   │   │   │   └── spatial.py       # 2 Year 4 Spatial generators (Reflection, 2D Rotation; P3 adds Fold/3D)
+│   │   │   └── english.py           # 6 Year 4 English generators (curated Y4 passages, SPaG, vocab)
 │   │   ├── agents/
 │   │   │   ├── orchestrator.py      # Tool-calling loop, SSE side-channel, deterministic offline fallback
 │   │   │   ├── tool_schemas.py      # OpenAI function-calling definitions
@@ -96,17 +101,16 @@ brightspark-11plus/
 │   │       ├── chat.py              # POST /api/chat SSE endpoint
 │   │       └── parent.py            # PIN-protected analytics, replay, settings & reset
 │   ├── content/
-│   │   ├── skills.yaml              # 48 Y4–Y6 skills (12 per subject) with generator_key & params
+│   │   ├── skills.yaml              # 24 Phase 1 Year 4 skills (6 per subject) with generator_key & params
 │   │   ├── distractors.yaml         # Shared distractor_tag -> plain-English parent label registry
 │   │   ├── vr/
-│   │   │   ├── hidden_words.yaml    # 60+ validated sentences with exact cross-boundary 4-letter words
-│   │   │   ├── word_puzzles.yaml    # Compound pairs, insert-a-letter, move-a-letter, analogies, odd-one-out
+│   │   │   ├── hidden_words.yaml    # 40+ validated Y4 sentences with exact cross-boundary 4-letter words
+│   │   │   └── word_puzzles.yaml    # Y4 compound pairs & odd-one-out category banks
 │   │   └── english/
-│   │       ├── word_banks.yaml      # Y4–Y6 synonyms, antonyms, homophones, SPaG, spot-the-mistake items
-│   │       ├── cloze.yaml           # 30+ contextual cloze items across Y5–Y6
-│   │       └── passages.yaml        # 9–12 curated UK passages (3–4 per Y4/Y5/Y6), 4 tagged questions each
+│   │       ├── word_banks.yaml      # Y4 synonyms, antonyms, homophones, word classes, apostrophes/punctuation
+│   │       └── passages.yaml        # 4–6 curated UK Year 4 passages (150–220 words), 4 tagged questions each
 │   ├── tests/
-│   │   ├── test_generators.py       # Property tests (48 skills x 200 seeds x 3 levels + NVR symmetry)
+│   │   ├── test_generators.py       # Property tests (24 Phase 1 skills x 200 seeds x 3 levels + NVR symmetry)
 │   │   ├── test_mastery.py          # EMA, hint scaling, spaced repetition & 60/25/15 selector tests
 │   │   ├── test_grading.py          # MCQ, short_input, numeric normalization & retry idempotency
 │   │   └── test_api.py              # Session lifecycle, mocked LLM SSE, offline fallback & parent API
@@ -282,7 +286,9 @@ class Question(BaseModel):
 
 ---
 
-## 6. Deterministic Generator Engine, 48-Skill Curriculum & Invariants
+## 6. Deterministic Generator Engine, Curriculum & Invariants
+
+> **Phase 1 Implementation Rule:** Implement all **`Y4` (Phase 1)** rows below (24 skills: 6 per subject). Rows marked **`Y5` (Phase 2)** and **`Y6` (Phase 3)** define the planned curriculum extensions and are **not** required for the Phase 1 milestone.
 
 ### 6.1 Base Harness (`backend/app/generators/base.py`)
 
@@ -297,84 +303,84 @@ class Question(BaseModel):
   4. `len(q.hints) >= 2` (target 3: nudge, rule, first step) and `q.explanation.strip()` is non-empty.
   5. Every non-null `distractor_tag` exists in `content/distractors.yaml`.
 
-### 6.2 Maths Curriculum & Generators (12 Skills — `generators/maths.py`)
+### 6.2 Maths Curriculum & Generators (6 Phase 1 Y4 Skills; 12 Full Roadmap — `generators/maths.py`)
 
 Covers all UK KS2 & 11+ Maths strands (Number, Four Operations, FDP, Ratio, Measurement/Geometry, Algebra/Statistics):
 
-| Skill ID | Band | Interaction | Difficulty 1 → 3 Progression |
+| Skill ID | Band / Phase | Interaction | Difficulty 1 → 3 Progression |
 | :--- | :--- | :--- | :--- |
-| `maths.times_tables_inverse` | `Y4` | `numeric` / `mcq` | L1: 2–5×/10× inverse division → L2: full 12×12 → L3: missing factor & 2-digit × 1-digit mental. |
-| `maths.place_value_rounding` | `Y4` | `mcq` (5) | L1: round to 10/100 (≤10,000) → L2: round to 1,000 & Roman numerals → L3: to 1,000,000, decimals & negative ordering. |
-| `maths.fractions_of_amounts` | `Y4` | `numeric` | Answer-first clean integers. L1: unit fractions → L2: non-unit fractions → L3: remaining fraction / two-step amounts. |
-| `maths.elapsed_time` | `Y4` | `mcq` (5) | L1: 12h clock in 5–15m steps → L2: crossing hours / am–pm → L3: 24h timetable multi-leg journeys. |
-| `maths.perimeter_area` | `Y4` | `numeric` | Inline SVG labelled in `cm`/`m`. L1: rectangle perimeter/area → L2: find missing side → L3: L-shaped compound rectilinear shapes & triangles. |
-| `maths.money_word_problems` | `Y4` | `numeric` | UK `£`/`p` problems. L1: 1-step total/change → L2: 2-step multi-item change → L3: multi-buy & unit-price comparisons. |
-| `maths.special_numbers_bidmas` | `Y5` | `mcq` (5) | L1: factors, multiples & squares → L2: primes, cubes, HCF/LCM → L3: BIDMAS expressions with brackets & indices. |
-| `maths.fdp_percentages` | `Y5` | `mcq` (5) | L1: equivalent FDP (`1/2, 1/4, 3/4, 1/5, 1/10`) → L2: `10%/25%/5%/15%` of amounts → L3: percentage increase/decrease & reverse discounts. |
-| `maths.ratio_proportion` | `Y5` | `numeric` | Answer-first integers. L1: unitary recipe scaling → L2: simplify 2-part ratios → L3: share total in ratio `a:b` or `a:b:c`. |
-| `maths.angles_coordinates` | `Y5` | `numeric` | Inline SVG diagrams. L1: angles on straight line (`180°`) / right angle (`90°`) → L2: triangle (`180°`) & point (`360°`) → L3: isosceles/parallel rules & 4-quadrant coordinates. |
-| `maths.algebra_sequences` | `Y6` | `numeric` | L1: 2-step function machines → L2: solve `ax ± b = c` → L3: formula substitution & linear `nth`-term queries. |
-| `maths.statistics_averages` | `Y6` | `numeric` | L1: mean & range of 4–5 small integers → L2: median, mode & SVG bar-chart difference → L3: reverse mean ("what 5th score gives mean `M`?"). |
+| `maths.times_tables_inverse` | **`Y4` (P1)** | `numeric` / `mcq` | L1: 2–5×/10× inverse division → L2: full 12×12 → L3: missing factor & 2-digit × 1-digit mental. |
+| `maths.place_value_rounding` | **`Y4` (P1)** | `mcq` (5) | L1: round to 10/100 (≤10,000) → L2: round to 1,000 & Roman numerals → L3: to 100,000, tenths/hundredths & negative ordering. |
+| `maths.fractions_of_amounts` | **`Y4` (P1)** | `numeric` | Answer-first clean integers. L1: unit fractions → L2: non-unit fractions → L3: remaining fraction / two-step amounts. |
+| `maths.elapsed_time` | **`Y4` (P1)** | `mcq` (5) | L1: 12h clock in 5–15m steps → L2: crossing hours / am–pm → L3: 24h timetable multi-leg journeys. |
+| `maths.perimeter_area` | **`Y4` (P1)** | `numeric` | Inline SVG labelled in `cm`/`m`. L1: rectangle perimeter/area → L2: find missing side → L3: L-shaped compound rectilinear shapes. |
+| `maths.money_word_problems` | **`Y4` (P1)** | `numeric` | UK `£`/`p` problems. L1: 1-step total/change → L2: 2-step multi-item change → L3: multi-buy & unit-price comparisons. |
+| `maths.special_numbers_bidmas` | *`Y5` (P2)* | `mcq` (5) | L1: factors, multiples & squares → L2: primes, cubes, HCF/LCM → L3: BIDMAS expressions with brackets & indices. |
+| `maths.fdp_percentages` | *`Y5` (P2)* | `mcq` (5) | L1: equivalent FDP (`1/2, 1/4, 3/4, 1/5, 1/10`) → L2: `10%/25%/5%/15%` of amounts → L3: percentage increase/decrease & reverse discounts. |
+| `maths.ratio_proportion` | *`Y5` (P2)* | `numeric` | Answer-first integers. L1: unitary recipe scaling → L2: simplify 2-part ratios → L3: share total in ratio `a:b` or `a:b:c`. |
+| `maths.angles_coordinates` | *`Y5` (P2)* | `numeric` | Inline SVG diagrams. L1: angles on straight line (`180°`) / right angle (`90°`) → L2: triangle (`180°`) & point (`360°`) → L3: isosceles/parallel rules & 4-quadrant coordinates. |
+| `maths.algebra_sequences` | *`Y6` (P3)* | `numeric` | L1: 2-step function machines → L2: solve `ax ± b = c` → L3: formula substitution & linear `nth`-term queries. |
+| `maths.statistics_averages` | *`Y6` (P3)* | `numeric` | L1: mean & range of 4–5 small integers → L2: median, mode & SVG bar-chart difference → L3: reverse mean ("what 5th score gives mean `M`?"). |
 
-### 6.3 English Curriculum & Generators (12 Skills — `generators/english.py`)
+### 6.3 English Curriculum & Generators (6 Phase 1 Y4 Skills; 12 Full Roadmap — `generators/english.py`)
 
 Covers GL Assessment & ISEB English (line-numbered Reading Comprehension, SPaG, Vocabulary, Cloze):
 
-| Skill ID | Band | Source | Format & Difficulty 1 → 3 Progression |
+| Skill ID | Band / Phase | Source | Format & Difficulty 1 → 3 Progression |
 | :--- | :--- | :--- | :--- |
-| `english.synonyms_antonyms` | `Y4` | `word_banks.yaml` | `mcq` (5). Closest/opposite meaning calibrated to Y4/Y5/Y6 11+ vocabulary tiers. |
-| `english.homophones` | `Y4` | `word_banks.yaml` | `mcq` (4–5). Contextual sentence fill (`their/there/they're`, `practice/practise`, `stationary/stationery`, `affect/effect`). |
-| `english.word_classes` | `Y4` | `word_banks.yaml` | `mcq` (5). Identify underlined word class: L1 noun/verb/adj/adv → L2 pronoun/preposition/conjunction → L3 determiner & ambiguous-class words. |
-| `english.apostrophes_punctuation` | `Y4` | `word_banks.yaml` | `mcq` (5). Contraction vs singular/plural possession, inverted commas (speech), commas for fronted adverbials. |
-| `english.comprehension_retrieval` | `Y4` | `passages.yaml` | `mcq` (5). Line-referenced explicit fact retrieval from curated UK passages (`PassageBlock` with `numbered_lines=True`). |
-| `english.comprehension_inference` | `Y4` | `passages.yaml` | `mcq` (5). Character motivation, deduction, and vocabulary-in-context from curated passages. |
-| `english.spelling_spot_error` | `Y5` | `word_banks.yaml` | `mcq` (5). GL "Spot the Mistake": sentence split into segments `A–D` + `E` ("No mistake"), testing KS2 statutory spellings, double letters, silent letters & suffixes. |
-| `english.cloze_word_choice` | `Y5` | `cloze.yaml` | `mcq` (5). GL/CEM contextual word-choice cloze paragraph/sentence with 5 plausible grammatical/semantic options. |
-| `english.grammar_clauses_tense` | `Y5` | `word_banks.yaml` | `mcq` (5). Subject-verb agreement, tense consistency, main/subordinate & relative clauses, modal verbs. |
-| `english.advanced_punctuation` | `Y5` | `word_banks.yaml` | `mcq` (5). Semicolons, colons, dashes, brackets (parenthesis), and hyphens (GL error spotting & correct usage). |
-| `english.comprehension_devices` | `Y6` | `passages.yaml` | `mcq` (5). Author's craft & figurative language (simile, metaphor, personification, alliteration) + GL "Choose TWO" combined-option questions (e.g., `A: 1 and 3`). |
-| `english.grammar_voice_subjunctive` | `Y6` | `word_banks.yaml` | `mcq` (5). Active vs passive voice, subjunctive mood, formal/informal register, and resolving ambiguous phrasing. |
+| `english.synonyms_antonyms` | **`Y4` (P1)** | `word_banks.yaml` | `mcq` (5). Closest/opposite meaning calibrated to Year 4 11+ foundation vocabulary tiers. |
+| `english.homophones` | **`Y4` (P1)** | `word_banks.yaml` | `mcq` (4–5). Contextual sentence fill (`their/there/they're`, `where/wear/were`, `to/too/two`, `here/hear`, `practice/practise`). |
+| `english.word_classes` | **`Y4` (P1)** | `word_banks.yaml` | `mcq` (5). Identify underlined word class: L1 noun/verb/adj/adv → L2 pronoun/preposition/conjunction → L3 determiner & dual-use words. |
+| `english.apostrophes_punctuation` | **`Y4` (P1)** | `word_banks.yaml` | `mcq` (5). Contraction vs singular/plural possession, inverted commas (speech), commas for fronted adverbials. |
+| `english.comprehension_retrieval` | **`Y4` (P1)** | `passages.yaml` | `mcq` (5). Line-referenced explicit fact retrieval from curated UK passages (`PassageBlock` with `numbered_lines=True`). |
+| `english.comprehension_inference` | **`Y4` (P1)** | `passages.yaml` | `mcq` (5). Character motivation, deduction, and vocabulary-in-context from curated passages. |
+| `english.spelling_spot_error` | *`Y5` (P2)* | `word_banks.yaml` | `mcq` (5). GL "Spot the Mistake": sentence split into segments `A–D` + `E` ("No mistake"), testing KS2 statutory spellings, double letters, silent letters & suffixes. |
+| `english.cloze_word_choice` | *`Y5` (P2)* | `cloze.yaml` | `mcq` (5). GL/CEM contextual word-choice cloze paragraph/sentence with 5 plausible grammatical/semantic options. |
+| `english.grammar_clauses_tense` | *`Y5` (P2)* | `word_banks.yaml` | `mcq` (5). Subject-verb agreement, tense consistency, main/subordinate & relative clauses, modal verbs. |
+| `english.advanced_punctuation` | *`Y5` (P2)* | `word_banks.yaml` | `mcq` (5). Semicolons, colons, dashes, brackets (parenthesis), and hyphens (GL error spotting & correct usage). |
+| `english.comprehension_devices` | *`Y6` (P3)* | `passages.yaml` | `mcq` (5). Author's craft & figurative language (simile, metaphor, personification, alliteration) + GL "Choose TWO" combined-option questions (e.g., `A: 1 and 3`). |
+| `english.grammar_voice_subjunctive` | *`Y6` (P3)* | `word_banks.yaml` | `mcq` (5). Active vs passive voice, subjunctive mood, formal/informal register, and resolving ambiguous phrasing. |
 
-* **Curated Passages (`content/english/passages.yaml`):** 9–12 original UK passages (3–4 each for `Y4`: 150–220 words, `Y5`: 220–320 words, `Y6`: 300–400 words; covering fiction, historical non-fiction, and poetry/nature). Each passage carries 4 tagged questions (`retrieval`, `inference`, `vocab_in_context`, `devices_or_grammar`).
+* **Curated Passages (`content/english/passages.yaml`):** **Phase 1 requires 4–6 original UK Year 4 passages** (150–220 words each, covering fiction, non-fiction, and nature/adventure). Each passage carries 4 tagged questions (`retrieval` ×2, `inference` ×1, `vocab_in_context` ×1). Phases 2–3 expand this to 9–12 passages adding Y5 (220–320 words) and Y6 (300–400 words) bands.
 * **Comprehension Delivery Rule:** When `/next` selects a comprehension skill, it picks an unattempted question matching that skill's tag from a passage at or below the session's `year_band`. In an English-only session, consecutive comprehension draws may stay on the same passage (tracking `passage_id` in session state) until its questions for that skill are exhausted, without repeating any question already asked in the session.
 
-### 6.4 Verbal Reasoning Curriculum & Generators (12 Skills — `generators/vr.py`)
+### 6.4 Verbal Reasoning Curriculum & Generators (6 Phase 1 Y4 Skills; 12 Full Roadmap — `generators/vr.py`)
 
 Covers all four traditional **GL Assessment 21-Type VR Families** (Vocabulary, Letters & Word Building, Codes & Alphabet, Numbers & Logic):
 
-| Skill ID | Band | GL Type | Format & Deterministic Mechanics |
+| Skill ID | Band / Phase | GL Type | Format & Deterministic Mechanics |
 | :--- | :--- | :--- | :--- |
-| `vr.odd_one_out` | `Y4` | Type 3 / 9 | `mcq` (5). L1–L2: 4 words in a category + 1 outlier. L3: GL "find the TWO odd ones out" (combined pair options). |
-| `vr.compound_words` | `Y4` | Type 10 | `mcq` (5). Combine 1 word from Group 1 + 1 from Group 2 to form a valid compound word (`word_puzzles.yaml`). |
-| `vr.hidden_words` | `Y4` | Type 8 | `mcq` (5) / `short_input`. Hidden 4-letter word spanning consecutively across the boundary of 2 adjacent words (`hidden_words.yaml`, 60+ programmatically verified sentences where the answer genuinely spans a word boundary). |
-| `vr.letter_codes` | `Y4` | Type 14 | `mcq` (5). Shift ciphers (`+1/+2/-1` at L1; alternating or per-position shifts at L2–L3). Always includes an indexed `A(1) B(2) ... Z(26)` reference strip in `prompt`. |
-| `vr.number_sequences` | `Y4` | Type 17 | `mcq` (5) / `numeric`. L1: constant step → L2: doubling / growing differences → L3: interleaved alternating sequences & square/prime rules. |
-| `vr.alphabet_sequences` | `Y4` | Type 12 | `mcq` (5). Letter or letter-pair series (e.g., `AC, EG, IK, ?`) with alphabet strip; independent L/R steps at L2–L3. |
-| `vr.word_analogies` | `Y5` | Type 4 | `mcq` (5). `A is to B as C is to ?` across semantic pairs (part-whole, tool-worker, degree, habitat, antonym). |
-| `vr.insert_a_letter` | `Y5` | Type 6 | `mcq` (5). Find 1 letter completing 2 pairs (`FEA(?)AIN` & `CA(?)ED` -> `R`), verified against curated dictionary (`word_puzzles.yaml`). |
-| `vr.move_a_letter` | `Y5` | Type 7 | `mcq` (5). Move 1 letter from Word 1 into Word 2 to create two new valid words (e.g., `STONE` + `EAR` -> move `S` -> `TONE` & `SEAR`). |
-| `vr.letter_number_codes` | `Y5` | Type 13 | `mcq` (5). Classic GL code deduction: 4 words + 3 of their 4-digit codes (unique letter-to-digit cipher); decode or encode a target word. |
-| `vr.complete_the_sum` | `Y6` | Type 16 / 18 | `numeric` / `mcq` (5). L1: balanced two-sided sums (`12 + 8 = 5 × ?`) → L2: letters-for-numbers (`A=3, B=7...`) → L3: bracketed number analogies (`[4 (14) 3]`). |
-| `vr.logic_deduction` | `Y6` | Type 20 / 21 | `mcq` (5). Programmatically generated ordering, age, seating, and timetable constraint puzzles solved via exact permutation solver (guaranteeing a single unique solution). |
+| `vr.odd_one_out` | **`Y4` (P1)** | Type 3 / 9 | `mcq` (5). L1–L2: 4 words in a Year 4 category + 1 outlier. L3: subtle subcategory outlier or GL "find the TWO odd ones out" (combined pair options). |
+| `vr.compound_words` | **`Y4` (P1)** | Type 10 | `mcq` (5). Combine 1 word from Group 1 + 1 from Group 2 to form a valid compound word (`word_puzzles.yaml`). |
+| `vr.hidden_words` | **`Y4` (P1)** | Type 8 | `mcq` (5) / `short_input`. Hidden 4-letter word spanning consecutively across the boundary of 2 adjacent words (`hidden_words.yaml`, **40+ programmatically verified Y4 sentences** in Phase 1; expanded to 60+ in P2). |
+| `vr.letter_codes` | **`Y4` (P1)** | Type 14 | `mcq` (5). Shift ciphers (`+1/+2/-1` at L1; `+3/-2` at L2; alternating shifts at L3). Always includes an indexed `A(1) B(2) ... Z(26)` reference strip in `prompt`. |
+| `vr.number_sequences` | **`Y4` (P1)** | Type 17 | `mcq` (5) / `numeric`. L1: constant step → L2: doubling / growing differences → L3: alternating `+a/+b` & simple square rules. |
+| `vr.alphabet_sequences` | **`Y4` (P1)** | Type 12 | `mcq` (5). Letter or letter-pair series (e.g., `AC, EG, IK, ?`) with alphabet strip; independent L/R steps at L2–L3. |
+| `vr.word_analogies` | *`Y5` (P2)* | Type 4 | `mcq` (5). `A is to B as C is to ?` across semantic pairs (part-whole, tool-worker, degree, habitat, antonym). |
+| `vr.insert_a_letter` | *`Y5` (P2)* | Type 6 | `mcq` (5). Find 1 letter completing 2 pairs (`FEA(?)AIN` & `CA(?)ED` -> `R`), verified against curated dictionary (`word_puzzles.yaml`). |
+| `vr.move_a_letter` | *`Y5` (P2)* | Type 7 | `mcq` (5). Move 1 letter from Word 1 into Word 2 to create two new valid words (e.g., `STONE` + `EAR` -> move `S` -> `TONE` & `SEAR`). |
+| `vr.letter_number_codes` | *`Y5` (P2)* | Type 13 | `mcq` (5). Classic GL code deduction: 4 words + 3 of their 4-digit codes (unique letter-to-digit cipher); decode or encode a target word. |
+| `vr.complete_the_sum` | *`Y6` (P3)* | Type 16 / 18 | `numeric` / `mcq` (5). L1: balanced two-sided sums (`12 + 8 = 5 × ?`) → L2: letters-for-numbers (`A=3, B=7...`) → L3: bracketed number analogies (`[4 (14) 3]`). |
+| `vr.logic_deduction` | *`Y6` (P3)* | Type 20 / 21 | `mcq` (5). Programmatically generated ordering, age, seating, and timetable constraint puzzles solved via exact permutation solver (guaranteeing a single unique solution). |
 
-### 6.5 Non-Verbal & Spatial Reasoning Curriculum & Engine (12 Skills — `generators/nvr/`)
+### 6.5 Non-Verbal & Spatial Reasoning Curriculum & Engine (6 Phase 1 Y4 Skills; 12 Full Roadmap — `generators/nvr/`)
 
 Covers both **2D GL Non-Verbal Reasoning** (`generators.py`) and **GL / ISEB Spatial Reasoning** (`spatial.py`):
 
-| Skill ID | Band | Category | Format & Mechanics |
+| Skill ID | Band / Phase | Category | Format & Mechanics |
 | :--- | :--- | :--- | :--- |
-| `nvr.series_single` | `Y4` | 2D Series | `mcq` (5). `MatrixBlock` (1×4: 3 shapes + `?`), 1 changing attribute (rotation, fill, count, or dot orbit). |
-| `nvr.odd_one_out` | `Y4` | 2D Odd One Out | `mcq` (5). 5 SVG figures; 4 share an exact visual invariant (shape, fill, count, orientation), 1 breaks it. |
-| `nvr.matrix_2x2` | `Y4` | 2D Matrix | `mcq` (5). `MatrixBlock` (2×2 with bottom-right `?`), 1–2 row/column rules. |
-| `nvr.analogies` | `Y4` | 2D Analogies | `mcq` (5). `A -> B :: C -> ?` transformation (fill inversion, rotation, scaling, count delta, reflection). |
-| `nvr.spatial_reflection` | `Y4` | Spatial 2D | `mcq` (5). Asymmetric compound figure next to dotted vertical/horizontal mirror line; distractors include rotations & wrong-axis flips. |
-| `nvr.spatial_rotation_2d` | `Y4` | Spatial 2D | `mcq` (5). Asymmetric figure rotated `90°/180°/270°`; distractors MUST include **mirror-flipped decoys** (classic GL/ISEB trap). |
-| `nvr.series_multi` | `Y5` | 2D Series | `mcq` (5). `MatrixBlock` (1×5: 4 shapes + `?`), 2 simultaneous rules at L1–L2, 3 at L3. |
-| `nvr.matrix_3x3` | `Y5` | 2D Matrix | `mcq` (5). `MatrixBlock` (3×3), independent row/column rules or Latin-square attribute distributions. |
-| `nvr.codes` | `Y5` | 2D Codes | `mcq` (5). 3–4 example shapes each labelled with a 2-letter code (letter 1 = attribute A, letter 2 = attribute B); decode target shape. |
-| `nvr.like_the_first_two` | `Y5` | 2D Similarities | `mcq` (5). 2 target shapes sharing 2 hidden invariants; pick the 1 matching shape from 5 options. |
-| `nvr.spatial_paper_folding` | `Y6` | Spatial 2D/Fold | `mcq` (5). Square paper folded 1–2 times (H/V/diagonal) with 1–2 punched holes rendered as step SVGs; exact coordinate-reflection unfolding on a 4×4 hole grid. |
-| `nvr.spatial_3d_blocks_nets` | `Y6` | Spatial 3D | `mcq` (5) / `numeric`. L1–L2: Isometric 3D stacked cube counting (painter's-algorithm SVG from a 3D occupancy grid with gravity-supported hidden cubes). L3: Flat cross cube-net SVG testing exact opposite/adjacent face folding rules. |
+| `nvr.series_single` | **`Y4` (P1)** | 2D Series | `mcq` (5). `MatrixBlock` (1×4: 3 shapes + `?`), 1 changing attribute at L1–L2 (rotation, fill, count, or dot orbit), 2 at L3 stretch. |
+| `nvr.odd_one_out` | **`Y4` (P1)** | 2D Odd One Out | `mcq` (5). 5 SVG figures; 4 share an exact visual invariant (shape, fill, count, orientation), 1 breaks it. |
+| `nvr.matrix_2x2` | **`Y4` (P1)** | 2D Matrix | `mcq` (5). `MatrixBlock` (2×2 with bottom-right `?`), 1 row/column rule at L1, 2 rules at L2–L3. |
+| `nvr.analogies` | **`Y4` (P1)** | 2D Analogies | `mcq` (5). `A -> B :: C -> ?` transformation (fill inversion, rotation, scaling, count delta, reflection). |
+| `nvr.spatial_reflection` | **`Y4` (P1)** | Spatial 2D | `mcq` (5). Asymmetric compound figure next to dotted vertical/horizontal mirror line; distractors include rotations & wrong-axis flips. |
+| `nvr.spatial_rotation_2d` | **`Y4` (P1)** | Spatial 2D | `mcq` (5). Asymmetric figure rotated `90°/180°/270°`; distractors MUST include **mirror-flipped decoys** (classic GL/ISEB trap). |
+| `nvr.series_multi` | *`Y5` (P2)* | 2D Series | `mcq` (5). `MatrixBlock` (1×5: 4 shapes + `?`), 2 simultaneous rules at L1–L2, 3 at L3. |
+| `nvr.matrix_3x3` | *`Y5` (P2)* | 2D Matrix | `mcq` (5). `MatrixBlock` (3×3), independent row/column rules or Latin-square attribute distributions. |
+| `nvr.codes` | *`Y5` (P2)* | 2D Codes | `mcq` (5). 3–4 example shapes each labelled with a 2-letter code (letter 1 = attribute A, letter 2 = attribute B); decode target shape. |
+| `nvr.like_the_first_two` | *`Y5` (P2)* | 2D Similarities | `mcq` (5). 2 target shapes sharing 2 hidden invariants; pick the 1 matching shape from 5 options. |
+| `nvr.spatial_paper_folding` | *`Y6` (P3)* | Spatial 2D/Fold | `mcq` (5). Square paper folded 1–2 times (H/V/diagonal) with 1–2 punched holes rendered as step SVGs; exact coordinate-reflection unfolding on a 4×4 hole grid. |
+| `nvr.spatial_3d_blocks_nets` | *`Y6` (P3)* | Spatial 3D | `mcq` (5) / `numeric`. L1–L2: Isometric 3D stacked cube counting (painter's-algorithm SVG from a 3D occupancy grid with gravity-supported hidden cubes). L3: Flat cross cube-net SVG testing exact opposite/adjacent face folding rules. |
 
 #### Critical NVR Geometry & SVG Invariants
 
@@ -394,12 +400,12 @@ Covers both **2D GL Non-Verbal Reasoning** (`generators.py`) and **GL / ISEB Spa
 
 ### 7.1 Mode Behavior Matrix
 
-| Mode | Timer | Hints & Tutor Drawer | Grading Feedback | Retries | Mastery Updates |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`learn`** | Untimed | Enabled (auto-opens on wrong answer or "Need a hint?") | Instant + explanation | Allowed after hint (logged with `is_retry=True`) | First attempt updates mastery & `next_review_at`; UI suppresses harsh streak-break animations. |
-| **`practice`** | Untimed (quietly tracks `time_ms`) | Enabled on demand | Instant + explanation | Single attempt | Updates mastery (with hint-credit scaling). |
-| **`sprint`** | `300s` (Y4) or `600s` (Y5–Y6), pausable | Disabled during sprint; available in Mistake Review | Instant right/wrong badge | Single attempt | Updates mastery; auto-ends session when timer expires. |
-| **`mock`** | Exam-calibrated per subject (e.g., 12q/6m NVR, 20q/20m Maths/Eng, 20q/12m VR) | Disabled during mock; available in Mistake Review | Withheld until session end | Single attempt; no back/skip in ISEB focus | Updates mastery on completion; full score & mistake replay shown at end. |
+| Mode | Phase | Timer | Hints & Tutor Drawer | Grading Feedback | Retries | Mastery Updates |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`learn`** | **P1** | Untimed | Enabled (auto-opens on wrong answer or "Need a hint?") | Instant + explanation | Allowed after hint (logged with `is_retry=True`) | First attempt updates mastery & `next_review_at`; UI suppresses harsh streak-break animations. |
+| **`practice`** | **P1** | Untimed (quietly tracks `time_ms`) | Enabled on demand | Instant + explanation | Single attempt | Updates mastery (with hint-credit scaling). |
+| **`sprint`** | **P1** | `300s` (5m for Y4; `600s` for Y5–Y6), pausable | Disabled during sprint; available in Mistake Review | Instant right/wrong badge | Single attempt | Updates mastery; auto-ends session when timer expires. |
+| **`mock`** | *P2* | Exam-calibrated per subject (e.g., 12q/6m NVR, 20q/20m Maths/Eng, 20q/12m VR) | Disabled during mock; available in Mistake Review | Withheld until session end | Single attempt; no back/skip in ISEB focus | Updates mastery on completion; full score & mistake replay shown at end. |
 
 ### 7.2 Mastery EMA & Spaced Repetition (`services/mastery.py`)
 
@@ -493,7 +499,7 @@ Create four concise Markdown files (`maths.skills.md`, `english.skills.md`, `vr.
 | Method & Path | Purpose |
 | :--- | :--- |
 | `GET /api/health` | Health check, DB connectivity, and `llm_configured: bool`. |
-| `GET /api/skills` | List all 48 skills (optional `?year_band=Y4|Y5|Y6&subject=...`) with current `skill_mastery`. |
+| `GET /api/skills` | List seeded skills (24 Year 4 skills in Phase 1; supports `?year_band=Y4|Y5|Y6&subject=...`) with current `skill_mastery`. |
 | `GET /api/settings` | Return current `learner_settings` (`active_year_band`, `exam_board_focus`, `difficulty_cap`, `daily_target`). |
 | `POST /api/sessions` | Create a session (`mode`, `year_band`, `subject_filter`, `target_count`, optional `exam_board`). Returns `SessionResponse`. |
 | `GET /api/sessions/{id}` | Fetch session state, progress count, remaining time, and completed attempts (for refresh recovery & Session Summary). |
@@ -513,8 +519,8 @@ Create four concise Markdown files (`maths.skills.md`, `english.skills.md`, `vr.
 
 * **Tablet-First, Child-Friendly Design:** Minimum `48px` tap targets, generous spacing, readable sans-serif typography (`16–18px` body), high-contrast SVG strokes (`#1e293b`), calm pastel-neutral palette.
 * **Home (`/`):**
-  * Year-band selector pill (**Year 4**, **Year 5**, **Year 6**) defaulting to `learner_settings.active_year_band`.
-  * Mode selector (**Learn**, **Practice**, **Sprint**, **Mock** — Mock highlighted for Y5/Y6).
+  * Year-band selector pill showing **Year 4** (active in Phase 1) alongside **Year 5** and **Year 6** marked *"Coming Soon"* until Phases 2–3 skill packs are seeded.
+  * Mode selector (**Learn**, **Practice**, **Sprint 5m**; **Mock** badged *"Phase 2"*).
   * Subject filter (**All**, **Maths**, **English**, **VR**, **NVR & Spatial**).
   * Subtle lock icon to open **Parent Dashboard**.
 * **Practice Runner (`/practice/:sessionId`):**
@@ -526,7 +532,7 @@ Create four concise Markdown files (`maths.skills.md`, `english.skills.md`, `vr.
   * **Session Summary & Mistake Review:** Score, average time per question, skills practiced, and a **"Review Mistakes"** walkthrough reusing `<BlockRenderer>` + Tutor Drawer.
 * **Parent Dashboard (`/parent`):**
   * 4-digit PIN gate (`PARENT_PIN` env var, default `1234`), persisted in `sessionStorage` for the browser tab.
-  * Settings bar to switch active Year Band (`Y4`/`Y5`/`Y6`), Exam Board Focus (`GL`/`ISEB`/`mixed`), Difficulty Cap, and reset progress.
+  * Settings bar to view/switch active Year Band (`Y4` active in Phase 1; `Y5`/`Y6` locked until Phases 2–3 packs are seeded), Exam Board Focus (`GL`/`ISEB`/`mixed`), Difficulty Cap, and reset progress.
   * Subject- & year-band-grouped mastery bars + next review dates + average pacing per subject.
   * Plain-English recurring mistake list (resolved from `distractors.yaml`).
   * Clickable attempt history rendering the exact saved `question_snapshot_json` (including NVR SVGs and highlighted comprehension passages).
@@ -534,23 +540,23 @@ Create four concise Markdown files (`maths.skills.md`, `english.skills.md`, `vr.
 
 ---
 
-## 11. Testing & Acceptance Criteria
+## 11. Testing & Acceptance Criteria (Phase 1: Year 4 Milestone)
 
-The build is complete only when all of the following pass:
+The Phase 1 build is complete only when all of the following pass:
 
 1. **Generator Property & Symmetry Tests (`pytest tests/test_generators.py`):**
-   * All **48 skills** run across **200 random seeds × 3 difficulty levels** (28,800 generated questions) with zero `validate_question` errors, zero duplicate options, valid `distractor_tag`s, and 100% deterministic replay for identical seeds.
-   * Dedicated NVR symmetry test verifying `visual_canonical_key()` catches visually identical rotated circles / flipped symmetric squares and that no NVR option set contains visually indistinguishable SVGs.
+   * All **24 Phase 1 Year 4 skills** run across **200 random seeds × 3 difficulty levels** (14,400 generated questions) with zero `validate_question` errors, zero duplicate options, valid `distractor_tag`s, and 100% deterministic replay for identical seeds.
+   * Dedicated NVR symmetry test verifying `visual_canonical_key()` catches visually identical rotated circles / flipped symmetric squares and that no NVR option set contains visually indistinguishable SVGs (including verifying mirror-flip decoys in `nvr.spatial_rotation_2d`).
 2. **SVG DOM Isolation:** NVR options and matrix cells rendered side-by-side in the browser have unique `<pattern id="...">` attributes per `question_id + slot` with zero ID collisions.
 3. **Mastery, Selector & Grading Tests (`pytest tests/test_mastery.py tests/test_grading.py`):**
    * EMA updates respect hint-credit scaling (`1.0 / 0.75 / 0.50 / 0.0`) and spaced repetition intervals (`1d -> 3d -> 7d -> 14d`; reset to `1d` on miss).
-   * 60/25/15 selector respects cumulative year-band filtering (`Y4` = 24 skills, `Y5` = 40, `Y6` = 48) and difficulty cap.
-   * Grading normalizer handles `mcq`, `short_input`, `numeric` (units, decimals, `£`/`p` equivalence), Learn-mode retry idempotency, and Mock-mode withheld answers.
+   * 60/25/15 selector respects `year_band` filtering (24 `Y4` skills in Phase 1, forward-tested with mock `Y5`/`Y6` fixture rows for cumulative filtering) and `difficulty_cap`.
+   * Grading normalizer handles `mcq`, `short_input`, `numeric` (units, decimals, `£`/`p` equivalence), and Learn-mode retry idempotency.
 4. **API, Mocked LLM & Offline Fallback Tests (`pytest tests/test_api.py`):**
-   * Full session lifecycle (`POST` → `GET` → `/next` → `/grade` → `/end`) across Learn, Practice, Sprint, and Mock modes.
+   * Full session lifecycle (`POST` → `GET` → `/next` → `/grade` → `/end`) across Learn, Practice, and Sprint modes.
    * `POST /api/chat` tested with a **mocked `AsyncOpenAI`** client (verifying side-channel `question` + `tutor_token` + `done` SSE events) **and** with `LLM_API_KEY=""` (verifying deterministic hint fallback without errors).
-   * PIN-protected `/api/parent/*` endpoints reject invalid PINs (`401`) and return valid overview, settings update, and visual snapshot replay with the correct PIN.
-5. **End-to-End Verification:** Starting a session in Y4, Y5, and Y6, answering MCQ + numeric + NVR/Spatial SVG questions, triggering a streamed hint via `/api/chat`, and replaying a missed NVR SVG question in `/parent` (including hard-refreshing `/parent` and `/practice/:id`) all work cleanly with zero console or server errors.
+   * PIN-protected `/api/parent/*` endpoints reject invalid PINs (`401`) and return valid overview, settings update, reset, and visual snapshot replay with the correct PIN.
+5. **End-to-End Verification:** Starting a Year 4 session, answering Maths (`numeric` + SVG perimeter/area), English (line-numbered comprehension + SPaG), VR (hidden words + letter codes with alphabet strip), and NVR/Spatial SVG questions, triggering a streamed hint via `/api/chat`, and replaying a missed NVR SVG question in `/parent` (including hard-refreshing `/parent` and `/practice/:id`) all work cleanly with zero console or server errors.
 
 ---
 
@@ -569,6 +575,6 @@ PARENT_PIN=1234
 
 ### Docker Compose & Backup
 
-* Multi-stage `Dockerfile`: Node 22 stage builds `frontend/dist`; Python 3.12-slim runtime installs backend dependencies + `sqlite3` CLI, runs `alembic upgrade head`, seeds the 48-skill graph idempotently, and launches `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+* Multi-stage `Dockerfile`: Node 22 stage builds `frontend/dist`; Python 3.12-slim runtime installs backend dependencies + `sqlite3` CLI, runs `alembic upgrade head`, seeds the Phase 1 24-skill Year 4 graph idempotently, and launches `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 * `docker-compose.yml`: Single service `brightspark` exposing port `8000`, mounting `./data:/data` for persistent SQLite WAL storage and `./data/backups:/data/backups`.
 * `scripts/backup.sh`: Uses `sqlite3 /data/brightspark.db ".backup '/data/backups/brightspark_$(date +%F).db'"` for safe online WAL backups without stopping the server.
