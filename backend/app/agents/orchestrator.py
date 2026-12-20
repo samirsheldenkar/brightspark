@@ -206,18 +206,26 @@ async def stream_tutor_response(
 
     try:
         client = (client_factory or create_openai_client)()
-        # First pass: check if LLM invokes generate_question tool
-        completion = await client.chat.completions.create(
-            model=settings.llm_model,
-            messages=messages,
-            tools=get_tutor_tools(),
-            tool_choice="auto",
-            temperature=0.4,
-            max_tokens=220,
-        )
-        msg = completion.choices[0].message
+        use_tools = req.action in ("freeform", "generate_english")
+        create_kwargs: dict[str, Any] = {
+            "model": settings.llm_model,
+            "messages": messages,
+            "temperature": 0.4,
+            # Generous cap so reasoning/thinking models (e.g. Gemini 2.5 / o-series via LiteLLM)
+            # never exhaust the token budget on internal thoughts and truncate the visible reply.
+            "max_tokens": 1024,
+        }
+        if use_tools:
+            create_kwargs["tools"] = get_tutor_tools()
+            create_kwargs["tool_choice"] = "auto"
 
-        if msg.tool_calls:
+        # First pass: handle tool call (if enabled) or direct coaching response
+        completion = await client.chat.completions.create(**create_kwargs)
+        choice = completion.choices[0]
+        msg = choice.message
+        finish_reason = getattr(choice, "finish_reason", None)
+
+        if use_tools and getattr(msg, "tool_calls", None):
             messages.append(
                 {
                     "role": "assistant",
@@ -261,7 +269,7 @@ async def stream_tutor_response(
                 model=settings.llm_model,
                 messages=messages,
                 temperature=0.4,
-                max_tokens=220,
+                max_tokens=1024,
                 stream=True,
             )
             collected: list[str] = []
@@ -275,14 +283,17 @@ async def stream_tutor_response(
             yield _sse_event("done", {"source": "llm"})
             return
 
-        # No tool call: stream the assistant response directly in clean token chunks
+        # No tool call: guard against reasoning-model length truncation before streaming
         text_reply = (msg.content or "").strip()
-        if not text_reply:
+        is_truncated = finish_reason == "length" or len(text_reply) < 12
+        source = "llm"
+        if not text_reply or is_truncated:
             text_reply = _build_deterministic_fallback_text(req, question, wrong_attempt)
+            source = "deterministic_fallback"
         for piece in _chunk_text(text_reply):
             yield _sse_event("tutor_token", {"delta": piece})
         _persist_chat_turn(db, req.session_id, req.question_id, user_prompt, text_reply)
-        yield _sse_event("done", {"source": "llm"})
+        yield _sse_event("done", {"source": source})
     except Exception as exc:
         # Graceful fallback on any upstream LLM network/auth/timeout error
         fallback = _build_deterministic_fallback_text(req, question, wrong_attempt)

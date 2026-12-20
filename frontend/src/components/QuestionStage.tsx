@@ -86,6 +86,7 @@ export function QuestionStage({
         onSubmit={onSubmitAnswer}
         disabled={locked}
         gradeResult={gradeResult}
+        revealCorrect={!canRetry}
       />
 
       {/* Feedback Banner */}

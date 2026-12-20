@@ -9,6 +9,7 @@ interface AnswerInputProps {
   onSubmit: (value: string) => void;
   disabled: boolean;
   gradeResult: GradeResponse | null;
+  revealCorrect?: boolean;
 }
 
 export function AnswerInput({
@@ -18,6 +19,7 @@ export function AnswerInput({
   onSubmit,
   disabled,
   gradeResult,
+  revealCorrect = true,
 }: AnswerInputProps) {
   const [focused, setFocused] = useState(false);
 
@@ -35,7 +37,7 @@ export function AnswerInput({
       >
         {question.options.map((opt) => {
           const isSelected = selectedValue === opt.id;
-          const isCorrectOption = gradeResult?.correct_answer === opt.id;
+          const isCorrectOption = revealCorrect && gradeResult?.correct_answer === opt.id;
           const isWrongSelection = gradeResult && !gradeResult.is_correct && isSelected;
 
           let cardClass =

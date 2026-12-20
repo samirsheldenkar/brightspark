@@ -266,3 +266,45 @@ def test_spa_fallback_and_built_assets_served(client: TestClient):
     assert client.get("/api/does-not-exist").status_code == 404
 
 
+def test_truncated_reasoning_model_hint_falls_back_cleanly(client: TestClient, monkeypatch):
+    from app.agents import orchestrator
+
+    monkeypatch.setattr(settings, "llm_api_key", "sk-test-mock-key")
+
+    class _TruncatedCompletions:
+        async def create(self, **kwargs):
+            # Simulate a thinking model hitting finish_reason="length" after outputting "Let"
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        finish_reason="length",
+                        message=SimpleNamespace(content="Let", tool_calls=None),
+                    )
+                ]
+            )
+
+    class _FakeClient:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=_TruncatedCompletions())
+
+    monkeypatch.setattr(orchestrator, "create_openai_client", lambda: _FakeClient())
+
+    sid = client.post(
+        "/api/sessions",
+        json={"mode": "learn", "year_band": "Y4", "subject_filter": "nvr", "target_count": 5},
+    ).json()["id"]
+    q = client.get(f"/api/sessions/{sid}/next").json()
+
+    res = client.post(
+        "/api/chat",
+        json={"session_id": sid, "question_id": q["id"], "action": "hint", "hint_level": 1},
+    )
+    assert res.status_code == 200
+    events = _parse_sse(res.text)
+    full_text = "".join(p["delta"] for ev, p in events if ev == "tutor_token")
+    assert len(full_text) > 20
+    assert full_text.startswith("Hint 1:")
+    assert events[-1] == ("done", {"source": "deterministic_fallback"})
+
+
+

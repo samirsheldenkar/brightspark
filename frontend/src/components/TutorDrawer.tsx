@@ -20,6 +20,19 @@ interface TutorDrawerProps {
   disabled?: boolean;
 }
 
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return <em key={idx}>{part.slice(1, -1)}</em>;
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function TutorDrawer({
   open,
   onClose,
@@ -91,7 +104,7 @@ export function TutorDrawer({
                   : "mr-4 border border-indigo-100 bg-indigo-50/60 text-slate-800"
               }`}
             >
-              <p className="whitespace-pre-wrap">{m.content}</p>
+              <p className="whitespace-pre-wrap">{renderFormattedText(m.content)}</p>
             </div>
           ))
         )}

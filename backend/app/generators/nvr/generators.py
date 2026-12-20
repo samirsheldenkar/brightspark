@@ -386,17 +386,17 @@ def gen_nvr_matrix_2x2(
     f1, f2 = rng.sample(list(FILL_KINDS), 2)
 
     if difficulty == 1:
-        # Row rule: invert fill (or rotate 90 CW); Column rule: change shape
+        # Row rule: change fill (same f1 -> f2 across both rows) OR rotate 90 CW; Column rule: change shape
         if rng.random() < 0.5:
             tl = ShapeState(kind=k1, rotation_deg=0, fill=f1)
-            tr = invert_fill(tl)
+            tr = tl.with_changes(fill=f2)
             bl = ShapeState(kind=k2, rotation_deg=0, fill=f1)
-            br = invert_fill(bl)
-            desc = f"moving across each row swaps the shading ({f1} → {tr.fill}), while the shape stays the same across each row"
+            br = bl.with_changes(fill=f2)
+            desc = f"moving across each row changes the shading from {f1} to {f2}, while the shape stays the same across each row"
             distractors = [
                 (bl, "wrong_fill_pattern"),
                 (tr, "wrong_shape_kind"),
-                (cycle_fill(bl, 1), "wrong_fill_pattern"),
+                (cycle_fill(br, 1), "wrong_fill_pattern"),
                 (rotate_cw(br, 1), "wrong_rotation_angle"),
                 (cycle_count(br, 1), "wrong_shape_count"),
             ]
@@ -415,19 +415,29 @@ def gen_nvr_matrix_2x2(
                 (invert_fill(br), "wrong_fill_pattern"),
             ]
     elif difficulty == 2:
-        # Row rule: rotate 90 CW + invert fill; Column rule: different shape
+        # Row rule: rotate 90 CW + unambiguous shading rule (either empty <-> solid inversion, or same f1 -> f2)
         r0 = rng.choice(ROTATIONS)
-        tl = ShapeState(kind=k1, rotation_deg=r0, fill=f1)
-        tr = invert_fill(rotate_cw(tl, 1))
-        bl = ShapeState(kind=k2, rotation_deg=r0, fill=f2)
-        br = invert_fill(rotate_cw(bl, 1))
-        desc = "moving across each row rotates the shape 90° clockwise AND flips its shading"
+        if rng.random() < 0.5:
+            # Binary white <-> black inversion (empty <-> solid)
+            row1_fill, row2_fill = rng.sample(["empty", "solid"], 2)
+            tl = ShapeState(kind=k1, rotation_deg=r0, fill=row1_fill)
+            tr = invert_fill(rotate_cw(tl, 1))
+            bl = ShapeState(kind=k2, rotation_deg=r0, fill=row2_fill)
+            br = invert_fill(rotate_cw(bl, 1))
+            desc = "moving across each row rotates the shape 90° clockwise AND flips solid ↔ empty shading"
+        else:
+            # Identical f1 -> f2 fill change in both rows
+            tl = ShapeState(kind=k1, rotation_deg=r0, fill=f1)
+            tr = rotate_cw(tl, 1).with_changes(fill=f2)
+            bl = ShapeState(kind=k2, rotation_deg=r0, fill=f1)
+            br = rotate_cw(bl, 1).with_changes(fill=f2)
+            desc = f"moving across each row rotates the shape 90° clockwise AND changes shading from {f1} to {f2}"
         distractors = [
             (rotate_cw(bl, 1), "partial_rule_match"),
-            (invert_fill(bl), "partial_rule_match"),
-            (invert_fill(rotate_ccw(bl, 1)), "wrong_rotation_direction"),
+            (bl.with_changes(fill=br.fill), "partial_rule_match"),
+            (rotate_ccw(bl, 1).with_changes(fill=br.fill), "wrong_rotation_direction"),
             (tr, "wrong_shape_kind"),
-            (invert_fill(rotate_cw(bl, 2)), "wrong_rotation_angle"),
+            (rotate_cw(bl, 2).with_changes(fill=br.fill), "wrong_rotation_angle"),
         ]
     else:
         # L3: Row rule = rotate 90 CW + orbit dot CW; Column rule = count +1 & new shape
@@ -498,23 +508,33 @@ def gen_nvr_analogies(
     r2 = rng.choice(ROTATIONS)
 
     if difficulty == 1:
-        a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1)
-        c = ShapeState(kind=k2, rotation_deg=r2, fill=f2, count=1)
         if rng.random() < 0.5:
-            tx = lambda s: invert_fill(s)
-            desc = "swaps the shading (empty ↔ solid, striped ↔ dotted)"
-            b, d = tx(a), tx(c)
+            # Unambiguous fill rule: either binary white <-> black inversion (both empty/solid),
+            # or identical start -> end shading (both start with f1 and change to f2).
+            if rng.random() < 0.5:
+                fa, fc = rng.sample(["empty", "solid"], 2)
+                a = ShapeState(kind=k1, rotation_deg=r1, fill=fa, count=1)
+                c = ShapeState(kind=k2, rotation_deg=r2, fill=fc, count=1)
+                b, d = invert_fill(a), invert_fill(c)
+                desc = "flips solid ↔ empty shading (white becomes black, black becomes white)"
+            else:
+                a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1)
+                c = ShapeState(kind=k2, rotation_deg=r2, fill=f1, count=1)
+                b, d = a.with_changes(fill=f2), c.with_changes(fill=f2)
+                desc = f"changes the shading from {f1} to {f2}"
             distractors = [
                 (c, "wrong_fill_pattern"),
                 (cycle_fill(d, 1), "wrong_fill_pattern"),
+                (cycle_fill(d, 2), "wrong_fill_pattern"),
                 (rotate_cw(d, 1), "wrong_rotation_angle"),
                 (b, "wrong_shape_kind"),
                 (cycle_count(d, 1), "wrong_shape_count"),
             ]
         else:
-            tx = lambda s: rotate_cw(s, 2)
+            a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1)
+            c = ShapeState(kind=k2, rotation_deg=r2, fill=f2, count=1)
+            b, d = rotate_cw(a, 2), rotate_cw(c, 2)
             desc = "rotates the shape by 180° (half a turn)"
-            b, d = tx(a), tx(c)
             distractors = [
                 (rotate_cw(c, 1), "wrong_rotation_angle"),
                 (rotate_ccw(c, 1), "wrong_rotation_angle"),
@@ -523,24 +543,32 @@ def gen_nvr_analogies(
                 (b, "wrong_shape_kind"),
             ]
     elif difficulty == 2:
-        a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1, scale=1.0)
-        c = ShapeState(kind=k2, rotation_deg=r2, fill=f2, count=1, scale=1.0)
-        tx = lambda s: invert_fill(cycle_count(s, 1))
-        desc = "adds one extra shape AND swaps its shading"
-        b, d = tx(a), tx(c)
+        if rng.random() < 0.5:
+            fa, fc = rng.sample(["empty", "solid"], 2)
+            a = ShapeState(kind=k1, rotation_deg=r1, fill=fa, count=1, scale=1.0)
+            c = ShapeState(kind=k2, rotation_deg=r2, fill=fc, count=1, scale=1.0)
+            b, d = invert_fill(cycle_count(a, 1)), invert_fill(cycle_count(c, 1))
+            desc = "adds one extra shape AND flips solid ↔ empty shading"
+        else:
+            a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1, scale=1.0)
+            c = ShapeState(kind=k2, rotation_deg=r2, fill=f1, count=1, scale=1.0)
+            b = cycle_count(a, 1).with_changes(fill=f2)
+            d = cycle_count(c, 1).with_changes(fill=f2)
+            desc = f"adds one extra shape AND changes the shading from {f1} to {f2}"
         distractors = [
             (cycle_count(c, 1), "partial_rule_match"),
-            (invert_fill(c), "partial_rule_match"),
-            (invert_fill(cycle_count(c, 2)), "wrong_shape_count"),
-            (cycle_fill(cycle_count(c, 1), 1), "wrong_fill_pattern"),
+            (c.with_changes(fill=d.fill), "partial_rule_match"),
+            (cycle_count(c, 2).with_changes(fill=d.fill), "wrong_shape_count"),
+            (cycle_fill(d, 1), "wrong_fill_pattern"),
             (b, "wrong_shape_kind"),
         ]
     else:
         d_corner = rng.choice(DOT_CORNERS)
-        a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1, inner_dot=d_corner)
-        c = ShapeState(kind=k2, rotation_deg=r2, fill=f2, count=1, inner_dot=orbit_dot_cw(a, 1).inner_dot)
+        fa, fc = rng.sample(["empty", "solid"], 2)
+        a = ShapeState(kind=k1, rotation_deg=r1, fill=fa, count=1, inner_dot=d_corner)
+        c = ShapeState(kind=k2, rotation_deg=r2, fill=fc, count=1, inner_dot=orbit_dot_cw(a, 1).inner_dot)
         tx = lambda s: invert_fill(orbit_dot_cw(rotate_cw(s, 1), 2))
-        desc = "rotates the shape 90° clockwise, swaps the shading, AND moves the dot to the opposite corner"
+        desc = "rotates the shape 90° clockwise, flips solid ↔ empty shading, AND moves the dot to the opposite corner"
         b, d = tx(a), tx(c)
         distractors = [
             (invert_fill(rotate_cw(c, 1)), "partial_rule_match"),

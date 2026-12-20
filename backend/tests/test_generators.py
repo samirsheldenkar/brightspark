@@ -99,3 +99,32 @@ def test_spatial_rotation_always_includes_mirror_flip_decoy():
             tags = [opt.distractor_tag for opt in q.options if opt.id != q.answer]
             assert "mirror_flip_decoy" in tags
 
+
+def test_nvr_analogies_and_matrix_fill_rules_are_logically_deducible():
+    # Every fill-based analogy/matrix must either apply the exact same (f1 -> f2) across both rows,
+    # OR use the universal binary white <-> black (empty <-> solid) inversion.
+    for key in ("nvr.analogies", "nvr.matrix_2x2"):
+        fn = get_generator(key)
+        for d in (1, 2, 3):
+            for seed in range(1, 100):
+                q = fn(d, seed, None)
+                assert "striped ↔ dotted" not in q.explanation
+                matrix = next(b for b in q.prompt if isinstance(b, MatrixBlock))
+                row0 = [c.content for c in matrix.cells if c.row == 0 and isinstance(c.content, SvgBlock)]
+                row1 = [c.content for c in matrix.cells if c.row == 1 and isinstance(c.content, SvgBlock)]
+                ans_opt = next(o for o in q.options if o.id == q.answer)
+                assert isinstance(ans_opt.content, SvgBlock)
+                assert len(row0) == 2 and len(row1) == 1
+                # Extract fill keywords from alt_text ("1 solid l_shape...")
+                f_a = row0[0].alt_text.split()[1]
+                f_b = row0[1].alt_text.split()[1]
+                f_c = row1[0].alt_text.split()[1]
+                f_d = ans_opt.content.alt_text.split()[1]
+                if f_a != f_b:
+                    same_rule = (f_a == f_c and f_b == f_d)
+                    binary_invert = ({f_a, f_b} == {"empty", "solid"} and {f_c, f_d} == {"empty", "solid"})
+                    assert same_rule or binary_invert, (
+                        f"{key} L{d} seed={seed}: illogical fill pair ({f_a}->{f_b}) vs ({f_c}->{f_d})"
+                    )
+
+
