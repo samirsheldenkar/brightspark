@@ -4,7 +4,7 @@ distractors:
   wrong_operation_add_sub: Added or subtracted instead of multiplying or dividing
   rounded_wrong_direction: Rounded in the wrong direction at the halfway or lower digit
   rounded_wrong_place: Rounded to the wrong place value column (e.g. tens instead of hundreds)
-  roman_numeral_order: Misread subtractive Roman numeral order (e.g. IV or IX)
+  roman_numeral_order: Misread Roman numeral symbol values or subtractive order (e.g. IV, IX, XL, LX)
   unit_fraction_only: Found the unit fraction but forgot to multiply by the numerator
   inverted_fraction_step: Divided by the numerator instead of the denominator
   base_100_time_error: Treated an hour as 100 minutes instead of 60 minutes

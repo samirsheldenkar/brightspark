@@ -60,7 +60,10 @@ def create_app() -> FastAPI:
                 return FileResponse(candidate)
         index_file = resolved_dist / "index.html"
         if index_file.is_file():
-            return FileResponse(index_file)
+            return FileResponse(
+                index_file,
+                headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+            )
         raise HTTPException(status_code=404, detail="Frontend index.html not found")
 
     return application

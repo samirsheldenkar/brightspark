@@ -292,7 +292,9 @@ def grade_attempt(
     db.commit()
     db.refresh(mastery)
 
-    withhold = ps.mode == "mock" and ps.ended_at is None
+    withhold = (ps.mode == "mock" and ps.ended_at is None) or (
+        ps.mode == "learn" and not is_correct
+    )
     return GradeResponse(
         attempt_id=attempt.id,
         is_correct=is_correct,

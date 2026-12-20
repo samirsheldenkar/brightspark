@@ -93,12 +93,22 @@ def test_session_lifecycle_learn_retry_and_parent_replay(client: TestClient):
     first_attempts_count = g1_body["updated_mastery"]["attempts_count"]
     assert first_attempts_count == 1
 
+    # In Learn mode, wrong attempts must NOT leak correct_answer or explanation
+    if not g1_body["is_correct"]:
+        assert g1_body["correct_answer"] is None
+        assert g1_body["explanation"] is None
+
+    # Fetch ground-truth answer via parent replay to test Learn retry
+    rep_check = client.get(f"/api/parent/attempts/{attempt_id}", headers={"X-Parent-Pin": "1234"})
+    assert rep_check.status_code == 200
+    true_answer = rep_check.json()["question"]["answer"]
+
     # Retry in Learn mode: allowed, marked is_retry=True, does NOT increment mastery attempts_count
     g2 = client.post(
         f"/api/sessions/{sid}/grade",
         json={
             "question_id": q["id"],
-            "response": g1_body["correct_answer"],
+            "response": true_answer,
             "hints_used": 1,
             "time_ms": 2000,
         },
@@ -106,6 +116,7 @@ def test_session_lifecycle_learn_retry_and_parent_replay(client: TestClient):
     assert g2.status_code == 200
     assert g2.json()["is_retry"] is True
     assert g2.json()["is_correct"] is True
+    assert g2.json()["correct_answer"] == true_answer
     assert g2.json()["updated_mastery"]["attempts_count"] == 1
 
     # Offline SSE hint fallback (no LLM_API_KEY)
@@ -137,7 +148,7 @@ def test_session_lifecycle_learn_retry_and_parent_replay(client: TestClient):
     rep = client.get(f"/api/parent/attempts/{attempt_id}", headers={"X-Parent-Pin": "1234"})
     assert rep.status_code == 200
     rep_body = rep.json()
-    assert rep_body["question"]["answer"] == g1_body["correct_answer"]
+    assert rep_body["question"]["answer"] == true_answer
     assert rep_body["question"]["options"][0]["content"]["type"] == "svg"
 
     # Settings update & reset

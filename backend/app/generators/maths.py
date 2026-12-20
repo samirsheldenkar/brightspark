@@ -184,8 +184,8 @@ def gen_place_value_rounding(
             distractors = [
                 (str(val + 2), "roman_numeral_order"),
                 (str(val - 2), "roman_numeral_order"),
-                (str(val + 10), "rounded_wrong_place"),
-                (str(max(1, val - 10)), "rounded_wrong_place"),
+                (str(val + 10), "roman_numeral_order"),
+                (str(max(1, val - 10)), "roman_numeral_order"),
                 (str(val + 5), "roman_numeral_order"),
             ]
             hints = [
