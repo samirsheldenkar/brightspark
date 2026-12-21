@@ -101,11 +101,17 @@ def claim_first_grade(db: Session, question_id: str, now: datetime) -> bool:
     return result.rowcount == 1
 
 
-def client_question(q: Question, skill_title: str | None, hints_given: int) -> dict:
+def client_question(
+    q: Question,
+    skill_title: str | None,
+    hints_given: int,
+    elapsed_ms: int = 0,
+) -> dict:
     data = q.sanitize_for_client()
     if skill_title:
         data["skill_title"] = skill_title
     data["hints_given"] = hints_given
+    data["elapsed_ms"] = max(0, elapsed_ms)
     return data
 
 
@@ -278,7 +284,8 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
     if latest is not None and latest.graded_at is None:
         q = Question.model_validate_json(latest.question_json)
         skill = db.get(Skill, latest.skill_id)
-        return client_question(q, skill.title if skill else None, latest.hints_given)
+        elapsed_ms = max(0, int((utc_now() - _ensure_utc(latest.created_at)).total_seconds() * 1000))
+        return client_question(q, skill.title if skill else None, latest.hints_given, elapsed_ms)
 
     settings_row = db.get(LearnerSettings, 1)
     difficulty_cap = settings_row.difficulty_cap if settings_row else 3

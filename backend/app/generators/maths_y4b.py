@@ -278,11 +278,21 @@ def _fraction_decimal_question(rng: random.Random) -> tuple[str, str, list[tuple
     else:
         stem = f"Which fraction is equal to {dec}?"
         ans = frac_str
-        cands = [
+        pv_cands = [
             f"{hundredths}/1000", f"{hundredths}/10", f"1/{hundredths}", f"{hundredths // 10}/10",
             f"{hundredths + 1}/100", f"{hundredths - 1}/100", f"{100 - hundredths}/100",
             f"{(hundredths % 10) * 10 + hundredths // 10}/100",
         ]
+        rng.shuffle(pv_cands)
+        if kind == "key":
+            simple_cands = [
+                c for c in ("1/2", "1/4", "3/4", "1/5", "2/5", "3/5", "1/3", "2/3")
+                if Fraction(*map(int, c.split("/"))) != value
+            ]
+            rng.shuffle(simple_cands)
+            cands = simple_cands[:2] + pv_cands
+        else:
+            cands = pv_cands
         distractors = []
         for c in cands:
             num, den = (int(p) for p in c.split("/"))
@@ -1030,7 +1040,7 @@ def gen_shape_angles_symmetry(
             excluded = _TRIANGLE_ALSO_TRUE.get(ans_str, set())
             distractors = [(n, "shape_property_confusion") for n in _TRIANGLES if n != ans_str and n not in excluded]
             distractors += [(n, "shape_property_confusion") for n in ("Square", "Rectangle", "Regular pentagon")]
-            stem = "What type of triangle is shown below?"
+            stem = "What is the most exact name for this shape?"
             hints = [
                 "Check the tick marks on the sides and look for a square right-angle corner.",
                 "Equilateral = 3 equal sides; Isosceles = 2 equal sides; Scalene = no equal sides; Right-angled = one 90° corner.",

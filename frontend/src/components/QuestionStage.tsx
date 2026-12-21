@@ -95,6 +95,15 @@ export function QuestionStage({
         gradeResult={gradeResult}
         revealCorrect={!canRetry}
       />
+      {question.interaction === "mcq" && !locked && (
+        <p className="hidden sm:block text-xs font-medium text-slate-400">
+          Tip: Press <kbd className="rounded border border-stone-200 bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">A</kbd>–
+          <kbd className="rounded border border-stone-200 bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+            {question.options[question.options.length - 1]?.id ?? "E"}
+          </kbd>{" "}
+          to pick an answer{canHint ? ", or H for a hint" : ""}.
+        </p>
+      )}
 
       {/* Feedback Banner */}
       {gradeResult && (
@@ -147,7 +156,10 @@ export function QuestionStage({
             className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 text-sm sm:text-base font-bold text-amber-900 transition hover:bg-amber-100"
           >
             <Lightbulb className="h-5 w-5" aria-hidden="true" />
-            {hintCount > 0 ? `Need another hint? (${hintCount}/3)` : "Need a hint?"}
+            <span>{hintCount > 0 ? `Need another hint? (${hintCount}/3)` : "Need a hint?"}</span>
+            <kbd className="hidden sm:inline-block rounded-md border border-amber-300/80 bg-white/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-amber-800">
+              H
+            </kbd>
           </button>
         ) : (
           <div />
@@ -161,7 +173,10 @@ export function QuestionStage({
               className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-sky-300 bg-sky-50 px-5 text-sm sm:text-base font-bold text-sky-900 transition hover:bg-sky-100"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Try Again
+              <span>Try Again</span>
+              <kbd className="hidden sm:inline-block rounded-md border border-sky-300/80 bg-white/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-sky-800">
+                R
+              </kbd>
             </button>
           )}
 
@@ -171,8 +186,11 @@ export function QuestionStage({
               onClick={onNextQuestion}
               className="inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-slate-900 px-6 text-base font-bold text-white shadow-xs transition hover:bg-slate-800"
             >
-              {isLastQuestion ? "See Summary" : "Next Question"}
+              <span>{isLastQuestion ? "See Summary" : "Next Question"}</span>
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              <kbd className="hidden sm:inline-block rounded-md border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-200">
+                →
+              </kbd>
             </button>
           )}
         </div>

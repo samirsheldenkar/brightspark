@@ -20,6 +20,27 @@ import type { AttemptSummary, GradeResponse, Question, SessionResponse } from ".
 const MTC_ITEM_SECONDS = 6;
 const MTC_PAUSE_SECONDS = 3;
 
+function isTypingInEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  ) {
+    return !target.disabled;
+  }
+  return false;
+}
+
+function isEnabledInteractiveControl(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const ctrl = target.closest("button, a, [role='button'], [role='radio']");
+  if (!ctrl) return false;
+  if (ctrl instanceof HTMLButtonElement && ctrl.disabled) return false;
+  return true;
+}
+
 function formatClock(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -70,9 +91,9 @@ export function Practice() {
       setDrawerOpen(false);
       const q = await api.nextQuestion(sid);
       setQuestion(q);
-      // A re-served question keeps the hints already given before a page refresh.
+      // A re-served question keeps the hints already given and elapsed time across a page refresh.
       setHintCount(q.hints_given ?? 0);
-      questionStartRef.current = Date.now();
+      questionStartRef.current = Date.now() - (q.elapsed_ms ?? 0);
     },
     [abortStream]
   );
@@ -80,6 +101,7 @@ export function Practice() {
   const finishSession = useCallback(
     async (sid: string) => {
       abortStream();
+      setGradeResult(null);
       const summary = await api.endSession(sid);
       setSession(summary);
       setQuestion(null);
@@ -177,10 +199,10 @@ export function Practice() {
   }, [isMtc, question, gradeResult, submitting, session?.ended_at]);
 
   useEffect(() => {
-    if (!isMtc || !gradeResult) return;
+    if (!isMtc || !gradeResult || session?.ended_at) return;
     const id = window.setTimeout(() => void nextRef.current(), MTC_PAUSE_SECONDS * 1000);
     return () => window.clearTimeout(id);
-  }, [isMtc, gradeResult]);
+  }, [isMtc, gradeResult, session?.ended_at]);
 
   const sendTutorAction = useCallback(
     async (
@@ -224,7 +246,7 @@ export function Practice() {
               setSelectedValue("");
               setGradeResult(null);
               setHintCount(newQ.hints_given ?? 0);
-              questionStartRef.current = Date.now();
+              questionStartRef.current = Date.now() - (newQ.elapsed_ms ?? 0);
             },
             onToken: (delta) => {
               setMessages((prev) =>
@@ -304,7 +326,7 @@ export function Practice() {
   submitRef.current = handleSubmitAnswer;
 
   const handleNext = async () => {
-    if (!sessionId || !session) return;
+    if (!sessionId || !session || session.ended_at !== null) return;
     try {
       if (answeredCount >= session.target_count) {
         await finishSession(sessionId);
@@ -322,6 +344,94 @@ export function Practice() {
   };
 
   nextRef.current = handleNext;
+
+  const hintRef = useRef<() => void>(() => undefined);
+  hintRef.current = handleRequestHint;
+
+  // Keyboard shortcuts during active practice and mistake review.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      if (isTypingInEditable(e.target)) return;
+      if (!session) return;
+
+      // Mistake review navigation
+      if (session.ended_at !== null) {
+        if (!reviewingMistakes) return;
+        const missedCount = session.attempts.filter((a) => !a.is_correct).length;
+        if (missedCount === 0) return;
+        if (e.key === "ArrowLeft" && mistakeIndex > 0) {
+          e.preventDefault();
+          abortStream();
+          setMessages([]);
+          setMistakeIndex((i) => Math.max(0, i - 1));
+        } else if (e.key === "ArrowRight" && mistakeIndex < missedCount - 1) {
+          e.preventDefault();
+          abortStream();
+          setMessages([]);
+          setMistakeIndex((i) => Math.min(missedCount - 1, i + 1));
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          abortStream();
+          setReviewingMistakes(false);
+        }
+        return;
+      }
+
+      if (!question) return;
+      const keyLower = e.key.toLowerCase();
+      const hintsAllowed = session.mode === "learn" || session.mode === "practice";
+
+      if (!gradeResult && !submitting) {
+        if (question.interaction === "mcq" && /^[a-e]$/.test(keyLower)) {
+          const optId = keyLower.toUpperCase();
+          if (question.options.some((o) => o.id === optId)) {
+            e.preventDefault();
+            setSelectedValue(optId);
+            void submitRef.current(optId);
+          }
+          return;
+        }
+        if (keyLower === "h" && hintsAllowed && hintCount < 3) {
+          e.preventDefault();
+          hintRef.current();
+        }
+        return;
+      }
+
+      if (gradeResult) {
+        const retryAllowed = !gradeResult.is_correct && gradeResult.can_retry;
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          void nextRef.current();
+          return;
+        }
+        if (keyLower === "r" && retryAllowed) {
+          e.preventDefault();
+          setGradeResult(null);
+          setSelectedValue("");
+          return;
+        }
+        if (keyLower === "h" && hintsAllowed && retryAllowed && hintCount < 3) {
+          e.preventDefault();
+          hintRef.current();
+          return;
+        }
+        if (e.key === "Enter" && !isEnabledInteractiveControl(e.target)) {
+          e.preventDefault();
+          if (retryAllowed) {
+            setGradeResult(null);
+            setSelectedValue("");
+          } else {
+            void nextRef.current();
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [session, question, gradeResult, submitting, hintCount, reviewingMistakes, mistakeIndex, abortStream]);
 
   if (loading) {
     return (
@@ -386,9 +496,12 @@ export function Practice() {
                     setMessages([]);
                     setMistakeIndex((i) => Math.max(0, i - 1));
                   }}
-                  className="min-h-[44px] rounded-xl border border-stone-200 px-3.5 text-sm font-bold disabled:opacity-40"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-stone-200 px-3.5 text-sm font-bold disabled:opacity-40"
                 >
-                  Prev
+                  <kbd className="hidden sm:inline-block rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-[11px] font-semibold text-slate-500">
+                    ←
+                  </kbd>
+                  <span>Prev</span>
                 </button>
                 <button
                   type="button"
@@ -398,9 +511,12 @@ export function Practice() {
                     setMessages([]);
                     setMistakeIndex((i) => Math.min(missed.length - 1, i + 1));
                   }}
-                  className="min-h-[44px] rounded-xl bg-slate-900 px-3.5 text-sm font-bold text-white disabled:opacity-40"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-sm font-bold text-white disabled:opacity-40"
                 >
-                  Next
+                  <span>Next</span>
+                  <kbd className="hidden sm:inline-block rounded border border-slate-600 bg-slate-800 px-1 py-0.5 font-mono text-[11px] font-semibold text-slate-200">
+                    →
+                  </kbd>
                 </button>
               </div>
             </div>

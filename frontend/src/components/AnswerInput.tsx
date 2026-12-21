@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { GradeResponse, Question } from "../types/api";
 import { SvgBlockView } from "./blocks/SvgBlockView";
 
@@ -22,6 +22,13 @@ export function AnswerInput({
   revealCorrect = true,
 }: AnswerInputProps) {
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (question.interaction !== "mcq" && !disabled) {
+      inputRef.current?.focus();
+    }
+  }, [question.id, question.interaction, disabled]);
 
   if (question.interaction === "mcq") {
     const isSvgOptions = question.options.some((o) => o.content.type === "svg");
@@ -113,6 +120,7 @@ export function AnswerInput({
             <span className="mr-2 text-lg font-bold text-slate-500 select-none">£</span>
           )}
           <input
+            ref={inputRef}
             id={`ans-${question.id}`}
             type="text"
             inputMode={question.interaction === "numeric" ? "decimal" : "text"}

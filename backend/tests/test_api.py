@@ -621,6 +621,7 @@ def test_startup_migrates_database_to_latest_schema(client: TestClient):
     assert "hints_given" in cols
     sess_cols = {c["name"] for c in inspect(client.test_engine).get_columns("sessions")}
     assert "skill_filter" in sess_cols
+    assert "preset" in sess_cols
     assert inspect(client.test_engine).has_table("alembic_version")
 
 

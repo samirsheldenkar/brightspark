@@ -1,4 +1,5 @@
 """Regression tests for the Year 4 completion review fixes."""
+from datetime import timedelta
 import re
 from collections import Counter
 
@@ -43,17 +44,37 @@ def test_spot_the_mistake_letters_match_segments():
 
 def test_shape_names_have_one_true_answer():
     g = get_generator("maths.shape_angles_symmetry")
+    checked_tri = 0
     for seed in SEEDS:
         q = g(1, seed, None)
         stem = _text(q)
         opts = _options(q)
         correct = opts.get(q.answer)
-        if "triangle" in stem:
+        assert "most exact name" in stem
+        if correct in _TRIANGLE_ALSO_TRUE:
+            checked_tri += 1
             for oid, name in opts.items():
                 if oid != q.answer:
-                    assert name not in _TRIANGLE_ALSO_TRUE.get(correct, set()), (seed, correct, name)
-        if "quadrilateral" in stem:
-            assert "most exact name" in stem
+                    assert name not in _TRIANGLE_ALSO_TRUE[correct], (seed, correct, name)
+    assert checked_tri > 0
+
+
+def test_key_fraction_reverse_questions_include_simple_fraction_distractors():
+    g = get_generator("maths.fractions_decimals")
+    simple_set = {"1/2", "1/4", "3/4", "1/5", "2/5", "3/5", "1/3", "2/3"}
+    checked = 0
+    for seed in SEEDS:
+        q = g(1, seed, None)
+        stem = _text(q)
+        if not stem.startswith("Which fraction is equal to "):
+            continue
+        opts = _options(q)
+        correct = opts[q.answer]
+        if correct in {"1/2", "1/4", "3/4"}:
+            checked += 1
+            wrong_simple = [v for oid, v in opts.items() if oid != q.answer and v in simple_set]
+            assert len(wrong_simple) >= 2, (seed, stem, opts)
+    assert checked > 0
 
 
 def test_shape_level_three_includes_symmetry_completion_with_one_answer():
@@ -193,3 +214,23 @@ def test_skill_filter_is_length_capped(client: TestClient):  # noqa: F811
         json={"mode": "practice", "year_band": "Y4", "skill_filter": "x" * 65},
     )
     assert r.status_code == 422
+
+
+def test_reserved_mtc_question_reports_elapsed_ms(client: TestClient):  # noqa: F811
+    mtc = client.post(
+        "/api/sessions",
+        json={"mode": "sprint", "year_band": "Y4", "subject_filter": "maths", "preset": "mtc"},
+    ).json()
+    sid = mtc["id"]
+    first = client.get(f"/api/sessions/{sid}/next").json()
+    assert first["elapsed_ms"] == 0
+
+    with Session(client.test_engine) as db:
+        pq = db.get(PendingQuestion, first["id"])
+        pq.created_at = pq.created_at - timedelta(seconds=4)
+        db.add(pq)
+        db.commit()
+
+    reloaded = client.get(f"/api/sessions/{sid}/next").json()
+    assert reloaded["id"] == first["id"]
+    assert 3500 <= reloaded["elapsed_ms"] <= 6000

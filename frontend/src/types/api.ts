@@ -59,6 +59,7 @@ export interface Question {
   options: Option[];
   answer?: string;
   hints_given?: number;
+  elapsed_ms?: number;
   unit_label?: string | null;
   hints: string[];
   explanation?: string;
