@@ -294,7 +294,7 @@ export function Home() {
               type="button"
               disabled={starting}
               onClick={handleStartMtc}
-              title="Year 4 Multiplication Tables Check: 25 questions in 2m 30s (6s per item)"
+              title="Year 4 Multiplication Tables Check: 25 multiplication facts from the 2–12 tables, 6 seconds each"
               className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
             >
               <Timer className="h-4 w-4" aria-hidden="true" />

@@ -18,6 +18,7 @@ from app.db.models import (
     utc_now,
 )
 from app.generators import get_distractor_label, get_generator
+from app.generators.base import question_fingerprint
 from app.schemas.api import (
     AttemptSummary,
     CreateSessionRequest,
@@ -35,6 +36,14 @@ from app.services.selector import select_next_skill
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
 TIMER_GRACE_SECONDS = 5
+# Statutory MTC pacing: 25 items, 6 seconds to answer each, a 3 second pause between items.
+MTC_ITEM_COUNT = 25
+MTC_ITEM_SECONDS = 6
+MTC_PAUSE_SECONDS = 3
+# Allows for network and render latency so a learner answering at 5.9s is not marked late.
+MTC_GRACE_SECONDS = 2
+# How many fresh seeds to try before accepting a question already seen in the session.
+REPEAT_RETRY_LIMIT = 25
 
 
 def _default_timer_seconds(mode: str, year_band: str, target_count: int) -> int | None:
@@ -168,6 +177,7 @@ def build_session_response(
         exam_board=ps.exam_board,
         subject_filter=ps.subject_filter,
         skill_filter=ps.skill_filter,
+        preset=ps.preset,
         target_count=ps.target_count,
         timer_seconds=ps.timer_seconds,
         started_at=ps.started_at,
@@ -204,12 +214,12 @@ def create_session(
     timer_seconds = _default_timer_seconds(mode, req.year_band, target_count)
 
     if req.preset == "mtc":
-        # DfE Year 4 Multiplication Tables Check preset: 25 items × 6 seconds = 150s
         mode = "sprint"
         subject_filter = "maths"
         skill_filter = "maths.times_tables_inverse"
-        target_count = 25
-        timer_seconds = 150
+        target_count = MTC_ITEM_COUNT
+        # Each item is timed on its own; the session clock only stops an abandoned check.
+        timer_seconds = MTC_ITEM_COUNT * (MTC_ITEM_SECONDS + MTC_PAUSE_SECONDS) + 30
 
     # Verify at least one skill exists for requested band/subject/skill
     try:
@@ -229,6 +239,7 @@ def create_session(
         exam_board=req.exam_board,
         subject_filter=subject_filter,
         skill_filter=skill_filter,
+        preset=req.preset,
         target_count=target_count,
         timer_seconds=timer_seconds,
         started_at=utc_now(),
@@ -325,9 +336,28 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
         if used_item_keys:
             gen_params["exclude_item_keys"] = used_item_keys
 
-    seed = random.randint(1, 10_000_000)
+    if ps.preset == "mtc":
+        gen_params["mtc"] = True
+
+    prior_skill_json = db.exec(
+        select(PendingQuestion.question_json).where(
+            PendingQuestion.session_id == session_id,
+            PendingQuestion.skill_id == skill.id,
+        )
+    ).all()
+    seen_fingerprints: set[str] = set()
+    for raw in prior_skill_json:
+        try:
+            seen_fingerprints.add(question_fingerprint(Question.model_validate_json(raw)))
+        except ValueError:
+            continue
+
     gen_fn = get_generator(skill.generator_key)
-    q: Question = gen_fn(difficulty, seed, gen_params or None)
+    q: Question = gen_fn(difficulty, random.randint(1, 10_000_000), gen_params or None)
+    for _ in range(REPEAT_RETRY_LIMIT - 1):
+        if question_fingerprint(q) not in seen_fingerprints:
+            break
+        q = gen_fn(difficulty, random.randint(1, 10_000_000), gen_params or None)
     # Assign unique runtime UUID for pending_questions storage while keeping seed reproducible
     q = q.model_copy(update={"id": str(uuid.uuid4())})
 
@@ -374,6 +404,10 @@ def grade_attempt(
         raise HTTPException(status_code=409, detail="No more tries left on this question.")
 
     is_correct, distractor_tag = grade_response(question, req.response)
+    if ps.preset == "mtc":
+        answered_after = (now - _ensure_utc(pending.created_at)).total_seconds()
+        if answered_after > MTC_ITEM_SECONDS + MTC_GRACE_SECONDS or not req.response.strip():
+            is_correct, distractor_tag = False, "mtc_time_out"
     # The client's count can only raise the figure; the server's count of hints served is the floor.
     hints_used = max(req.hints_used, pending.hints_given)
 

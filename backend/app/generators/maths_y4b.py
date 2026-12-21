@@ -6,12 +6,21 @@
 - maths.coordinates_translation
 - maths.data_handling
 """
+import itertools
 import math
 import random
+from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
-from app.generators.base import build_text_mcq, deterministic_id, register_generator, validate_question
-from app.schemas.question import Question, SvgBlock, TextBlock
+from app.generators.base import (
+    build_fixed_mcq,
+    build_text_mcq,
+    deterministic_id,
+    register_generator,
+    validate_question,
+)
+from app.schemas.question import Option, Question, SvgBlock, TextBlock
 
 _NAMES = [
     "Amira", "Oliver", "Maya", "Noah", "Priya", "Ethan", "Zara", "Leo",
@@ -221,6 +230,73 @@ def _fraction_wall_svg(num1: int, den1: int, den2: int) -> SvgBlock:
     )
 
 
+_WALL_COMBOS = [
+    (n, d, f) for d in range(2, 7) for n in range(1, d) for f in range(2, 7) if d * f <= 12
+]
+_KEY_FRACTIONS = [(1, 2), (1, 4), (3, 4)]
+
+
+def _dec_str(v: Fraction) -> str:
+    return format((Decimal(v.numerator) / Decimal(v.denominator)).normalize(), "f")
+
+
+def _money(pence: int) -> str:
+    return f"£{pence // 100}.{pence % 100:02d}"
+
+
+def _fraction_decimal_question(rng: random.Random) -> tuple[str, str, list[tuple[str, str]], list[str], str]:
+    """Tenths, hundredths and the key Year 4 facts, asked in either direction."""
+    kind = rng.choice(["tenths", "tenths", "hundredths", "key"])
+    if kind == "tenths":
+        n, d = rng.randint(1, 9), 10
+    elif kind == "hundredths":
+        n, d = rng.choice([x for x in range(1, 100) if x % 10]), 100
+    else:
+        n, d = rng.choice(_KEY_FRACTIONS)
+    value = Fraction(n, d)
+    frac_str, dec = f"{n}/{d}", _dec_str(value)
+    tag = "decimal_place_value_error"
+    hundredths = int(value * 100)
+
+    if rng.random() < 0.5:
+        stem = f"Which decimal is equivalent to the fraction {frac_str}?"
+        ans = dec
+        cands = [
+            value / 10, value * 10, value + Fraction(1, 10), value - Fraction(1, 10),
+            value + Fraction(1, 100), value - Fraction(1, 100),
+        ]
+        wrong = [_dec_str(c) for c in cands if 0 < c != value]
+        if kind == "key":
+            wrong = [f"0.{n}{d}", f"0.{d}", *wrong]
+        distractors = [(w, tag) for w in wrong if Decimal(w) != Decimal(dec)]
+        hints = [
+            "Think of how many tenths or hundredths make up this fraction.",
+            "Key Year 4 facts: 1/4 = 0.25, 1/2 = 0.5, 3/4 = 0.75, and 1/10 = 0.1.",
+            f"{frac_str} is the same as {hundredths} hundredths.",
+        ]
+        explanation = f"{frac_str} = {hundredths} hundredths = {dec}."
+    else:
+        stem = f"Which fraction is equal to {dec}?"
+        ans = frac_str
+        cands = [
+            f"{hundredths}/1000", f"{hundredths}/10", f"1/{hundredths}", f"{hundredths // 10}/10",
+            f"{hundredths + 1}/100", f"{hundredths - 1}/100", f"{100 - hundredths}/100",
+            f"{(hundredths % 10) * 10 + hundredths // 10}/100",
+        ]
+        distractors = []
+        for c in cands:
+            num, den = (int(p) for p in c.split("/"))
+            if num > 0 and Fraction(num, den) != value:
+                distractors.append((c, tag))
+        hints = [
+            "The first digit after the point is tenths; the second is hundredths.",
+            "Key Year 4 facts: 0.25 = 1/4, 0.5 = 1/2, 0.75 = 3/4, and 0.1 = 1/10.",
+            f"{dec} is {hundredths} hundredths.",
+        ]
+        explanation = f"{dec} is {hundredths} hundredths, which equals {frac_str}."
+    return stem, ans, distractors, hints, explanation
+
+
 @register_generator("maths.fractions_decimals")
 def gen_fractions_decimals(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -231,13 +307,9 @@ def gen_fractions_decimals(
     prompt_blocks: list[Any] = []
 
     if difficulty == 1:
-        if rng.random() < 0.55:
+        if rng.random() < 0.5:
             # Equivalent fractions with SVG fraction wall
-            num1, den1, factor = rng.choice([
-                (1, 2, 3), (1, 2, 4), (1, 2, 5), (1, 2, 6),
-                (1, 3, 2), (1, 3, 3), (2, 3, 2), (2, 3, 3),
-                (1, 4, 2), (3, 4, 2), (1, 5, 2), (2, 5, 2), (3, 5, 2),
-            ])
+            num1, den1, factor = rng.choice(_WALL_COMBOS)
             num2, den2 = num1 * factor, den1 * factor
             svg = _fraction_wall_svg(num1, den1, den2)
             stem = f"Use the fraction wall to find the equivalent fraction:  {num1}/{den1} = ?/{den2}"
@@ -259,25 +331,8 @@ def gen_fractions_decimals(
             ]
             explanation = f"Multiplying top and bottom by {factor} gives {num1}×{factor} / {den1}×{factor} = {num2}/{den2}."
         else:
-            frac, dec, wrongs = rng.choice([
-                ("1/4", "0.25", ["0.4", "0.14", "0.5", "0.75", "0.04"]),
-                ("1/2", "0.5", ["0.2", "0.12", "0.25", "0.05", "0.75"]),
-                ("3/4", "0.75", ["0.34", "0.43", "0.25", "0.7", "0.5"]),
-                ("1/10", "0.1", ["0.01", "1.1", "0.25", "0.11", "0.5"]),
-                ("3/10", "0.3", ["0.03", "3.1", "0.33", "0.75", "0.13"]),
-                ("7/10", "0.7", ["0.07", "7.1", "0.17", "0.75", "0.3"]),
-                ("9/10", "0.9", ["0.09", "9.1", "0.19", "0.75", "0.5"]),
-            ])
-            stem = f"Which decimal is equivalent to the fraction {frac}?"
+            stem, ans_str, distractors, hints, explanation = _fraction_decimal_question(rng)
             prompt_blocks = [TextBlock(content=stem)]
-            ans_str = dec
-            distractors = [(w, "decimal_place_value_error") for w in wrongs]
-            hints = [
-                "Think of how many tenths or hundredths make up this fraction.",
-                "Remember key Year 4 facts: 1/4 = 0.25, 1/2 = 0.5, 3/4 = 0.75, and 1/10 = 0.1.",
-                f"Convert {frac} out of 10 or 100 to read its decimal value.",
-            ]
-            explanation = f"{frac} is equal to {dec}."
     elif difficulty == 2:
         variant = rng.choice(["same_den_add_sub", "div_10_100"])
         if variant == "same_den_add_sub":
@@ -306,7 +361,7 @@ def gen_fractions_decimals(
                 ans_n = a - b
                 stem = f"Work out:  {a}/{den} − {b}/{den} ="
                 distractors = [
-                    (f"{ans_n}/0", "equivalent_fraction_error"),
+                    (f"{a}/{den}", "wrong_operation_add_sub"),
                     (f"{a + b}/{den}", "wrong_operation_add_sub"),
                     (f"{ans_n + 1}/{den}", "equivalent_fraction_error"),
                     (f"{max(1, ans_n - 1)}/{den}", "equivalent_fraction_error"),
@@ -352,7 +407,7 @@ def gen_fractions_decimals(
             ]
             explanation = f"Shifting {num} {'1 place' if divisor == 10 else '2 places'} right gives {ans_str}."
     else:
-        variant = rng.choice(["compare_2dp", "round_1dp"])
+        variant = rng.choice(["compare_2dp", "round_1dp", "money"])
         if variant == "compare_2dp":
             base = rng.randint(1, 6)
             # Classic Year 4 decimal trap: e.g. 3.4 vs 3.39 vs 3.09 vs 3.31 vs 3.19
@@ -372,10 +427,10 @@ def gen_fractions_decimals(
             hints = [
                 "Compare the whole numbers first, then the tenths digit, then the hundredths digit.",
                 "Add a trailing zero (like 3.40) so every decimal has two decimal places.",
-                f"Look for the largest tenths digit first—then break any tie using the hundredths digit.",
+                "Look for the largest tenths digit first—then break any tie using the hundredths digit.",
             ]
             explanation = f"Comparing tenths then hundredths, {largest} is the largest decimal."
-        else:
+        elif variant == "round_1dp":
             whole = rng.randint(2, 24)
             tenth = rng.choice([1, 2, 3, 4, 5, 6, 7, 8, 9])
             ans_int = whole + 1 if tenth >= 5 else whole
@@ -396,6 +451,62 @@ def gen_fractions_decimals(
                 f"Is {tenth} at least 5? That decides between {whole} and {whole + 1}.",
             ]
             explanation = f"The tenths digit of {whole}.{tenth} is {tenth}, so it rounds {'up' if tenth >= 5 else 'down'} to {ans_int}."
+        else:
+            name = rng.choice(_NAMES)
+            item1, item2 = rng.sample(
+                ["pencil case", "notebook", "glue stick", "ruler", "comic", "badge", "keyring", "sketch pad"], 2
+            )
+            prompt_blocks = []
+            if rng.random() < 0.5:
+                pence1 = rng.randint(25, 95)
+                pence2 = rng.randint(max(15, 105 - pence1), 95)
+                p1 = rng.randint(1, 4) * 100 + pence1
+                p2 = rng.randint(1, 3) * 100 + pence2
+                total = p1 + p2
+                stem = (
+                    f"{name} buys a {item1} for {_money(p1)} and a {item2} for {_money(p2)}. "
+                    f"How much does {name} spend altogether?"
+                )
+                ans_str = _money(total)
+                distractors = [
+                    (_money(total - 100), "column_regrouping_error"),
+                    (f"£{p1 // 100 + p2 // 100}.{pence1 + pence2}", "money_pounds_pence_error"),
+                    (_money(total + 100), "column_regrouping_error"),
+                    (_money(total + 10), "column_regrouping_error"),
+                    (_money(total - 10), "column_regrouping_error"),
+                ]
+                hints = [
+                    "Line up the decimal points, then add the pence first.",
+                    f"{pence1}p + {pence2}p is more than 100p, so exchange 100p for £1.",
+                    f"Add the pounds, then the pence: {_money(p1)} + {_money(p2)}.",
+                ]
+                explanation = f"{_money(p1)} + {_money(p2)} = {ans_str} (the pence make more than £1, so carry £1)."
+            else:
+                paid = rng.choice([500, 1000])
+                price = rng.randint(115, paid - 115)
+                while price % 10 == 0:
+                    price += 3
+                change = paid - price
+                stem = (
+                    f"{name} buys a {item1} for {_money(price)} and pays with a £{paid // 100} note. "
+                    f"How much change should {name} get?"
+                )
+                ans_str = _money(change)
+                naive = (paid // 100 - price // 100) * 100 + abs(price % 100)
+                distractors = [
+                    (_money(naive), "column_regrouping_error"),
+                    (_money(paid + price), "wrong_change_subtraction"),
+                    (_money(change + 100), "column_regrouping_error"),
+                    (_money(change + 10), "column_regrouping_error"),
+                    (_money(change - 10), "column_regrouping_error"),
+                ]
+                hints = [
+                    "Change means subtract the price from the money paid.",
+                    f"Count on from {_money(price)} to the next whole pound, then on to £{paid // 100}.",
+                    f"Work out £{paid // 100}.00 − {_money(price)}.",
+                ]
+                explanation = f"£{paid // 100}.00 − {_money(price)} = {ans_str}."
+            prompt_blocks = [TextBlock(content=stem)]
 
     options, ans_id = build_text_mcq(rng, ans_str, distractors, count=5)
     q = Question(
@@ -459,6 +570,21 @@ def _measuring_jug_svg(max_ml: int, major_step: int, minor_divs: int, level_ml: 
     )
 
 
+_L1_CONVERSIONS = [
+    ("km", "m", 1000, 2, 9, "kilometres", "metres", "'Kilo' means one thousand."),
+    ("m", "cm", 100, 2, 12, "metres", "centimetres", "'Centi' means one hundredth (100 cm in 1 m)."),
+    ("cm", "mm", 10, 3, 25, "centimetres", "millimetres", "A ruler has 10 tiny mm marks inside every 1 cm."),
+    ("kg", "g", 1000, 2, 8, "kilograms", "grams", "'Kilo' means one thousand."),
+    ("l", "ml", 1000, 2, 7, "litres", "millilitres", "'Milli' means one thousandth (1,000 ml in 1 litre)."),
+]
+_MIXED_COMPARE = [
+    # (big, small, factor, noun, small_name, sentence template)
+    ("m", "cm", 100, "ribbon", "centimetres", "{who}'s ribbon is {amount} long."),
+    ("kg", "g", 1000, "parcel", "grams", "{who}'s parcel weighs {amount}."),
+    ("l", "ml", 1000, "jug of juice", "millilitres", "{who}'s jug holds {amount} of juice."),
+]
+
+
 @register_generator("maths.measures_conversion")
 def gen_measures_conversion(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -470,37 +596,22 @@ def gen_measures_conversion(
     prompt_blocks: list[Any] = []
 
     if difficulty == 1:
-        kind = rng.choice(["km_m", "m_cm", "cm_mm", "kg_g", "l_ml"])
-        if kind == "km_m":
-            n = rng.randint(2, 9)
-            ans, unit = n * 1000, "m"
-            stem = f"Convert {n} km into metres (m)."
-            hints = ["'Kilo' means one thousand.", "1 km = 1,000 m.", f"Multiply {n} by 1,000."]
-            explanation = f"{n} km × 1,000 = {ans:,} m."
-        elif kind == "m_cm":
-            n = rng.randint(2, 12)
-            ans, unit = n * 100, "cm"
-            stem = f"Convert {n} m into centimetres (cm)."
-            hints = ["'Centi' means one hundredth (100 cm in 1 m).", "1 m = 100 cm.", f"Multiply {n} by 100."]
-            explanation = f"{n} m × 100 = {ans:,} cm."
-        elif kind == "cm_mm":
-            n = rng.randint(3, 25)
-            ans, unit = n * 10, "mm"
-            stem = f"Convert {n} cm into millimetres (mm)."
-            hints = ["Check a classroom ruler—there are 10 tiny mm marks inside every 1 cm.", "1 cm = 10 mm.", f"Multiply {n} by 10."]
-            explanation = f"{n} cm × 10 = {ans} mm."
-        elif kind == "kg_g":
-            n = rng.randint(2, 8)
-            ans, unit = n * 1000, "g"
-            stem = f"Convert {n} kg into grams (g)."
-            hints = ["'Kilo' means one thousand.", "1 kg = 1,000 g.", f"Multiply {n} by 1,000."]
-            explanation = f"{n} kg × 1,000 = {ans:,} g."
+        big, small, factor, lo, hi, big_name, small_name, prefix_hint = rng.choice(_L1_CONVERSIONS)
+        n = rng.randint(lo, hi)
+        if rng.random() < 0.5:
+            ans, unit = n * factor, small
+            stem = f"Convert {n} {big_name} into {small_name} ({small})."
+            hints = [prefix_hint, f"1 {big} = {factor:,} {small}.", f"Multiply {n} by {factor:,}."]
+            explanation = f"{n} {big} × {factor:,} = {ans:,} {small}."
         else:
-            n = rng.randint(2, 7)
-            ans, unit = n * 1000, "ml"
-            stem = f"Convert {n} litres into millilitres (ml)."
-            hints = ["'Milli' means one thousandth (1,000 ml in 1 litre).", "1 litre = 1,000 ml.", f"Multiply {n} by 1,000."]
-            explanation = f"{n} l × 1,000 = {ans:,} ml."
+            ans, unit = n, big
+            stem = f"Convert {n * factor:,} {small_name} into {big_name} ({big})."
+            hints = [
+                prefix_hint,
+                f"1 {big} = {factor:,} {small}. Going to a bigger unit means dividing.",
+                f"Divide {n * factor:,} by {factor:,}.",
+            ]
+            explanation = f"{n * factor:,} {small} ÷ {factor:,} = {n} {big}."
         prompt_blocks = [TextBlock(content=stem)]
     elif difficulty == 2:
         variant = rng.choice(["scale_svg", "time_units"])
@@ -550,7 +661,7 @@ def gen_measures_conversion(
                 explanation = f"{w} × 7 = {w * 7} days; {w * 7} + {extra} = {ans} days."
             prompt_blocks = [TextBlock(content=stem)]
     else:
-        sub = rng.choice(["ribbon_m_cm", "jug_l_ml", "parcel_kg_g"])
+        sub = rng.choice(["ribbon_m_cm", "jug_l_ml", "parcel_kg_g", "compare_mixed"])
         if sub == "ribbon_m_cm":
             metres = rng.randint(2, 5)
             cut_cm = rng.randint(35, 165)
@@ -580,7 +691,7 @@ def gen_measures_conversion(
                 f"Subtract {used} ml from {litres * 1000:,} ml.",
             ]
             explanation = f"{litres} l = {litres * 1000} ml. Poured = {glasses} × {glass_ml} = {used} ml. Left = {ans} ml."
-        else:
+        elif sub == "parcel_kg_g":
             kg = rng.randint(2, 4)
             remove_g = rng.choice([350, 450, 625, 750, 850])
             ans, unit = kg * 1000 - remove_g, "g"
@@ -591,6 +702,30 @@ def gen_measures_conversion(
                 f"Subtract {remove_g} g from {kg * 1000:,} g.",
             ]
             explanation = f"{kg} kg = {kg * 1000} g; {kg * 1000} − {remove_g} = {ans} g."
+        else:
+            big, small, factor, noun, small_name, sentence = rng.choice(_MIXED_COMPARE)
+            other = rng.choice([nm for nm in _NAMES if nm != name])
+            a_big = rng.randint(1, 3)
+            a_small = rng.randint(5, 95) if factor == 100 else rng.randint(2, 38) * 25
+            a_total = a_big * factor + a_small
+            diff = rng.randint(10, 90) if factor == 100 else rng.randint(2, 36) * 25
+            b_total = a_total + rng.choice([-1, 1]) * diff
+            ans, unit = diff, small
+            stem = (
+                sentence.format(who=name, amount=f"{a_big} {big} {a_small} {small}")
+                + " "
+                + sentence.format(who=other, amount=f"{b_total:,} {small}")
+                + f" What is the difference between the two, in {small_name} ({small})?"
+            )
+            hints = [
+                f"Change {a_big} {big} {a_small} {small} into {small} first.",
+                f"{a_big} {big} = {a_big * factor:,} {small}, so {name}'s is {a_total:,} {small}.",
+                f"Subtract the smaller amount from the larger: {max(a_total, b_total):,} − {min(a_total, b_total):,}.",
+            ]
+            explanation = (
+                f"{a_big} {big} {a_small} {small} = {a_total:,} {small}. "
+                f"The difference from {b_total:,} {small} is {diff} {small}."
+            )
         prompt_blocks = [TextBlock(content=stem)]
 
     q = Question(
@@ -616,93 +751,268 @@ def gen_measures_conversion(
 # 4. maths.shape_angles_symmetry
 # ---------------------------------------------------------------------------
 
-def _angle_svg(deg: int) -> SvgBlock:
-    """Render an angle of `deg` degrees with two rays and an arc."""
-    ox, oy = 48.0, 108.0
-    length = 76.0
-    x1, y1 = ox + length, oy
-    rad = math.radians(deg)
-    x2 = ox + length * math.cos(rad)
-    y2 = oy - length * math.sin(rad)
-
-    arc_r = 26.0
-    ax1, ay1 = ox + arc_r, oy
-    ax2 = ox + arc_r * math.cos(rad)
-    ay2 = oy - arc_r * math.sin(rad)
-
-    if deg == 90:
-        arc = f'<polyline points="{ox + 16:.1f},{oy:.1f} {ox + 16:.1f},{oy - 16:.1f} {ox:.1f},{oy - 16:.1f}" fill="none" stroke="#0284c7" stroke-width="2.2"/>'
-    else:
-        arc = f'<path d="M {ax1:.1f} {ay1:.1f} A {arc_r:.1f} {arc_r:.1f} 0 0 0 {ax2:.1f} {ay2:.1f}" fill="none" stroke="#0284c7" stroke-width="2.4"/>'
-
-    markup = (
-        '<svg viewBox="0 0 180 135" xmlns="http://www.w3.org/2000/svg">'
-        '<rect x="2" y="2" width="176" height="131" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>'
-        f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>'
-        f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>'
-        f'{arc}'
-        f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="3.5" fill="#1e293b"/>'
-        "</svg>"
-    )
-    return SvgBlock(view_box="0 0 180 135", markup=markup, alt_text=f"Angle measuring {deg} degrees")
+_SHAPE_FILLS = ["#e0f2fe", "#fef3c7", "#dcfce7", "#f3e8ff", "#fce7f3"]
 
 
-def _geometry_shape_svg(shape_name: str) -> SvgBlock:
-    """Clean labelled 2D polygon SVGs for Year 4 classification & symmetry."""
-    shapes = {
-        "Equilateral triangle": (
-            '<polygon points="90,22 146,118 34,118" fill="#e0f2fe" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-            '<line x1="57" y1="67" x2="67" y2="73" stroke="#0284c7" stroke-width="2.2"/>'
-            '<line x1="123" y1="67" x2="113" y2="73" stroke="#0284c7" stroke-width="2.2"/>'
-            '<line x1="90" y1="112" x2="90" y2="124" stroke="#0284c7" stroke-width="2.2"/>'
-        ),
-        "Isosceles triangle": (
-            '<polygon points="90,18 128,120 52,120" fill="#fef3c7" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-            '<line x1="65" y1="68" x2="77" y2="71" stroke="#0284c7" stroke-width="2.2"/>'
-            '<line x1="115" y1="68" x2="103" y2="71" stroke="#0284c7" stroke-width="2.2"/>'
-        ),
-        "Right-angled triangle": (
-            '<polygon points="44,24 44,118 148,118" fill="#dcfce7" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-            '<polyline points="44,102 60,102 60,118" fill="none" stroke="#0284c7" stroke-width="2.2"/>'
-        ),
-        "Scalene triangle": (
-            '<polygon points="36,116 74,24 152,102" fill="#f3e8ff" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-        ),
-        "Square": (
-            '<rect x="46" y="26" width="88" height="88" fill="#e0f2fe" stroke="#1e293b" stroke-width="2.6"/>'
-            '<polyline points="46,98 62,98 62,114" fill="none" stroke="#0284c7" stroke-width="2"/>'
-        ),
-        "Rectangle": (
-            '<rect x="28" y="38" width="124" height="64" fill="#fef3c7" stroke="#1e293b" stroke-width="2.6"/>'
-            '<polyline points="28,86 44,86 44,102" fill="none" stroke="#0284c7" stroke-width="2"/>'
-        ),
-        "Rhombus": (
-            '<polygon points="90,18 144,70 90,122 36,70" fill="#dcfce7" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-            '<line x1="60" y1="40" x2="66" y2="48" stroke="#0284c7" stroke-width="2"/>'
-            '<line x1="120" y1="40" x2="114" y2="48" stroke="#0284c7" stroke-width="2"/>'
-            '<line x1="60" y1="100" x2="66" y2="92" stroke="#0284c7" stroke-width="2"/>'
-            '<line x1="120" y1="100" x2="114" y2="92" stroke="#0284c7" stroke-width="2"/>'
-        ),
-        "Parallelogram": (
-            '<polygon points="56,34 152,34 124,106 28,106" fill="#fce7f3" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-        ),
-        "Trapezium": (
-            '<polygon points="62,34 118,34 148,106 32,106" fill="#f3e8ff" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-        ),
-        "Regular pentagon": (
-            '<polygon points="90,18 140,54 121,114 59,114 40,54" fill="#e0f2fe" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-        ),
-        "Regular hexagon": (
-            '<polygon points="90,18 136,44 136,96 90,122 44,96 44,44" fill="#fef3c7" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
-        ),
-    }
-    body = shapes[shape_name]
+def _scalene_ok(pts: list[tuple[float, float]]) -> bool:
+    sides = sorted(math.dist(pts[i], pts[(i + 1) % 3]) for i in range(3))
+    if sides[1] / sides[0] < 1.15 or sides[2] / sides[1] < 1.15:
+        return False
+    return all(not 78 <= a <= 102 for a in _triangle_angles(pts))
+
+
+def _triangle_angles(pts: list[tuple[float, float]]) -> list[float]:
+    out = []
+    for i in range(3):
+        a, b, c = pts[i], pts[(i + 1) % 3], pts[(i + 2) % 3]
+        v1 = (b[0] - a[0], b[1] - a[1])
+        v2 = (c[0] - a[0], c[1] - a[1])
+        cosv = (v1[0] * v2[0] + v1[1] * v2[1]) / (math.hypot(*v1) * math.hypot(*v2))
+        out.append(math.degrees(math.acos(max(-1.0, min(1.0, cosv)))))
+    return out
+
+
+def _shape_outline(rng: random.Random, name: str) -> tuple[list[tuple[float, float]], dict[int, int], list[int]]:
+    """Return (points, side_ticks {side_index: tick_count}, right_angle_corner_indices) in local units."""
+    if name == "Equilateral triangle":
+        return [(0, 0), (1, 0), (0.5, math.sqrt(3) / 2)], {0: 1, 1: 1, 2: 1}, []
+    if name == "Isosceles triangle":
+        # Apex angle kept well away from 60° (looks equilateral) and 90° (looks right-angled).
+        h = rng.choice([0.3, 0.35, 1.1, 1.3, 1.5, 1.8])
+        return [(0, 0), (1, 0), (0.5, h)], {1: 1, 2: 1}, []
+    if name == "Right-angled triangle":
+        # Unequal legs, so it is not also isosceles.
+        b = rng.choice([0.5, 0.6, 0.7, 1.4, 1.6, 1.8])
+        return [(0, 0), (1, 0), (0, b)], {}, [0]
+    if name == "Scalene triangle":
+        while True:
+            p = (rng.uniform(-0.3, 1.3), rng.uniform(0.35, 1.2))
+            pts = [(0.0, 0.0), (1.0, 0.0), p]
+            if _scalene_ok(pts):
+                return pts, {}, []
+    if name == "Square":
+        return [(0, 0), (1, 0), (1, 1), (0, 1)], {0: 1, 1: 1, 2: 1, 3: 1}, [0]
+    if name == "Rectangle":
+        h = rng.choice([0.4, 0.5, 0.6])
+        return [(0, 0), (1, 0), (1, h), (0, h)], {0: 1, 2: 1, 1: 2, 3: 2}, [0]
+    if name == "Rhombus":
+        d2 = rng.choice([0.5, 0.6, 0.7])
+        return [(-0.5, 0), (0, -d2 / 2), (0.5, 0), (0, d2 / 2)], {0: 1, 1: 1, 2: 1, 3: 1}, []
+    if name == "Parallelogram":
+        h = rng.choice([0.45, 0.5, 0.55])
+        o = rng.choice([0.3, 0.35, 0.4])
+        return [(0, 0), (1, 0), (1 + o, h), (o, h)], {0: 1, 2: 1, 1: 2, 3: 2}, []
+    if name == "Trapezium":
+        t = rng.choice([0.4, 0.5, 0.55])
+        h = rng.choice([0.45, 0.55])
+        x = rng.uniform(0.05, 0.95 - t)
+        return [(0, 0), (1, 0), (x + t, h), (x, h)], {}, []
+    sides = 5 if name == "Regular pentagon" else 6
+    pts = [(math.cos(2 * math.pi * k / sides), math.sin(2 * math.pi * k / sides)) for k in range(sides)]
+    return pts, {k: 1 for k in range(sides)}, []
+
+
+def _geometry_shape_svg(rng: random.Random, shape_name: str, alt_text: str = "Shape for this question") -> SvgBlock:
+    """Seeded polygon drawn in a random orientation with equal-side ticks and right-angle marks."""
+    pts, ticks, right_corners = _shape_outline(rng, shape_name)
+    theta = math.radians(rng.choice([0, 0, 30, 45, 90, 135, 180, 210, 270, 315]))
+    rot = [(x * math.cos(theta) - y * math.sin(theta), x * math.sin(theta) + y * math.cos(theta)) for x, y in pts]
+    xs, ys = [p[0] for p in rot], [p[1] for p in rot]
+    scale = min(140 / (max(xs) - min(xs)), 100 / (max(ys) - min(ys)))
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    P = [(90 + (x - cx) * scale, 70 + (y - cy) * scale) for x, y in rot]
+
+    elems = [
+        f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in P)}" fill="{rng.choice(_SHAPE_FILLS)}" '
+        'stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>'
+    ]
+    n = len(P)
+    for side, count in ticks.items():
+        a, b = P[side], P[(side + 1) % n]
+        length = math.dist(a, b)
+        dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        nx, ny = -dy, dx
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        for k in range(count):
+            off = (k - (count - 1) / 2) * 4.5
+            tx, ty = mx + dx * off, my + dy * off
+            elems.append(
+                f'<line x1="{tx - nx * 5:.1f}" y1="{ty - ny * 5:.1f}" x2="{tx + nx * 5:.1f}" y2="{ty + ny * 5:.1f}" '
+                'stroke="#0284c7" stroke-width="2"/>'
+            )
+    for i in right_corners:
+        c, a, b = P[i], P[(i + 1) % n], P[(i - 1) % n]
+        ux, uy = (a[0] - c[0]) / math.dist(a, c), (a[1] - c[1]) / math.dist(a, c)
+        vx, vy = (b[0] - c[0]) / math.dist(b, c), (b[1] - c[1]) / math.dist(b, c)
+        s = 11
+        elems.append(
+            f'<polyline points="{c[0] + ux * s:.1f},{c[1] + uy * s:.1f} {c[0] + (ux + vx) * s:.1f},{c[1] + (uy + vy) * s:.1f} '
+            f'{c[0] + vx * s:.1f},{c[1] + vy * s:.1f}" fill="none" stroke="#0284c7" stroke-width="2"/>'
+        )
     markup = (
         '<svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">'
         '<rect x="2" y="2" width="176" height="136" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>'
-        f'{body}</svg>'
+        + "".join(elems)
+        + "</svg>"
     )
-    return SvgBlock(view_box="0 0 180 140", markup=markup, alt_text=f"2D geometric shape: {shape_name}")
+    return SvgBlock(view_box="0 0 180 140", markup=markup, alt_text=alt_text)
+
+
+def _angle_elems(ox: float, oy: float, base_deg: float, deg: int, arm1: float, arm2: float, label: str | None) -> str:
+    r1, r2 = math.radians(base_deg), math.radians(base_deg + deg)
+    x1, y1 = ox + arm1 * math.cos(r1), oy - arm1 * math.sin(r1)
+    x2, y2 = ox + arm2 * math.cos(r2), oy - arm2 * math.sin(r2)
+    arc_r = min(18.0, arm1 * 0.45, arm2 * 0.45)
+    if deg == 90:
+        ux, uy = math.cos(r1), -math.sin(r1)
+        vx, vy = math.cos(r2), -math.sin(r2)
+        s = 11
+        mark = (
+            f'<polyline points="{ox + ux * s:.1f},{oy + uy * s:.1f} {ox + (ux + vx) * s:.1f},{oy + (uy + vy) * s:.1f} '
+            f'{ox + vx * s:.1f},{oy + vy * s:.1f}" fill="none" stroke="#0284c7" stroke-width="2.2"/>'
+        )
+    else:
+        ax1, ay1 = ox + arc_r * math.cos(r1), oy - arc_r * math.sin(r1)
+        ax2, ay2 = ox + arc_r * math.cos(r2), oy - arc_r * math.sin(r2)
+        mark = (
+            f'<path d="M {ax1:.1f} {ay1:.1f} A {arc_r:.1f} {arc_r:.1f} 0 0 0 {ax2:.1f} {ay2:.1f}" '
+            'fill="none" stroke="#0284c7" stroke-width="2.4"/>'
+        )
+    out = (
+        f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>'
+        f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>'
+        f'{mark}<circle cx="{ox:.1f}" cy="{oy:.1f}" r="3.5" fill="#1e293b"/>'
+    )
+    if label:
+        out += f'<text x="{ox:.1f}" y="{oy + 20:.1f}" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">{label}</text>'
+    return out
+
+
+def _angle_svg(rng: random.Random, deg: int) -> SvgBlock:
+    base = rng.choice([0, 0, 10, 20, 30, -10])
+    ox = 90 - 30 * math.cos(math.radians(base + deg / 2))
+    oy = 75 + 30 * math.sin(math.radians(base + deg / 2))
+    body = _angle_elems(ox, oy, base, deg, rng.uniform(55, 75), rng.uniform(55, 75), None)
+    markup = (
+        '<svg viewBox="0 0 180 150" xmlns="http://www.w3.org/2000/svg">'
+        '<rect x="2" y="2" width="176" height="146" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>'
+        f"{body}</svg>"
+    )
+    return SvgBlock(view_box="0 0 180 150", markup=markup, alt_text="An angle made by two straight lines")
+
+
+def _three_angles_svg(rng: random.Random, angles: list[tuple[str, int]]) -> SvgBlock:
+    parts = []
+    for i, (label, deg) in enumerate(angles):
+        # Arm lengths are random so that longer arms do not mean a bigger angle.
+        parts.append(_angle_elems(54 + i * 108, 92, 0, deg, rng.uniform(26, 44), rng.uniform(26, 44), label))
+    markup = (
+        '<svg viewBox="0 0 330 125" xmlns="http://www.w3.org/2000/svg">'
+        '<rect x="2" y="2" width="326" height="121" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>'
+        + "".join(parts)
+        + "</svg>"
+    )
+    return SvgBlock(view_box="0 0 330 125", markup=markup, alt_text="Three angles labelled P, Q and R")
+
+
+_SYM_COLS, _SYM_ROWS = 6, 4
+
+
+def _symmetry_grid_svg(cells: set[tuple[int, int]], cell: float, show_mirror: bool) -> SvgBlock:
+    pad = 6.0
+    w, h = _SYM_COLS * cell + 2 * pad, _SYM_ROWS * cell + 2 * pad
+    elems = [f'<rect x="1" y="1" width="{w - 2:.1f}" height="{h - 2:.1f}" rx="6" fill="#ffffff" stroke="#e2e8f0"/>']
+    for c, r in sorted(cells):
+        elems.append(f'<rect x="{pad + c * cell:.1f}" y="{pad + r * cell:.1f}" width="{cell:.1f}" height="{cell:.1f}" fill="#38bdf8"/>')
+    for c in range(_SYM_COLS + 1):
+        elems.append(f'<line x1="{pad + c * cell:.1f}" y1="{pad:.1f}" x2="{pad + c * cell:.1f}" y2="{pad + _SYM_ROWS * cell:.1f}" stroke="#94a3b8" stroke-width="1"/>')
+    for r in range(_SYM_ROWS + 1):
+        elems.append(f'<line x1="{pad:.1f}" y1="{pad + r * cell:.1f}" x2="{pad + _SYM_COLS * cell:.1f}" y2="{pad + r * cell:.1f}" stroke="#94a3b8" stroke-width="1"/>')
+    mx = pad + (_SYM_COLS / 2) * cell
+    dash = ' stroke-dasharray="5 3"' if show_mirror else ""
+    elems.append(f'<line x1="{mx:.1f}" y1="{pad - 4:.1f}" x2="{mx:.1f}" y2="{pad + _SYM_ROWS * cell + 4:.1f}" stroke="#dc2626" stroke-width="2.4"{dash}/>')
+    vb = f"0 0 {w:.0f} {h:.0f}"
+    markup = f'<svg viewBox="{vb}" xmlns="http://www.w3.org/2000/svg">' + "".join(elems) + "</svg>"
+    return SvgBlock(view_box=vb, markup=markup, alt_text="Squared grid pattern with a vertical mirror line")
+
+
+def _gen_symmetry_completion(rng: random.Random) -> tuple[list[Any], list[Option], str, list[str], str]:
+    half = _SYM_COLS // 2
+    while True:
+        left = set(rng.sample([(c, r) for c in range(half) for r in range(_SYM_ROWS)], rng.randint(3, 5)))
+        mirror = {(_SYM_COLS - 1 - c, r) for c, r in left}
+        translate = {(c + half, r) for c, r in left}
+        if mirror != translate:
+            break
+    right_free = [(c, r) for c in range(half, _SYM_COLS) for r in range(_SYM_ROWS)]
+    candidates: list[tuple[set[tuple[int, int]], str]] = [
+        (translate, "translated_not_reflected"),
+        ({(c, _SYM_ROWS - 1 - r) for c, r in mirror}, "wrong_mirror_axis"),
+    ]
+    for cell_ in sorted(mirror):
+        for alt in right_free:
+            if alt not in mirror and abs(alt[0] - cell_[0]) + abs(alt[1] - cell_[1]) == 1:
+                candidates.append(((mirror - {cell_}) | {alt}, "symmetry_line_miscount"))
+    for cell_ in sorted(mirror):
+        candidates.append((mirror - {cell_}, "symmetry_line_miscount"))
+
+    picked: list[tuple[set[tuple[int, int]], str | None]] = [(mirror, None)]
+    seen = [frozenset(mirror)]
+    for cells, tag in candidates[:2]:
+        if frozenset(cells) not in seen:
+            picked.append((cells, tag))
+            seen.append(frozenset(cells))
+    rest = candidates[2:]
+    rng.shuffle(rest)
+    for cells, tag in rest:
+        if len(picked) == 5:
+            break
+        if frozenset(cells) not in seen:
+            picked.append((cells, tag))
+            seen.append(frozenset(cells))
+    rng.shuffle(picked)
+
+    labels = ["A", "B", "C", "D", "E"]
+    options = [
+        Option(id=lbl, content=_symmetry_grid_svg(left | cells, 11.0, False), distractor_tag=tag)
+        for lbl, (cells, tag) in zip(labels, picked)
+    ]
+    answer = next(o.id for o in options if o.distractor_tag is None)
+    prompt = [
+        TextBlock(content="The dotted red line is a mirror line. Which picture shows the pattern completed so that it is symmetrical?"),
+        _symmetry_grid_svg(left, 20.0, True),
+    ]
+    hints = [
+        "Each shaded square must have a partner square the same distance from the mirror line on the other side.",
+        "A reflection flips the pattern; it does not just slide it across.",
+        "Start with the square closest to the mirror line—its reflection must touch the mirror line too.",
+    ]
+    explanation = "Every shaded square is reflected to the square the same distance away on the other side of the mirror line, in the same row."
+    return prompt, options, answer, hints, explanation
+
+
+_TRIANGLES = ["Equilateral triangle", "Isosceles triangle", "Scalene triangle", "Right-angled triangle"]
+_QUADS = ["Square", "Rectangle", "Rhombus", "Parallelogram", "Trapezium"]
+# Names that are also true of the drawn triangle, so they can never be offered as wrong answers.
+_TRIANGLE_ALSO_TRUE = {
+    "Equilateral triangle": {"Isosceles triangle"},
+    "Right-angled triangle": {"Scalene triangle"},
+}
+_SHAPE_WHY = {
+    "Equilateral triangle": "All 3 sides are equal (shown by the matching tick marks).",
+    "Isosceles triangle": "Exactly 2 sides are equal (shown by the 2 matching tick marks).",
+    "Right-angled triangle": "One corner has the square right-angle symbol (90°).",
+    "Scalene triangle": "All 3 sides have different lengths and there is no right angle.",
+    "Square": "It has 4 equal sides and 4 right angles.",
+    "Rectangle": "It has 4 right angles, and only its opposite sides are equal.",
+    "Rhombus": "It has 4 equal sides but no right angles.",
+    "Parallelogram": "It has 2 pairs of parallel sides, opposite sides equal, and no right angles.",
+    "Trapezium": "It has exactly 1 pair of parallel sides.",
+}
+
+
+def _article(word: str) -> str:
+    return "an" if word[:1].lower() in "aeiou" else "a"
 
 
 @register_generator("maths.shape_angles_symmetry")
@@ -712,103 +1022,108 @@ def gen_shape_angles_symmetry(
     rng = random.Random(seed)
     skill_id = "maths.shape_angles_symmetry"
     rule = "Acute angles are smaller than a right angle (90°) and obtuse angles are between 90° and 180°; a line of symmetry folds a shape into two matching halves."
-    prompt_blocks: list[Any] = []
+    options: list[Option] | None = None
 
     if difficulty == 1:
         if rng.random() < 0.5:
-            tri_bank = [
-                ("Equilateral triangle", "All 3 sides are equal (shown by 3 matching tick marks)."),
-                ("Isosceles triangle", "Exactly 2 sides are equal (shown by 2 matching tick marks)."),
-                ("Right-angled triangle", "One corner has a square 90° right-angle symbol."),
-                ("Scalene triangle", "All 3 sides have different lengths and there is no right angle."),
-            ]
-            ans_str, why = rng.choice(tri_bank)
-            svg = _geometry_shape_svg(ans_str)
+            ans_str = rng.choice(_TRIANGLES)
+            excluded = _TRIANGLE_ALSO_TRUE.get(ans_str, set())
+            distractors = [(n, "shape_property_confusion") for n in _TRIANGLES if n != ans_str and n not in excluded]
+            distractors += [(n, "shape_property_confusion") for n in ("Square", "Rectangle", "Regular pentagon")]
             stem = "What type of triangle is shown below?"
-            distractors = [
-                (name, "shape_property_confusion")
-                for name, _ in tri_bank
-                if name != ans_str
-            ] + [("Square", "shape_property_confusion")]
             hints = [
                 "Check the tick marks on the sides and look for a square right-angle corner.",
-                "Equilateral = 3 equal sides; Isosceles = 2 equal sides; Scalene = 0 equal sides.",
-                why,
+                "Equilateral = 3 equal sides; Isosceles = 2 equal sides; Scalene = no equal sides; Right-angled = one 90° corner.",
+                _SHAPE_WHY[ans_str],
             ]
-            explanation = f"This is a {ans_str.lower()}: {why}"
         else:
-            quad_bank = [
-                ("Square", "4 equal sides and 4 right angles."),
-                ("Rectangle", "Opposite sides are equal (two longer, two shorter) and all 4 corners are right angles."),
-                ("Rhombus", "All 4 sides are equal in length, like a tilted square, without right angles."),
-                ("Parallelogram", "Two pairs of parallel slanting opposite sides, without right angles."),
-                ("Trapezium", "Exactly one pair of parallel sides (top and bottom)."),
-            ]
-            ans_str, why = rng.choice(quad_bank)
-            svg = _geometry_shape_svg(ans_str)
-            stem = "Which quadrilateral is shown below?"
-            distractors = [(name, "shape_property_confusion") for name, _ in quad_bank if name != ans_str]
+            ans_str = rng.choice(_QUADS)
+            distractors = [(n, "shape_property_confusion") for n in _QUADS if n != ans_str]
+            stem = "What is the most exact name for this quadrilateral?"
             hints = [
-                "Count parallel sides, equal sides, and check whether the corners are right angles.",
-                "A rhombus has 4 equal sides; a trapezium has just 1 pair of parallel sides.",
-                why,
+                "Look at the tick marks (equal sides), the right-angle marks, and which sides are parallel.",
+                "A square is a special rectangle AND a special rhombus, so choose the name that fits it most exactly.",
+                _SHAPE_WHY[ans_str],
             ]
-            explanation = f"This quadrilateral is a {ans_str.lower()}: {why}"
-        prompt_blocks = [TextBlock(content=stem), svg]
+        svg = _geometry_shape_svg(rng, ans_str)
+        explanation = f"This is {_article(ans_str)} {ans_str.lower()}: {_SHAPE_WHY[ans_str]}"
+        prompt_blocks: list[Any] = [TextBlock(content=stem), svg]
     elif difficulty == 2:
-        deg = rng.choice([28, 40, 55, 72, 90, 112, 128, 145, 160])
-        if deg < 90:
-            ans_str = "Acute angle"
-            why = f"it is smaller than a right angle (90°)"
-        elif deg == 90:
-            ans_str = "Right angle"
-            why = "it forms an exact 90° square corner"
+        if rng.random() < 0.5:
+            deg = rng.choice([90, *range(20, 75, 5), *range(110, 170, 5)])
+            if deg < 90:
+                ans_str, why = "Acute angle", "it is smaller than a right angle (90°)"
+            elif deg == 90:
+                ans_str, why = "Right angle", "it makes an exact square corner (90°)"
+            else:
+                ans_str, why = "Obtuse angle", "it is bigger than a right angle (90°) but smaller than a straight line (180°)"
+            stem = "Classify the angle shown in the diagram below."
+            prompt_blocks = [TextBlock(content=stem), _angle_svg(rng, deg)]
+            distractors = [
+                (lbl, "angle_type_confusion")
+                for lbl in ["Acute angle", "Right angle", "Obtuse angle", "Straight angle (180°)", "Full turn (360°)"]
+                if lbl != ans_str
+            ]
+            hints = [
+                "Compare the opening to the square corner of a page (a 90° right angle).",
+                rule,
+                "Ask: is this opening tighter than 90°, exactly 90°, or wider than 90°?",
+            ]
+            explanation = f"This is {_article(ans_str)} {ans_str.lower()} because {why}."
         else:
-            ans_str = "Obtuse angle"
-            why = "it is larger than a right angle (90°) and smaller than a straight line (180°)"
-        svg = _angle_svg(deg)
-        stem = "Classify the angle shown in the diagram below."
-        prompt_blocks = [TextBlock(content=stem), svg]
-        distractors = [
-            (lbl, "angle_type_confusion")
-            for lbl in ["Acute angle", "Right angle", "Obtuse angle", "Straight angle (180°)", "Full turn (360°)"]
-            if lbl != ans_str
-        ]
-        hints = [
-            "Compare the opening to the square corner of a page (a 90° right angle).",
-            rule,
-            f"Ask: is this opening tighter than 90°, exactly 90°, or wider than 90°?",
-        ]
-        explanation = f"This is an {ans_str.lower()} because {why}."
+            while True:
+                degs = rng.sample(range(25, 180, 5), 3)
+                s = sorted(degs)
+                if s[1] - s[0] >= 25 and s[2] - s[1] >= 25:
+                    break
+            labelled = list(zip(["P", "Q", "R"], degs))
+            order = [lbl for lbl, _ in sorted(labelled, key=lambda t: t[1])]
+            ans_str = ", ".join(order)
+            perms = [", ".join(p) for p in itertools.permutations(["P", "Q", "R"])]
+            reverse = ", ".join(reversed(order))
+            distractors = [(reverse, "angle_size_order_error")]
+            distractors += [(p, "angle_size_order_error") for p in perms if p not in (ans_str, reverse)]
+            stem = "Put angles P, Q and R in order of size, starting with the SMALLEST."
+            prompt_blocks = [TextBlock(content=stem), _three_angles_svg(rng, labelled)]
+            hints = [
+                "The size of an angle is how far it turns between the two lines—not how long the lines are.",
+                "Compare each angle with a right angle (a square corner): is it smaller or bigger?",
+                f"The smallest turn is angle {order[0]}.",
+            ]
+            explanation = (
+                f"Angle {order[0]} has the smallest turn and angle {order[2]} the largest, "
+                f"so the order is {ans_str}. Line length does not change the size of an angle."
+            )
     else:
-        sym_bank = [
-            ("Square", 4, "A square folds symmetrically vertically, horizontally, and across both diagonals (4 lines)."),
-            ("Rectangle", 2, "A non-square rectangle has 2 lines of symmetry (vertical and horizontal—diagonals do not match!)."),
-            ("Equilateral triangle", 3, "An equilateral triangle has 3 lines of symmetry, one from each vertex."),
-            ("Isosceles triangle", 1, "An isosceles triangle has 1 vertical line of symmetry down the middle."),
-            ("Regular pentagon", 5, "A regular pentagon has 5 equal sides and 5 lines of symmetry."),
-            ("Regular hexagon", 6, "A regular hexagon has 6 equal sides and 6 lines of symmetry."),
-            ("Parallelogram", 0, "A slanted parallelogram has 0 lines of symmetry—folding it never matches both halves!"),
-            ("Scalene triangle", 0, "A scalene triangle has 3 different sides and 0 lines of symmetry."),
-        ]
-        shape_name, lines_count, why = rng.choice(sym_bank)
-        svg = _geometry_shape_svg(shape_name)
-        stem = f"How many lines of symmetry does this {shape_name.lower()} have?"
-        prompt_blocks = [TextBlock(content=stem), svg]
-        ans_str = str(lines_count)
-        distractors = [
-            (str(c), "symmetry_line_miscount")
-            for c in [0, 1, 2, 3, 4, 5, 6]
-            if c != lines_count
-        ]
-        hints = [
-            "Imagine folding the shape along a straight line so both halves land directly on top of each other.",
-            rule,
-            "Check vertical, horizontal, and diagonal folds carefully (remember a rectangle's diagonal does NOT fold symmetrically!).",
-        ]
-        explanation = why
+        if rng.random() < 0.5:
+            sym_bank = [
+                ("Square", 4, "A square folds onto itself vertically, horizontally and along both diagonals (4 lines)."),
+                ("Rectangle", 2, "A rectangle that is not a square has 2 lines of symmetry—its diagonals are NOT lines of symmetry."),
+                ("Rhombus", 2, "A rhombus has 2 lines of symmetry, along its diagonals."),
+                ("Equilateral triangle", 3, "An equilateral triangle has 3 lines of symmetry, one from each corner."),
+                ("Isosceles triangle", 1, "An isosceles triangle has 1 line of symmetry, through the corner between the equal sides."),
+                ("Regular pentagon", 5, "A regular pentagon has 5 lines of symmetry."),
+                ("Regular hexagon", 6, "A regular hexagon has 6 lines of symmetry."),
+                ("Parallelogram", 0, "A parallelogram with no right angles has 0 lines of symmetry—no fold makes the halves match."),
+                ("Scalene triangle", 0, "A scalene triangle has 3 different sides and 0 lines of symmetry."),
+            ]
+            shape_name, lines_count, why = rng.choice(sym_bank)
+            stem = f"How many lines of symmetry does this {shape_name.lower()} have?"
+            prompt_blocks = [TextBlock(content=stem), _geometry_shape_svg(rng, shape_name, f"A {shape_name.lower()}")]
+            ans_str = str(lines_count)
+            distractors = [(str(c), "symmetry_line_miscount") for c in range(7) if c != lines_count]
+            rng.shuffle(distractors)
+            hints = [
+                "Imagine folding the shape along a straight line so both halves land exactly on top of each other.",
+                "The shape may be turned, so try folds in every direction, not just up-down and across.",
+                "Remember: a rectangle's diagonals do NOT fold it symmetrically.",
+            ]
+            explanation = why
+        else:
+            prompt_blocks, options, ans_id, hints, explanation = _gen_symmetry_completion(rng)
 
-    options, ans_id = build_text_mcq(rng, ans_str, distractors, count=5)
+    if options is None:
+        options, ans_id = build_text_mcq(rng, ans_str, distractors, count=5)
     q = Question(
         id=deterministic_id(skill_id, difficulty, seed),
         skill_id=skill_id,
@@ -826,7 +1141,6 @@ def gen_shape_angles_symmetry(
     )
     validate_question(q)
     return q
-
 
 # ---------------------------------------------------------------------------
 # 5. maths.coordinates_translation
@@ -873,8 +1187,36 @@ def gen_coordinates_translation(
     rng = random.Random(seed)
     skill_id = "maths.coordinates_translation"
     rule = "Always read the x-coordinate first (along the corridor) and the y-coordinate second (up the stairs) as (x, y)."
+    fixed_entries: list[tuple[str, str | None]] | None = None
 
-    if difficulty == 1:
+    if difficulty == 1 and rng.random() < 0.5:
+        # Locate a point from its coordinates (the reverse of reading them).
+        x = rng.randint(1, 6)
+        y = rng.choice([v for v in range(1, 7) if v != x])
+        spots = {(x, y), (y, x)}
+        while len(spots) < 5:
+            spots.add((rng.randint(0, 6), rng.randint(0, 6)))
+        labels = ["P", "Q", "R", "S", "T"]
+        rng.shuffle(labels)
+        placed = [(px, py, lbl) for (px, py), lbl in zip(sorted(spots), labels)]
+        target = next(lbl for px, py, lbl in placed if (px, py) == (x, y))
+        swapped = next(lbl for px, py, lbl in placed if (px, py) == (y, x))
+        svg = _coordinate_grid_svg(placed)
+        stem = f"Which point is at ({x}, {y})?"
+        ans_str = target
+        distractors = []
+        # Options stay in P–T order so the letters A–E do not scramble the point names.
+        fixed_entries = [
+            (lbl, None if lbl == target else "swapped_xy_coordinates" if lbl == swapped else "scale_interval_misread")
+            for lbl in ["P", "Q", "R", "S", "T"]
+        ]
+        hints = [
+            f"Start at (0, 0) and go {x} along the x-axis first.",
+            rule,
+            f"From x = {x}, count {y} straight up.",
+        ]
+        explanation = f"Going {x} along and {y} up lands on point {target}. Point {swapped} is at ({y}, {x}), with x and y swapped."
+    elif difficulty == 1:
         x = rng.randint(1, 6)
         y = rng.choice([v for v in range(1, 7) if v != x])
         svg = _coordinate_grid_svg([(x, y, "P")])
@@ -909,8 +1251,8 @@ def gen_coordinates_translation(
             ny = y + dy
             break
         svg = _coordinate_grid_svg([(x, y, "A")])
-        h_dir = f"{abs(dx)} squares {'right' if dx > 0 else 'left'}"
-        v_dir = f"{abs(dy)} squares {'up' if dy > 0 else 'down'}"
+        h_dir = f"{abs(dx)} square{'s' if abs(dx) != 1 else ''} {'right' if dx > 0 else 'left'}"
+        v_dir = f"{abs(dy)} square{'s' if abs(dy) != 1 else ''} {'up' if dy > 0 else 'down'}"
         stem = f"Point A is translated {h_dir} and {v_dir}. What are its new coordinates?"
         ans_str = f"({nx}, {ny})"
         distractors = [
@@ -961,7 +1303,10 @@ def gen_coordinates_translation(
         ]
         explanation = f"Aligning horizontally and vertically with the other corners puts D at ({mx}, {my})."
 
-    options, ans_id = build_text_mcq(rng, ans_str, distractors, count=5)
+    if fixed_entries is not None:
+        options, ans_id = build_fixed_mcq(fixed_entries)
+    else:
+        options, ans_id = build_text_mcq(rng, ans_str, distractors, count=5)
     q = Question(
         id=deterministic_id(skill_id, difficulty, seed),
         skill_id=skill_id,
@@ -1057,6 +1402,74 @@ def _time_graph_svg(title: str, times: list[str], temps: list[int], y_max: int, 
     return SvgBlock(view_box="0 0 270 180", markup="".join(elems), alt_text=f"Time graph {title}: {summary}")
 
 
+def _pictogram_svg(title: str, labels: list[str], symbols: list[float], key_value: int) -> SvgBlock:
+    row_h, x_label, x0, r = 30.0, 14.0, 76.0, 10.0
+    height = 52 + row_h * len(labels) + 34
+    elems = [
+        f'<svg viewBox="0 0 300 {height:.0f}" xmlns="http://www.w3.org/2000/svg">',
+        f'<rect x="2" y="2" width="296" height="{height - 4:.0f}" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>',
+        f'<text x="150" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">{title}</text>',
+    ]
+    for i, (lbl, count) in enumerate(zip(labels, symbols)):
+        cy = 46 + i * row_h + row_h / 2
+        elems.append(f'<text x="{x_label}" y="{cy + 4:.1f}" font-size="11" font-weight="600" fill="#1e293b">{lbl}</text>')
+        whole = int(count)
+        for j in range(whole):
+            cx = x0 + j * 26
+            elems.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="#fbbf24" stroke="#1e293b" stroke-width="1.5"/>')
+        if count - whole:
+            cx = x0 + whole * 26
+            elems.append(
+                f'<path d="M {cx:.1f} {cy - r:.1f} A {r} {r} 0 0 0 {cx:.1f} {cy + r:.1f} Z" '
+                f'fill="#fbbf24" stroke="#1e293b" stroke-width="1.5"/>'
+            )
+    ky = height - 22
+    elems.append(f'<circle cx="{x0:.1f}" cy="{ky:.1f}" r="{r}" fill="#fbbf24" stroke="#1e293b" stroke-width="1.5"/>')
+    elems.append(f'<text x="{x0 + 18:.1f}" y="{ky + 4:.1f}" font-size="11" font-weight="700" fill="#1e293b">Key: one circle = {key_value}</text>')
+    elems.append("</svg>")
+    summary = ", ".join(f"{lbl} {c:g} circles" for lbl, c in zip(labels, symbols))
+    return SvgBlock(
+        view_box=f"0 0 300 {height:.0f}",
+        markup="".join(elems),
+        alt_text=f"Pictogram {title}. Key: one circle = {key_value}. {summary}",
+    )
+
+
+def _table_svg(title: str, headers: list[str], rows: list[list[str]]) -> SvgBlock:
+    col_w = [70.0] + [88.0] * (len(headers) - 1)
+    width = sum(col_w) + 24
+    row_h = 24.0
+    height = 36 + row_h * (len(rows) + 1) + 12
+    elems = [
+        f'<svg viewBox="0 0 {width:.0f} {height:.0f}" xmlns="http://www.w3.org/2000/svg">',
+        f'<rect x="2" y="2" width="{width - 4:.0f}" height="{height - 4:.0f}" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>',
+        f'<text x="{width / 2:.0f}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">{title}</text>',
+    ]
+    y0 = 34.0
+    for ri, row in enumerate([headers, *rows]):
+        x = 12.0
+        y = y0 + ri * row_h
+        for ci, cell in enumerate(row):
+            fill = "#e0f2fe" if ri == 0 else "#ffffff"
+            elems.append(
+                f'<rect x="{x:.1f}" y="{y:.1f}" width="{col_w[ci]:.1f}" height="{row_h:.1f}" '
+                f'fill="{fill}" stroke="#1e293b" stroke-width="1.2"/>'
+            )
+            weight = "700" if ri == 0 or ci == 0 else "500"
+            elems.append(
+                f'<text x="{x + col_w[ci] / 2:.1f}" y="{y + 16:.1f}" text-anchor="middle" font-size="11" '
+                f'font-weight="{weight}" fill="#1e293b">{cell}</text>'
+            )
+            x += col_w[ci]
+    elems.append("</svg>")
+    summary = "; ".join(", ".join(f"{h} {c}" for h, c in zip(headers, row)) for row in rows)
+    return SvgBlock(
+        view_box=f"0 0 {width:.0f} {height:.0f}",
+        markup="".join(elems),
+        alt_text=f"Table {title}: {summary}",
+    )
+
+
 @register_generator("maths.data_handling")
 def gen_data_handling(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -1072,7 +1485,27 @@ def gen_data_handling(
     ]
     title, labels = rng.choice(themes)
 
-    if difficulty == 1:
+    if difficulty == 1 and rng.random() < 0.5:
+        key_value = rng.choice([2, 4, 10])
+        symbols = [rng.randint(1, 6) + rng.choice([0, 0.5]) for _ in labels]
+        idx = rng.randint(0, 3)
+        whole = int(symbols[idx])
+        has_half = symbols[idx] != whole
+        ans = int(symbols[idx] * key_value)
+        svg = _pictogram_svg(title, labels, symbols, key_value)
+        stem = f"Look at the pictogram '{title}'. What number does it show for {labels[idx]}?"
+        unit = None
+        hints = [
+            f"Check the key first: one whole circle stands for {key_value}.",
+            f"A half circle stands for half of {key_value}, which is {key_value // 2}.",
+            f"{labels[idx]} has {whole} whole circle{'s' if whole != 1 else ''}"
+            f"{' and a half circle' if has_half else ''}.",
+        ]
+        explanation = (
+            f"{whole} × {key_value} = {whole * key_value}"
+            + (f", plus {key_value // 2} for the half circle, makes {ans}." if has_half else ".")
+        )
+    elif difficulty == 1:
         y_step = rng.choice([2, 5])
         y_max = y_step * 6
         values = [rng.randint(2, 6) * y_step for _ in labels]
@@ -1087,6 +1520,56 @@ def gen_data_handling(
             f"The top of the {labels[idx]} bar lines up with {ans}.",
         ]
         explanation = f"Tracing across from the top of the '{labels[idx]}' bar gives {ans}."
+    elif difficulty == 2 and rng.random() < 0.4:
+        days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+        day_names = dict(zip(days, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]))
+        cols = rng.choice([("Fiction", "Non-fiction"), ("Boys", "Girls"), ("Morning", "Afternoon")])
+        tbl_title = {"Fiction": "Library Books Borrowed", "Boys": "Children at Football Club", "Morning": "Visitors to the Museum"}[cols[0]]
+        data = [[rng.randint(8, 48), rng.randint(8, 48)] for _ in days]
+        svg = _table_svg(tbl_title, ["Day", *cols], [[d, str(a), str(b)] for d, (a, b) in zip(days, data)])
+        unit = None
+        task = rng.choice(["day_total", "col_diff", "two_day_total"])
+        if task == "day_total":
+            di = rng.randrange(len(days))
+            ans = sum(data[di])
+            stem = f"Use the table '{tbl_title}'. How many were there altogether on {day_names[days[di]]}?"
+            hints = [
+                f"Find the row for {days[di]}.",
+                f"Add the {cols[0]} and {cols[1]} numbers in that row.",
+                f"{data[di][0]} + {data[di][1]} = ?",
+            ]
+            explanation = f"On {days[di]}: {data[di][0]} + {data[di][1]} = {ans}."
+        elif task == "col_diff":
+            di = rng.randrange(len(days))
+            if data[di][0] == data[di][1]:
+                data[di][1] += 3
+                svg = _table_svg(tbl_title, ["Day", *cols], [[d, str(a), str(b)] for d, (a, b) in zip(days, data)])
+            hi_c = 0 if data[di][0] > data[di][1] else 1
+            ans = abs(data[di][0] - data[di][1])
+            stem = (
+                f"Use the table '{tbl_title}'. On {day_names[days[di]]}, how many more were in the "
+                f"{cols[hi_c]} column than the {cols[1 - hi_c]} column?"
+            )
+            hints = [
+                f"Find the row for {days[di]}.",
+                "Subtract the smaller number from the larger number.",
+                f"{max(data[di])} − {min(data[di])} = ?",
+            ]
+            explanation = f"On {days[di]}: {max(data[di])} − {min(data[di])} = {ans}."
+        else:
+            ci = rng.randrange(2)
+            d1, d2 = sorted(rng.sample(range(len(days)), 2))
+            ans = data[d1][ci] + data[d2][ci]
+            stem = (
+                f"Use the table '{tbl_title}'. What is the {cols[ci]} total for "
+                f"{day_names[days[d1]]} and {day_names[days[d2]]} together?"
+            )
+            hints = [
+                f"Look down the {cols[ci]} column only.",
+                f"Read the numbers for {days[d1]} and {days[d2]}.",
+                f"{data[d1][ci]} + {data[d2][ci]} = ?",
+            ]
+            explanation = f"{cols[ci]}: {days[d1]} {data[d1][ci]} + {days[d2]} {data[d2][ci]} = {ans}."
     elif difficulty == 2:
         y_step = rng.choice([4, 5, 10])
         y_max = y_step * 5

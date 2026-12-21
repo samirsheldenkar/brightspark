@@ -11,6 +11,7 @@ MAX_CHAT_MESSAGE_CHARS = 500
 MAX_ID_CHARS = 64
 MAX_TIME_MS = 60 * 60 * 1000
 ExamBoard = Literal["GL", "ISEB", "mixed"]
+SessionPreset = Literal["standard", "mtc"]
 
 
 class HealthResponse(BaseModel):
@@ -54,8 +55,8 @@ class CreateSessionRequest(BaseModel):
     mode: SessionMode = "learn"
     year_band: YearBand = "Y4"
     subject_filter: SubjectFilter = "all"
-    skill_filter: str | None = None
-    preset: Literal["standard", "mtc"] = "standard"
+    skill_filter: str | None = Field(default=None, max_length=MAX_ID_CHARS)
+    preset: SessionPreset = "standard"
     target_count: int = Field(default=10, ge=1, le=50)
     exam_board: ExamBoard = "GL"
 
@@ -86,6 +87,7 @@ class SessionResponse(BaseModel):
     exam_board: ExamBoard
     subject_filter: SubjectFilter
     skill_filter: str | None = None
+    preset: SessionPreset = "standard"
     target_count: int
     timer_seconds: int | None
     started_at: datetime

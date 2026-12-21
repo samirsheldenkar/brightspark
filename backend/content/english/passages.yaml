@@ -105,6 +105,38 @@ passages:
           - "Ask what Clara finds and what happens because of it."
           - "Clara finds the cut rope, raises the alarm, and Arthur's trawler returns safely."
         explanation: "The passage is about Clara noticing the cut rope and helping Arthur return safely; the other options are small details or not in the text."
+      - id: "lh_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [2]
+        stem: "Which TWO things did Clara find on the jetty in paragraph 2?"
+        answer: "A bundle of blue rope and a small wooden crate"
+        distractors:
+          - ["A brass lantern and a pocket watch", "literal_misread"]
+          - ["A yellow jacket and an iron ring", "literal_misread"]
+          - ["A fishing net and a sharp barnacle", "literal_misread"]
+          - ["A bundle of blue rope and a pocket watch", "literal_misread"]
+        hints:
+          - "Read paragraph 2, where Clara is halfway along the flagstones."
+          - "Look for what she 'spotted' and what 'sat' beside it."
+          - "She spotted a tangled bundle of blue nylon rope, and beside it sat a small wooden crate."
+        explanation: "Paragraph 2 says Clara spotted a bundle of blue nylon rope, and beside it sat a small wooden crate. The pocket watch belongs to Grandad."
+      - id: "lh_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [1]
+        stem: "Which of these is NOT true about the harbour lantern, according to paragraph 1?"
+        answer: "Large ferries still rely on it in the fog."
+        distractors:
+          - ["It is made of brass.", "literal_misread"]
+          - ["It stands at the end of the stone jetty.", "literal_misread"]
+          - ["It gives a steady amber glow.", "literal_misread"]
+          - ["Local fishing boats rely on it when fog rolls in.", "literal_misread"]
+        hints:
+          - "Check each statement against paragraph 1, one at a time."
+          - "Four of the statements are in the text. Find the one that the text says the opposite of."
+          - "The passage says the beacon was 'no longer needed by large ferries'."
+        explanation: "Paragraph 1 says the lantern is brass, at the end of the stone jetty, with a steady amber glow that fishing boats rely on, but it is no longer needed by large ferries."
 
   - id: "clockwork_robin"
     genre: "fiction"
@@ -211,6 +243,38 @@ passages:
           - "It begins with Noah spotting wax and ends with the robin singing."
           - "The paragraph is about finding the fault and mending it."
         explanation: "Paragraph 3 describes finding the wax, removing it and the robin singing again."
+      - id: "cr_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [1]
+        stem: "Which three things are named on the shelves of Mr Finch's shop?"
+        answer: "Teapots, compasses and grandfather clocks"
+        distractors:
+          - ["Teapots, cogs and velvet boxes", "literal_misread"]
+          - ["Compasses, magnifying lenses and robins", "literal_misread"]
+          - ["Grandfather clocks, toothpicks and keys", "literal_misread"]
+          - ["Teapots, candles and pocket watches", "literal_misread"]
+        hints:
+          - "Look at the first sentence of paragraph 1."
+          - "Find the words straight after 'shelves groaned beneath'."
+          - "The shelves held antique teapots, brass compasses and ticking grandfather clocks."
+        explanation: "Paragraph 1 says the shelves groaned beneath antique teapots, brass compasses and ticking grandfather clocks."
+      - id: "cr_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [3]
+        stem: "How did Mr Finch fix the clockwork robin?"
+        answer: "He nudged the wax free with a wooden toothpick and oiled the axle."
+        distractors:
+          - ["He scraped the wax off with the silver key and polished the feathers.", "literal_misread"]
+          - ["He straightened the crooked wing and wound the key.", "literal_misread"]
+          - ["He replaced two golden cogs with new ones.", "literal_misread"]
+          - ["He melted the candle wax and oiled the copper feathers.", "literal_misread"]
+        hints:
+          - "Read paragraph 3, after Noah spots the problem."
+          - "Find the tool Mr Finch used and what he did next."
+          - "He used a wooden toothpick to nudge the wax free, then oiled the tiny axle."
+        explanation: "Paragraph 3 says Mr Finch gently nudged the wax free with a wooden toothpick and oiled the tiny axle."
 
   - id: "hedgerow_highway"
     genre: "non-fiction"
@@ -317,6 +381,38 @@ passages:
           - "Paragraphs 1 and 2 explain why hedges matter; paragraph 3 explains how people help."
           - "Combine those two ideas into one sentence."
         explanation: "The passage explains why hedgerows matter to wildlife and how farmers, volunteers and gardeners protect them."
+      - id: "hh_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [1]
+        stem: "Which three plants does the author say an ordinary hedgerow is made of?"
+        answer: "Hawthorn, hazel and brambles"
+        distractors:
+          - ["Hawthorn, holly and brambles", "literal_misread"]
+          - ["Hazel, oak and nettles", "literal_misread"]
+          - ["Brambles, willow and hazel", "literal_misread"]
+          - ["Hawthorn, hazel and ivy", "literal_misread"]
+        hints:
+          - "Look at the first sentence of paragraph 1."
+          - "Find the words after 'an ordinary wall of'."
+          - "The hedge is made of hawthorn, hazel and prickly brambles."
+        explanation: "Paragraph 1 describes 'an ordinary wall of hawthorn, hazel, and prickly brambles'."
+      - id: "hh_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [2]
+        stem: "Where do hedgehogs sleep during the day, according to paragraph 2?"
+        answer: "In warm tunnels of dry leaves under the tangled roots"
+        distractors:
+          - ["In gaps at the base of garden fences", "literal_misread"]
+          - ["In nests high up in the hawthorn", "literal_misread"]
+          - ["In burrows in the middle of open fields", "literal_misread"]
+          - ["In piles of brambles beside the ponds", "literal_misread"]
+        hints:
+          - "Read the second sentence of paragraph 2."
+          - "Look for the words 'sleep through the bright daytime hours'."
+          - "Under the tangled roots, dry fallen leaves create warm tunnels."
+        explanation: "Paragraph 2 says dry fallen leaves under the tangled roots create warm tunnels where hedgehogs sleep in the daytime. Garden fence gaps are for travelling, in paragraph 3."
 
   - id: "canal_narrowboat"
     genre: "fiction"
@@ -423,6 +519,38 @@ passages:
           - "Paragraph 2 is mostly about what happens inside lock number four."
           - "The water lifts the boat three metres higher."
         explanation: "Paragraph 2 is mainly about the water lifting the narrowboat through lock four."
+      - id: "cn_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [2, 3]
+        stem: "Which TWO kinds of bird are mentioned in paragraphs 2 and 3?"
+        answer: "Swans and a moorhen"
+        distractors:
+          - ["Kingfishers and swans", "literal_misread"]
+          - ["A moorhen and some robins", "literal_misread"]
+          - ["Ducks and swans", "literal_misread"]
+          - ["A heron and a moorhen", "literal_misread"]
+        hints:
+          - "Scan paragraphs 2 and 3 for real birds, not names."
+          - "'Kingfisher' is the name of the boat, not a bird the family sees."
+          - "Pip barks at a pair of gliding swans, and a moorhen bobs into the reeds."
+        explanation: "Paragraph 2 mentions a pair of gliding swans and paragraph 3 mentions a moorhen. 'Kingfisher' is the boat's name."
+      - id: "cn_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [3]
+        stem: "Who steered the narrowboat out of the lock when the upper gates opened?"
+        answer: "Mum"
+        distractors:
+          - ["Dad", "literal_misread"]
+          - ["Tariq", "literal_misread"]
+          - ["Zara", "literal_misread"]
+          - ["Grandad", "literal_misread"]
+        hints:
+          - "Read the first sentence of paragraph 3."
+          - "Tariq worked the paddle and Dad was checking the kettle."
+          - "'Mum steered gently forward into a sunny stretch.'"
+        explanation: "Paragraph 3 says that once the upper gates swung wide, Mum steered gently forward."
 
   - id: "roman_mosaic"
     genre: "fiction"
@@ -529,6 +657,38 @@ passages:
           - "Ask what Ethan finds and what he learns about it."
           - "He finds a mosaic and learns it was part of the Roman town of Corinium."
         explanation: "The passage follows Ethan finding a Roman mosaic and learning about Corinium; the other options are details or not in the text."
+      - id: "rm_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [1]
+        stem: "Which TWO colours did Ethan see first when he brushed away the loose earth?"
+        answer: "Terracotta red and creamy white"
+        distractors:
+          - ["Dark blue and creamy white", "literal_misread"]
+          - ["Terracotta red and dark blue", "literal_misread"]
+          - ["Limestone grey and white", "literal_misread"]
+          - ["Gold and dark blue", "literal_misread"]
+        hints:
+          - "Read the end of paragraph 1, not paragraph 2."
+          - "The dark blue tiles only appear after Aunt Helen rinses the stones."
+          - "Brushing away the earth revealed terracotta red beside a piece of creamy white."
+        explanation: "Paragraph 1 says brushing away the earth revealed a square of terracotta red beside a piece of creamy white. The dark blue appears later, in paragraph 2."
+      - id: "rm_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [3]
+        stem: "What did the archaeologist bring with her when she visited?"
+        answer: "A sketchbook and a measuring tape"
+        distractors:
+          - ["A soft paintbrush and a watering can", "literal_misread"]
+          - ["A hand trowel and a sketchbook", "literal_misread"]
+          - ["A measuring tape and a paintbrush", "literal_misread"]
+          - ["A camera and a notebook", "literal_misread"]
+        hints:
+          - "Read the first sentence of paragraph 3."
+          - "The paintbrush and watering can belonged to Aunt Helen."
+          - "She 'visited with a sketchbook and measuring tape'."
+        explanation: "Paragraph 3 says the archaeologist visited with a sketchbook and measuring tape."
 
   - id: "skomer_puffins"
     title: "Puffins of Skomer Island"
@@ -635,6 +795,38 @@ passages:
           - "Paragraph 1 is about arriving, paragraph 2 about the egg, and paragraph 3 about the chick."
           - "Together they describe the puffins' breeding season."
         explanation: "The whole passage follows the puffins arriving in spring, laying an egg and raising a chick."
+      - id: "sp_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [2]
+        stem: "How do puffins dig their burrows?"
+        answer: "They loosen the earth with their beaks and kick it away with their webbed feet."
+        distractors:
+          - ["They loosen the earth with their wings and carry it away in their beaks.", "literal_misread"]
+          - ["They loosen the earth with their webbed feet and sweep it away with their wings.", "literal_misread"]
+          - ["They scrape the earth away with sharp claws.", "literal_misread"]
+          - ["They push sticks and pebbles into the cliff.", "literal_misread"]
+        hints:
+          - "Read the first sentence of paragraph 2."
+          - "Two body parts are named. Which does which job?"
+          - "They use their beaks to loosen the earth and their webbed feet to kick it away."
+        explanation: "Paragraph 2 says puffins use their beaks to loosen the earth and their webbed feet to kick it away."
+      - id: "sp_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [2, 3]
+        stem: "Which of these facts is NOT stated in the passage?"
+        answer: "Puffins lay two eggs each spring."
+        distractors:
+          - ["Many pairs return to the same burrow year after year.", "literal_misread"]
+          - ["The parents catch sand eels for the chick.", "literal_misread"]
+          - ["A puffin can carry more than ten small fish at once.", "literal_misread"]
+          - ["The pufflings are ready to leave the burrow by late July.", "literal_misread"]
+        hints:
+          - "Check each statement against paragraphs 2 and 3."
+          - "Four statements are in the text. One disagrees with it."
+          - "Paragraph 2 says the female lays one egg."
+        explanation: "The passage says the female lays one egg (and paragraph 1 says they raise a single chick), so 'two eggs' is not stated. The other facts are all in paragraphs 2 and 3."
 
   - id: "night_train_poem"
     title: "The Night Train"
@@ -750,6 +942,38 @@ passages:
           - "Verse 1 is at night, verse 2 is during the journey, verse 3 is at dawn."
           - "The poem follows the whole journey."
         explanation: "The three verses follow the train from night through the journey to dawn by the sea."
+      - id: "nt_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [5, 6]
+        stem: "Which TWO things does the train do in lines 5 and 6?"
+        answer: "It whistles to the silver moon and rattles over streams."
+        distractors:
+          - ["It hums along the track and glows gold.", "literal_misread"]
+          - ["It hurries past the farms and whistles to the moon.", "literal_misread"]
+          - ["It rattles over streams and sighs a cloud of steam.", "literal_misread"]
+          - ["It whistles to the gulls and rattles over bridges.", "literal_misread"]
+        hints:
+          - "Find lines 5 and 6 using the line numbers."
+          - "Each of those two lines starts with 'It' and a doing word."
+          - "Line 5: 'It whistles to the silver moon'. Line 6: 'It rattles over streams'."
+        explanation: "Line 5 says the train whistles to the silver moon and line 6 says it rattles over streams."
+      - id: "nt_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [3, 4, 6, 9]
+        stem: "Which of these does the poem NOT say the train passes or reaches?"
+        answer: "A busy city station"
+        distractors:
+          - ["Sleeping farms", "literal_misread"]
+          - ["Dark, cold valleys", "literal_misread"]
+          - ["Streams", "literal_misread"]
+          - ["The sea", "literal_misread"]
+        hints:
+          - "List the places the poem mentions as you read each verse."
+          - "Lines 3, 4, 6 and 9 each mention a place."
+          - "The poem names farms, valleys, streams and the sea, but no station."
+        explanation: "The train passes sleeping farms (line 3), dark valleys (line 4), streams (line 6) and slows beside the sea (line 9). A city station is never mentioned."
 
   - id: "lost_library_book"
     title: "The Book in the Bread Bin"
@@ -856,3 +1080,35 @@ passages:
           - "What is Priya trying to do from start to finish?"
           - "She is searching for her lost library book."
         explanation: "The story is about Priya searching for her missing library book until she finds it."
+      - id: "lb_q7"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [2]
+        stem: "Where did Priya read her book on Saturday?"
+        answer: "In the garden hammock"
+        distractors:
+          - ["At Gran's flat", "literal_misread"]
+          - ["On the bus", "literal_misread"]
+          - ["At the kitchen table", "literal_misread"]
+          - ["In the school library", "literal_misread"]
+        hints:
+          - "Read paragraph 2, where Priya retraces her steps."
+          - "Be careful: Saturday and Sunday are described separately."
+          - "'On Saturday she had read in the garden hammock.'"
+        explanation: "Paragraph 2 says that on Saturday Priya read in the garden hammock. Gran's flat and the bus were on Sunday."
+      - id: "lb_q8"
+        skill_tag: "retrieval"
+        level: 3
+        highlight_lines: [1]
+        stem: "What had Mrs Okafor said would happen if a library book was returned late?"
+        answer: "No new borrowing for a week"
+        distractors:
+          - ["A fine paid to the school", "literal_misread"]
+          - ["No turn on the hammock", "literal_misread"]
+          - ["Staying in at lunchtime for a week", "literal_misread"]
+          - ["Buying a new copy of the book", "literal_misread"]
+        hints:
+          - "Read the second sentence of paragraph 1."
+          - "Look for the words 'late books meant'."
+          - "Late books meant no new borrowing for a week."
+        explanation: "Paragraph 1 says Mrs Okafor had reminded everyone that late books meant no new borrowing for a week."

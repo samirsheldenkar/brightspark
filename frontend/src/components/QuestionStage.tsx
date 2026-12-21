@@ -117,6 +117,8 @@ export function QuestionStage({
                 ? gradeResult.is_retry
                   ? "Well done—you got it on your second try!"
                   : "Brilliant work! That's spot on."
+                : gradeResult.distractor_tag === "mtc_time_out"
+                ? "Time's up! Each question gets 6 seconds."
                 : "Not quite yet—let's check the clue together."}
             </p>
           </div>

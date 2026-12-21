@@ -1,10 +1,13 @@
+import random
+import re
 from functools import lru_cache
 from typing import Any
-import random
+
 import yaml
 
 from app.generators.base import (
     CONTENT_DIR,
+    build_fixed_mcq,
     build_text_mcq,
     deterministic_id,
     register_generator,
@@ -258,6 +261,27 @@ def gen_apostrophes_punctuation(
     return q
 
 
+_SEGMENT_RE = re.compile(r"^([A-D]): (.+)$")
+
+
+def _spot_the_mistake_entries(
+    answer: str, distractors: list[tuple[str, str]]
+) -> list[tuple[str, str | None]] | None:
+    """Map a Spot-the-Mistake item onto fixed slots A-D (segments) and E (No mistake)."""
+    slots: dict[str, tuple[str, str | None]] = {}
+    for text, tag in [(answer, None), *distractors]:
+        m = _SEGMENT_RE.match(text.strip())
+        if m:
+            slots[m.group(1)] = (m.group(2), tag)
+        elif text.strip().lower() == "no mistake":
+            slots["E"] = ("No mistake", tag)
+        else:
+            return None
+    if set(slots) != set("ABCDE"):
+        return None
+    return [slots[k] for k in "ABCDE"]
+
+
 @register_generator("english.spelling_patterns")
 def gen_spelling_patterns(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -276,7 +300,11 @@ def gen_spelling_patterns(
         default_tag = entry.get("tag", "statutory_spelling_error")
         distractors = [(text, default_tag) for text in raw_distractors]
 
-    options, ans_id = build_text_mcq(rng, entry["answer"], distractors, count=5)
+    fixed = _spot_the_mistake_entries(entry["answer"], distractors)
+    if fixed is not None:
+        options, ans_id = build_fixed_mcq(fixed)
+    else:
+        options, ans_id = build_text_mcq(rng, entry["answer"], distractors, count=5)
     hints = [
         "Sound out each syllable slowly and check common prefix/suffix rules or silent letters.",
         rule,

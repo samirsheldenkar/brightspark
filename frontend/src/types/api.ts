@@ -121,6 +121,8 @@ export interface SessionResponse {
   year_band: YearBand;
   exam_board: ExamBoard;
   subject_filter: SubjectFilter;
+  skill_filter?: string | null;
+  preset?: "standard" | "mtc";
   target_count: number;
   timer_seconds: number | null;
   started_at: string;

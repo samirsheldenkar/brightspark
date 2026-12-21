@@ -1,3 +1,5 @@
+import hashlib
+import json
 import random
 import re
 import uuid
@@ -82,6 +84,32 @@ def build_text_mcq(
         if tag is None:
             answer_id = opt_id
     return options, answer_id
+
+
+def build_fixed_mcq(entries: list[tuple[str, str | None]]) -> tuple[list[Option], str]:
+    """Build options in the given order (for formats such as GL Spot the Mistake, where
+    option letters must match the labelled segments). Exactly one entry has tag None."""
+    if len(entries) not in (4, 5) or sum(1 for _, tag in entries if tag is None) != 1:
+        raise ValueError("Fixed-order MCQ needs 4-5 entries with exactly one correct answer")
+    labels = ["A", "B", "C", "D", "E"]
+    options = [
+        Option(id=label, content=TextBlock(content=text), distractor_tag=tag)
+        for label, (text, tag) in zip(labels, entries)
+    ]
+    answer_id = next(o.id for o in options if o.distractor_tag is None)
+    return options, answer_id
+
+
+_PATTERN_ID_RE = re.compile(r"pat-[A-Za-z0-9_-]+")
+
+
+def question_fingerprint(q: Question) -> str:
+    """Content identity of a question (prompt plus the set of options), ignoring ids,
+    seeds and option order, so a session can avoid serving the same item twice."""
+    prompt = json.dumps([b.model_dump() for b in q.prompt], sort_keys=True)
+    options = sorted(json.dumps(o.content.model_dump(), sort_keys=True) for o in q.options)
+    raw = _PATTERN_ID_RE.sub("pat-X", prompt + "|" + "|".join(options))
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()
 
 
 def _normalize_svg_for_dedup(markup: str) -> str:

@@ -17,6 +17,9 @@ import { ApiError, api } from "../lib/api";
 import { streamTutorChat } from "../lib/sse";
 import type { AttemptSummary, GradeResponse, Question, SessionResponse } from "../types/api";
 
+const MTC_ITEM_SECONDS = 6;
+const MTC_PAUSE_SECONDS = 3;
+
 function formatClock(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -132,6 +135,53 @@ export function Practice() {
     return () => window.clearInterval(id);
   }, [session, secondsLeft, sessionId, finishSession]);
 
+  // MTC: each item has its own 6 second limit, then a 3 second pause before the next item.
+  const isMtc = session?.preset === "mtc";
+  const [itemSecondsLeft, setItemSecondsLeft] = useState<number | null>(null);
+  const selectedValueRef = useRef(selectedValue);
+  selectedValueRef.current = selectedValue;
+  const submitRef = useRef<(val: string) => Promise<void>>(async () => undefined);
+  const nextRef = useRef<() => Promise<void>>(async () => undefined);
+  // loadNextQuestion clears gradeResult before the next question arrives, so the graded
+  // question briefly looks unanswered; this stops the timer re-submitting it.
+  const gradedQuestionIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (
+      !isMtc ||
+      !question ||
+      gradeResult ||
+      submitting ||
+      session?.ended_at ||
+      gradedQuestionIdRef.current === question.id
+    ) {
+      setItemSecondsLeft(null);
+      return;
+    }
+    let fired = false;
+    const tick = () => {
+      const left = MTC_ITEM_SECONDS - (Date.now() - questionStartRef.current) / 1000;
+      if (left > 0) {
+        setItemSecondsLeft(Math.ceil(left));
+        return;
+      }
+      setItemSecondsLeft(0);
+      if (!fired) {
+        fired = true;
+        void submitRef.current(selectedValueRef.current.trim());
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 200);
+    return () => window.clearInterval(id);
+  }, [isMtc, question, gradeResult, submitting, session?.ended_at]);
+
+  useEffect(() => {
+    if (!isMtc || !gradeResult) return;
+    const id = window.setTimeout(() => void nextRef.current(), MTC_PAUSE_SECONDS * 1000);
+    return () => window.clearTimeout(id);
+  }, [isMtc, gradeResult]);
+
   const sendTutorAction = useCallback(
     async (
       action: "hint" | "explain_mistake" | "freeform",
@@ -228,6 +278,7 @@ export function Practice() {
         hints_used: hintCount,
         time_ms: elapsed,
       });
+      gradedQuestionIdRef.current = question.id;
       setGradeResult(res);
       if (!res.is_retry) {
         setAnsweredCount((c) => c + 1);
@@ -250,6 +301,8 @@ export function Practice() {
     }
   };
 
+  submitRef.current = handleSubmitAnswer;
+
   const handleNext = async () => {
     if (!sessionId || !session) return;
     try {
@@ -267,6 +320,8 @@ export function Practice() {
       }
     }
   };
+
+  nextRef.current = handleNext;
 
   if (loading) {
     return (
@@ -561,6 +616,17 @@ export function Practice() {
           </div>
 
           <div className="flex items-center gap-2">
+            {isMtc && itemSecondsLeft !== null && (
+              <div
+                role="timer"
+                aria-label={`${itemSecondsLeft} seconds left for this question`}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold ${
+                  itemSecondsLeft <= 2 ? "bg-rose-100 text-rose-900" : "bg-sky-100 text-sky-950"
+                }`}
+              >
+                {itemSecondsLeft}s
+              </div>
+            )}
             {session.mode === "sprint" && secondsLeft !== null && (
               <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-2 text-sm font-extrabold text-amber-950">
                 <Clock className="h-4 w-4" aria-hidden="true" />

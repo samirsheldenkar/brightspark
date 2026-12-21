@@ -25,6 +25,9 @@ distractors:
   symmetry_line_miscount: Miscounted lines of symmetry or reflected to the wrong grid square
   swapped_xy_coordinates: Swapped x and y coordinates (remember along the corridor, then up the stairs)
   wrong_translation_direction: Translated in the wrong horizontal or vertical direction on the grid
+  angle_size_order_error: Ordered angles by the length of their lines instead of the size of the turn
+  translated_not_reflected: Slid the pattern across the mirror line instead of reflecting (flipping) it
+  mtc_time_out: Did not answer within the 6-second time limit of the Multiplication Tables Check
 
   # English
   opposite_meaning_trap: Picked an antonym when asked for a synonym (or vice versa)

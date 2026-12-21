@@ -1,0 +1,195 @@
+"""Regression tests for the Year 4 completion review fixes."""
+import re
+from collections import Counter
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.db.models import PendingQuestion
+from app.generators import get_generator
+from app.generators.base import question_fingerprint
+from app.generators.maths_y4b import _TRIANGLE_ALSO_TRUE
+from app.schemas.question import Question
+from tests.test_api import client  # noqa: F401
+
+SEEDS = range(400)
+
+
+def _text(q: Question) -> str:
+    return " ".join(b.content for b in q.prompt if b.type == "text")
+
+
+def _options(q: Question) -> dict[str, str]:
+    return {o.id: o.content.content for o in q.options if o.content.type == "text"}
+
+
+def test_spot_the_mistake_letters_match_segments():
+    g = get_generator("english.spelling_patterns")
+    checked = 0
+    for seed in SEEDS:
+        q = g(3, seed, None)
+        if "Spot the spelling mistake" not in _text(q):
+            continue
+        checked += 1
+        opts = _options(q)
+        assert opts["E"] == "No mistake"
+        segments = dict(re.findall(r"\(([A-D])\) ([^|]+?)(?: \||$)", _text(q)))
+        assert set(segments) == set("ABCD")
+        for letter in "ABCD":
+            assert opts[letter] == segments[letter].strip()
+    assert checked > 0
+
+
+def test_shape_names_have_one_true_answer():
+    g = get_generator("maths.shape_angles_symmetry")
+    for seed in SEEDS:
+        q = g(1, seed, None)
+        stem = _text(q)
+        opts = _options(q)
+        correct = opts.get(q.answer)
+        if "triangle" in stem:
+            for oid, name in opts.items():
+                if oid != q.answer:
+                    assert name not in _TRIANGLE_ALSO_TRUE.get(correct, set()), (seed, correct, name)
+        if "quadrilateral" in stem:
+            assert "most exact name" in stem
+
+
+def test_shape_level_three_includes_symmetry_completion_with_one_answer():
+    g = get_generator("maths.shape_angles_symmetry")
+    found = 0
+    for seed in SEEDS:
+        q = g(3, seed, None)
+        if all(o.content.type == "svg" for o in q.options):
+            found += 1
+            assert sum(1 for o in q.options if o.distractor_tag is None) == 1
+            assert len({o.content.markup for o in q.options}) == len(q.options)
+    assert found > 0
+
+
+def test_shape_level_two_includes_ordering_angles():
+    g = get_generator("maths.shape_angles_symmetry")
+    assert any("in order of size" in _text(g(2, s, None)) for s in SEEDS)
+
+
+@pytest.mark.parametrize("difficulty", [1, 2, 3])
+def test_mtc_items_are_multiplication_facts_from_2_to_12(difficulty):
+    g = get_generator("maths.times_tables_inverse")
+    for seed in SEEDS:
+        q = g(difficulty, seed, {"mtc": True})
+        m = re.fullmatch(r"(\d+) × (\d+) =", _text(q))
+        assert m, _text(q)
+        a, b = int(m.group(1)), int(m.group(2))
+        assert 2 <= a <= 12 and 2 <= b <= 12
+        assert q.answer == str(a * b)
+
+
+def test_no_zero_denominators_in_fraction_options():
+    g = get_generator("maths.fractions_decimals")
+    for level in (1, 2, 3):
+        for seed in SEEDS:
+            for text in _options(g(level, seed, None)).values():
+                assert not re.search(r"/0\b", text), (level, seed, text)
+
+
+def test_no_singular_plural_slips_in_translation():
+    g = get_generator("maths.coordinates_translation")
+    for seed in SEEDS:
+        assert "1 squares" not in _text(g(2, seed, None))
+
+
+@pytest.mark.parametrize(
+    ("skill", "level", "marker"),
+    [
+        ("maths.fractions_decimals", 1, "Which fraction is equal to"),
+        ("maths.fractions_decimals", 3, "£"),
+        ("maths.measures_conversion", 1, "into kilometres"),
+        ("maths.measures_conversion", 3, "difference between the two"),
+        ("maths.coordinates_translation", 1, "Which point is at"),
+        ("maths.data_handling", 1, "pictogram"),
+        ("maths.data_handling", 2, "table"),
+    ],
+)
+def test_new_sub_topics_are_generated(skill, level, marker):
+    g = get_generator(skill)
+    assert any(marker in _text(g(level, s, None)) for s in SEEDS)
+
+
+def test_decimal_money_answers_are_correct():
+    g = get_generator("maths.fractions_decimals")
+    for seed in SEEDS:
+        q = g(3, seed, None)
+        stem = _text(q)
+        prices = [int(p.replace(".", "")) for p in re.findall(r"£(\d+\.\d\d)", stem)]
+        answer = int(_options(q)[q.answer].lstrip("£").replace(".", ""))
+        if "altogether" in stem:
+            assert answer == prices[0] + prices[1]
+        elif "change" in stem:
+            paid = int(re.search(r"£(\d+) note", stem).group(1)) * 100
+            assert answer == paid - prices[0]
+
+
+def test_pictogram_answers_use_the_key():
+    g = get_generator("maths.data_handling")
+    for seed in SEEDS:
+        q = g(1, seed, None)
+        if "pictogram" not in _text(q):
+            continue
+        svg = q.prompt[1]
+        key = int(re.search(r"one circle = (\d+)", svg.alt_text).group(1))
+        label = re.search(r"for (\w+)\?", _text(q)).group(1)
+        circles = float(re.search(rf"{label} ([\d.]+) circles", svg.alt_text).group(1))
+        assert int(q.answer) == int(circles * key)
+
+
+@pytest.mark.parametrize(
+    "skill_id",
+    [
+        "maths.four_operations",
+        "maths.fractions_decimals",
+        "maths.measures_conversion",
+        "maths.shape_angles_symmetry",
+        "maths.coordinates_translation",
+        "maths.data_handling",
+        "english.spelling_patterns",
+        "english.grammar_sentences",
+        "english.comprehension_retrieval",
+    ],
+)
+def test_single_skill_session_of_30_never_repeats_a_question(client: TestClient, skill_id):  # noqa: F811
+    subject = skill_id.split(".")[0]
+    s = client.post(
+        "/api/sessions",
+        json={
+            "mode": "practice",
+            "year_band": "Y4",
+            "subject_filter": subject,
+            "skill_filter": skill_id,
+            "target_count": 30,
+        },
+    ).json()
+    for _ in range(30):
+        q = client.get(f"/api/sessions/{s['id']}/next").json()
+        assert q["skill_id"] == skill_id
+        g = client.post(
+            f"/api/sessions/{s['id']}/grade",
+            json={"question_id": q["id"], "response": "A", "time_ms": 500},
+        )
+        assert g.status_code == 200
+    with Session(client.test_engine) as db:
+        rows = db.exec(select(PendingQuestion.question_json).where(PendingQuestion.session_id == s["id"])).all()
+    questions = [Question.model_validate_json(r) for r in rows]
+    assert len(questions) == 30
+    dupes = [fp for fp, n in Counter(question_fingerprint(q) for q in questions).items() if n > 1]
+    assert not dupes
+    if skill_id.startswith("english.comprehension"):
+        assert len({q.metadata["passage_question_id"] for q in questions}) == 30
+
+
+def test_skill_filter_is_length_capped(client: TestClient):  # noqa: F811
+    r = client.post(
+        "/api/sessions",
+        json={"mode": "practice", "year_band": "Y4", "skill_filter": "x" * 65},
+    )
+    assert r.status_code == 422

@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -624,7 +625,7 @@ def test_startup_migrates_database_to_latest_schema(client: TestClient):
 
 
 def test_mtc_sprint_preset_and_single_skill_no_repeat_session(client: TestClient):
-    # 1. MTC preset creates a 25-question, 150s Sprint locked to maths.times_tables_inverse
+    # 1. MTC preset: a 25-item Sprint of multiplication facts from the 2–12 tables
     mtc = client.post(
         "/api/sessions",
         json={"mode": "sprint", "year_band": "Y4", "subject_filter": "maths", "preset": "mtc"},
@@ -632,11 +633,49 @@ def test_mtc_sprint_preset_and_single_skill_no_repeat_session(client: TestClient
     assert mtc.status_code == 200
     mtc_body = mtc.json()
     assert mtc_body["mode"] == "sprint"
+    assert mtc_body["preset"] == "mtc"
     assert mtc_body["target_count"] == 25
-    assert mtc_body["timer_seconds"] == 150
+    assert mtc_body["timer_seconds"] == 25 * (6 + 3) + 30
     assert mtc_body["skill_filter"] == "maths.times_tables_inverse"
-    q_mtc = client.get(f"/api/sessions/{mtc_body['id']}/next").json()
-    assert q_mtc["skill_id"] == "maths.times_tables_inverse"
+    sid = mtc_body["id"]
+    facts: set[tuple[int, int]] = set()
+    for i in range(25):
+        q_mtc = client.get(f"/api/sessions/{sid}/next").json()
+        assert q_mtc["skill_id"] == "maths.times_tables_inverse"
+        m = re.fullmatch(r"(\d+) × (\d+) =", q_mtc["prompt"][0]["content"])
+        assert m, q_mtc["prompt"]
+        a, b = int(m.group(1)), int(m.group(2))
+        assert 2 <= a <= 12 and 2 <= b <= 12
+        assert (a, b) not in facts
+        facts.add((a, b))
+        if i == 0:
+            # An answer that arrives after the 6 second limit (plus grace) is marked wrong.
+            with Session(client.test_engine) as db:
+                pq = db.get(PendingQuestion, q_mtc["id"])
+                pq.created_at = pq.created_at - timedelta(seconds=10)
+                db.add(pq)
+                db.commit()
+            late = client.post(
+                f"/api/sessions/{sid}/grade",
+                json={"question_id": q_mtc["id"], "response": str(a * b), "time_ms": 10_000},
+            ).json()
+            assert late["is_correct"] is False
+            assert late["distractor_tag"] == "mtc_time_out"
+            continue
+        if i == 1:
+            # The client auto-submits a blank answer when the 6 seconds run out.
+            blank = client.post(
+                f"/api/sessions/{sid}/grade",
+                json={"question_id": q_mtc["id"], "response": "", "time_ms": 6_000},
+            ).json()
+            assert blank["is_correct"] is False
+            assert blank["distractor_tag"] == "mtc_time_out"
+            continue
+        on_time = client.post(
+            f"/api/sessions/{sid}/grade",
+            json={"question_id": q_mtc["id"], "response": str(a * b), "time_ms": 2_000},
+        ).json()
+        assert on_time["is_correct"] is True
 
     # 2. Single-skill 30-question session on synonyms_antonyms produces 30 unique items
     s = client.post(

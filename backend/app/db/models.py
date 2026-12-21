@@ -42,6 +42,7 @@ class PracticeSession(SQLModel, table=True):
     exam_board: str = Field(default="GL")
     subject_filter: str = Field(default="all")
     skill_filter: str | None = Field(default=None)
+    preset: str = Field(default="standard")
     target_count: int = Field(default=10)
     timer_seconds: int | None = Field(default=None)
     started_at: datetime = Field(default_factory=utc_now)

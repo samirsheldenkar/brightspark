@@ -30,6 +30,37 @@ def _int_to_roman(num: int) -> str:
     return "".join(out)
 
 
+def _gen_mtc_item(
+    rng: random.Random, skill_id: str, difficulty: int, seed: int, rule: str
+) -> Question:
+    # The statutory Year 4 Multiplication Tables Check asks multiplication facts only,
+    # from the 2 to 12 times tables, whatever the learner's mastery level.
+    a = rng.randint(2, 12)
+    b = rng.randint(2, 12)
+    product = a * b
+    q = Question(
+        id=deterministic_id(skill_id, difficulty, seed),
+        skill_id=skill_id,
+        subject="maths",
+        year_band="Y4",
+        difficulty=difficulty,
+        seed=seed,
+        interaction="numeric",
+        prompt=[TextBlock(content=f"{a} × {b} =")],
+        answer=str(product),
+        hints=[
+            f"Count up in {a}s, {b} times.",
+            rule,
+            f"Start from {a} × {b - 1} = {a * (b - 1)}, then add {a}.",
+        ],
+        explanation=f"{a} × {b} = {product}.",
+        rule_summary=rule,
+        metadata={"mtc": True, "time_limit_seconds": 6},
+    )
+    validate_question(q)
+    return q
+
+
 @register_generator("maths.times_tables_inverse")
 def gen_times_tables_inverse(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -37,6 +68,9 @@ def gen_times_tables_inverse(
     rng = random.Random(seed)
     skill_id = "maths.times_tables_inverse"
     rule = "Multiplication and division are opposites—if you know a × b = c, then c ÷ b = a."
+
+    if params and params.get("mtc"):
+        return _gen_mtc_item(rng, skill_id, difficulty, seed, rule)
 
     if difficulty == 1:
         a = rng.choice([2, 3, 4, 5, 10])
