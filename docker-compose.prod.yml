@@ -1,0 +1,25 @@
+# Run BrightSpark 11+ on any server directly from the prebuilt GHCR image
+# (no repository checkout or local build required).
+#
+# Quick start on a server:
+#   1. Copy this file and .env.example (as .env), and set a private PARENT_PIN in .env.
+#   2. docker compose -f docker-compose.prod.yml pull
+#   3. docker compose -f docker-compose.prod.yml up -d
+
+services:
+  brightspark:
+    image: ghcr.io/samirsheldenkar/brightspark:${BRIGHTSPARK_TAG:-latest}
+    container_name: brightspark-11plus
+    ports:
+      # Defaults to loopback (127.0.0.1). Set BRIGHTSPARK_BIND_HOST=0.0.0.0 in .env
+      # to expose on your LAN or reverse proxy, or adjust BRIGHTSPARK_PORT as needed.
+      - "${BRIGHTSPARK_BIND_HOST:-127.0.0.1}:${BRIGHTSPARK_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////data/brightspark.db
+      PARENT_PIN: ${PARENT_PIN:?Set PARENT_PIN in .env to a private PIN (not 1234)}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

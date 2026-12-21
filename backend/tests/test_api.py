@@ -24,6 +24,8 @@ def client(tmp_path, monkeypatch):
 
     monkeypatch.setattr(settings, "llm_api_key", "")
     monkeypatch.setattr(settings, "parent_pin", PIN)
+    monkeypatch.setattr(settings, "app_username", "")
+    monkeypatch.setattr(settings, "app_password", "")
     monkeypatch.setattr(settings, "database_url", db_url)
     monkeypatch.setattr(app_main, "engine", test_engine)
 
@@ -36,6 +38,8 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_session] = _override_session
     with TestClient(app) as tc:
         tc.test_engine = test_engine
+        login_res = tc.post("/api/auth/login", json={"password": PIN})
+        assert login_res.status_code == 200, login_res.text
         yield tc
 
 
@@ -461,6 +465,7 @@ def test_chat_rate_limit(client: TestClient, monkeypatch):
     app = create_app()
     app.dependency_overrides = client.app.dependency_overrides
     with TestClient(app) as tc:
+        assert tc.post("/api/auth/login", json={"password": PIN}).status_code == 200
         sid = _new_session(tc)
         codes = [_chat(tc, session_id=sid, action="freeform", message="hi").status_code for _ in range(3)]
     assert codes == [200, 200, 429]
@@ -727,3 +732,66 @@ def test_legacy_create_all_database_is_stamped_and_upgraded(tmp_path):
     fresh = f"sqlite:///{tmp_path / 'fresh.db'}"
     run_migrations(fresh)
     check(_alembic_config(fresh))  # raises if the models and migrations disagree
+
+
+def test_app_login_gate_lockout_separate_credentials_and_logout(client: TestClient, monkeypatch):
+    # Clear the authenticated cookie to test anonymous access
+    client.cookies.clear()
+    assert client.get("/api/health").status_code == 200
+    status = client.get("/api/auth/status").json()
+    assert status == {"authenticated": False, "username_required": False}
+
+    # All protected API routes must reject unauthenticated callers with 401 + security headers
+    for method, path in (
+        ("GET", "/api/skills"),
+        ("GET", "/api/settings"),
+        ("POST", "/api/sessions"),
+        ("POST", "/api/chat"),
+        ("POST", "/api/parent/verify"),
+    ):
+        r = client.request(method, path, json={})
+        assert r.status_code == 401, (path, r.status_code)
+        assert r.json()["detail"] == "Authentication required."
+        assert r.headers["X-Frame-Options"] == "DENY"
+
+    # Separate APP_PASSWORD + APP_USERNAME overrides PARENT_PIN fallback
+    monkeypatch.setattr(settings, "app_username", "family")
+    monkeypatch.setattr(settings, "app_password", "spark-9942")
+    assert client.get("/api/auth/status").json()["username_required"] is True
+
+    # Parent PIN no longer unlocks app login when APP_PASSWORD is set
+    assert client.post("/api/auth/login", json={"username": "family", "password": PIN}).status_code == 401
+    # Wrong username fails
+    assert client.post("/api/auth/login", json={"username": "other", "password": "spark-9942"}).status_code == 401
+
+    # 3 more wrong attempts hit the 5-failure lockout
+    for _ in range(3):
+        assert client.post("/api/auth/login", json={"username": "family", "password": "wrong"}).status_code == 401
+    locked = client.post("/api/auth/login", json={"username": "family", "password": "spark-9942"})
+    assert locked.status_code == 429
+    assert int(locked.headers["Retry-After"]) >= 1
+
+    # Reset lockout and verify successful login + cookie + logout
+    client.app.state.app_login_guard.record_success("testclient")
+    ok = client.post("/api/auth/login", json={"username": "family", "password": "spark-9942"})
+    assert ok.status_code == 200
+    assert ok.json()["authenticated"] is True
+    assert client.get("/api/auth/status").json()["authenticated"] is True
+    assert client.get("/api/skills").status_code == 200
+
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/auth/status").json()["authenticated"] is False
+    assert client.get("/api/skills").status_code == 401
+
+
+@pytest.mark.parametrize("bad_pass", ["1234", "password", "ab"])
+def test_app_refuses_to_start_with_weak_app_password(tmp_path, monkeypatch, bad_pass):
+    db_url = f"sqlite:///{tmp_path / 'weak_pass.db'}"
+    monkeypatch.setattr(settings, "parent_pin", PIN)
+    monkeypatch.setattr(settings, "app_password", bad_pass)
+    monkeypatch.setattr(settings, "database_url", db_url)
+    monkeypatch.setattr(app_main, "engine", create_db_engine(db_url))
+
+    with pytest.raises(RuntimeError, match="APP_PASSWORD"):
+        with TestClient(create_app()):
+            pass

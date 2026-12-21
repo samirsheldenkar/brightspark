@@ -19,13 +19,18 @@ export async function streamTutorChat(
 ): Promise<void> {
   const response = await fetch("/api/chat", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
     signal,
   });
 
   if (!response.ok) {
-    throw await errorFromResponse(response);
+    const err = await errorFromResponse(response);
+    if (err.status === 401 && err.message === "Authentication required.") {
+      window.dispatchEvent(new CustomEvent("brightspark:unauthenticated"));
+    }
+    throw err;
   }
   if (!response.body) {
     throw new Error("The tutor did not send a reply.");

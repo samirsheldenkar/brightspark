@@ -74,6 +74,16 @@ export interface HealthResponse {
   skills_count: number;
 }
 
+export interface AuthStatusResponse {
+  authenticated: boolean;
+  username_required: boolean;
+}
+
+export interface LoginResponse {
+  authenticated: boolean;
+  expires_in: number;
+}
+
 export interface SkillWithMastery {
   id: string;
   subject: Subject;

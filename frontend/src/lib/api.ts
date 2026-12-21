@@ -1,9 +1,11 @@
 import type {
   AttemptReplayResponse,
+  AuthStatusResponse,
   ExamBoard,
   GradeResponse,
   HealthResponse,
   LearnerSettingsDTO,
+  LoginResponse,
   ParentOverviewResponse,
   ParentVerifyResponse,
   Question,
@@ -40,9 +42,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (init?.body !== undefined && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(path, { credentials: "same-origin", ...init, headers });
   if (!res.ok) {
-    throw await errorFromResponse(res);
+    const err = await errorFromResponse(res);
+    if (err.status === 401 && err.message === "Authentication required.") {
+      window.dispatchEvent(new CustomEvent("brightspark:unauthenticated"));
+    }
+    throw err;
   }
   return (await res.json()) as T;
 }
@@ -51,6 +57,16 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export const api = {
   health: () => request<HealthResponse>("/api/health"),
+  authStatus: () => request<AuthStatusResponse>("/api/auth/status"),
+  appLogin: (payload: { username?: string; password: string }) =>
+    request<LoginResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username: payload.username ?? "", password: payload.password }),
+    }),
+  appLogout: () =>
+    request<{ logged_out: boolean }>("/api/auth/logout", {
+      method: "POST",
+    }),
   getSettings: () => request<LearnerSettingsDTO>("/api/settings"),
   getSkills: (yearBand?: YearBand) =>
     request<SkillWithMastery[]>(yearBand ? `/api/skills?year_band=${yearBand}` : "/api/skills"),

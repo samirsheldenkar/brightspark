@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
@@ -10,7 +10,8 @@ from app.config import settings
 from app.db.database import engine, run_migrations
 from app.db.seed import seed_database
 from app.generators import list_generators  # ensures all generators are registered
-from app.routers import chat, health, parent, sessions
+from app.routers import auth, chat, health, parent, sessions
+from app.routers.auth import is_authenticated
 from app.security import PinGuard, SlidingWindowLimiter, TokenStore
 
 CONTENT_SECURITY_POLICY = (
@@ -20,11 +21,17 @@ CONTENT_SECURITY_POLICY = (
 )
 # Swagger UI loads its assets from a CDN, so it is exempt from the strict policy.
 CSP_EXEMPT_PREFIXES = ("/docs", "/redoc", "/openapi.json")
+PUBLIC_API_PATHS = frozenset({
+    "/api/health",
+    "/api/auth/status",
+    "/api/auth/login",
+    "/api/auth/logout",
+})
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    problem = settings.parent_pin_problem()
+    problem = settings.parent_pin_problem() or settings.app_password_problem()
     if problem:
         raise RuntimeError(f"Refusing to start: {problem}")
     run_migrations()
@@ -48,6 +55,20 @@ def create_app() -> FastAPI:
         lockout_seconds=settings.parent_pin_lockout_seconds,
     )
     application.state.parent_tokens = TokenStore(ttl_seconds=settings.parent_token_ttl_seconds)
+    application.state.app_login_guard = PinGuard(
+        max_failures=settings.app_login_max_failures,
+        lockout_seconds=settings.app_login_lockout_seconds,
+    )
+    application.state.app_tokens = TokenStore(ttl_seconds=settings.app_session_ttl_seconds)
+
+    # Registered before security_headers so Starlette runs security_headers outermost (even on 401s).
+    @application.middleware("http")
+    async def require_app_session(request: Request, call_next):
+        path = request.url.path
+        if path.startswith("/api/") and path not in PUBLIC_API_PATHS:
+            if not is_authenticated(request):
+                return JSONResponse(status_code=401, content={"detail": "Authentication required."})
+        return await call_next(request)
 
     @application.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -59,6 +80,7 @@ def create_app() -> FastAPI:
             response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         return response
 
+    application.include_router(auth.router)
     application.include_router(health.router)
     application.include_router(sessions.router)
     application.include_router(chat.router)

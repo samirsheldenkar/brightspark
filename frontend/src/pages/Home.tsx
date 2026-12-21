@@ -6,6 +6,7 @@ import {
   Compass,
   Flame,
   Lock,
+  LogOut,
   Play,
   Puzzle,
   Shapes,
@@ -69,7 +70,7 @@ const SUBJECTS: {
   { id: "nvr", label: "Non-Verbal & Spatial", icon: Shapes, color: "bg-amber-100 text-amber-900" },
 ];
 
-export function Home() {
+export function Home({ onSignOut }: { onSignOut?: () => void }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<SessionMode>("learn");
   const [subject, setSubject] = useState<SubjectOption>("all");
@@ -141,7 +142,7 @@ export function Home() {
             </div>
           </div>
 
-          <nav aria-label="Primary">
+          <nav aria-label="Primary" className="flex items-center gap-2">
             <Link
               to="/parent"
               className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm font-bold text-slate-700 transition hover:bg-stone-100"
@@ -149,6 +150,20 @@ export function Home() {
               <Lock className="h-4 w-4 text-slate-500" aria-hidden="true" />
               Parent Dashboard
             </Link>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await api.appLogout().catch(() => undefined);
+                  onSignOut();
+                }}
+                title="Sign out"
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-sm font-bold text-slate-600 transition hover:bg-stone-100"
+              >
+                <LogOut className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign out</span>
+              </button>
+            )}
           </nav>
         </div>
       </header>

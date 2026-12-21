@@ -21,6 +21,21 @@ class HealthResponse(BaseModel):
     skills_count: int
 
 
+class AuthStatusResponse(BaseModel):
+    authenticated: bool
+    username_required: bool = False
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(default="", max_length=128)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class LoginResponse(BaseModel):
+    authenticated: bool
+    expires_in: int
+
+
 class SkillWithMastery(BaseModel):
     id: str
     subject: Subject

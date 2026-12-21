@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_PARENT_PINS = frozenset({"", "1234", "0000", "1111", "123456"})
+INSECURE_APP_PASSWORDS = INSECURE_PARENT_PINS | frozenset({"password", "admin", "brightspark"})
 
 
 class Settings(BaseSettings):
@@ -20,6 +21,11 @@ class Settings(BaseSettings):
     parent_token_ttl_seconds: int = 8 * 60 * 60
     parent_pin_max_failures: int = 5
     parent_pin_lockout_seconds: int = 15 * 60
+    app_username: str = ""
+    app_password: str = ""
+    app_session_ttl_seconds: int = 7 * 24 * 60 * 60
+    app_login_max_failures: int = 5
+    app_login_lockout_seconds: int = 15 * 60
     chat_rate_limit_per_minute: int = 20
     frontend_dist_dir: str = str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
 
@@ -27,12 +33,26 @@ class Settings(BaseSettings):
     def llm_configured(self) -> bool:
         return bool(self.llm_api_key and self.llm_api_key.strip())
 
+    @property
+    def effective_app_password(self) -> str:
+        return (self.app_password or "").strip() or (self.parent_pin or "").strip()
+
     def parent_pin_problem(self) -> str | None:
         pin = (self.parent_pin or "").strip()
         if pin in INSECURE_PARENT_PINS:
             return "PARENT_PIN is unset or uses a well-known default. Set a private PIN in .env."
         if len(pin) < 4:
             return "PARENT_PIN must be at least 4 characters."
+        return None
+
+    def app_password_problem(self) -> str | None:
+        raw = (self.app_password or "").strip()
+        if not raw:
+            return None
+        if raw.lower() in INSECURE_APP_PASSWORDS:
+            return "APP_PASSWORD uses a well-known default. Choose a private password in .env."
+        if len(raw) < 4:
+            return "APP_PASSWORD must be at least 4 characters."
         return None
 
 
