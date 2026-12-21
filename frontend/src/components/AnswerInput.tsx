@@ -10,6 +10,7 @@ interface AnswerInputProps {
   disabled: boolean;
   gradeResult: GradeResponse | null;
   revealCorrect?: boolean;
+  eliminatedOptions?: string[];
 }
 
 export function AnswerInput({
@@ -20,6 +21,7 @@ export function AnswerInput({
   disabled,
   gradeResult,
   revealCorrect = true,
+  eliminatedOptions = [],
 }: AnswerInputProps) {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -28,10 +30,12 @@ export function AnswerInput({
     if (question.interaction !== "mcq" && !disabled) {
       inputRef.current?.focus();
     }
-  }, [question.id, question.interaction, disabled]);
+  }, [question.id, question.interaction, disabled, eliminatedOptions.length]);
 
   if (question.interaction === "mcq") {
     const isSvgOptions = question.options.some((o) => o.content.type === "svg");
+    const eliminatedSet = new Set(eliminatedOptions);
+    const showFinalState = Boolean(gradeResult && revealCorrect);
     return (
       <div
         role="radiogroup"
@@ -44,19 +48,21 @@ export function AnswerInput({
       >
         {question.options.map((opt) => {
           const isSelected = selectedValue === opt.id;
-          const isCorrectOption = revealCorrect && gradeResult?.correct_answer === opt.id;
-          const isWrongSelection = gradeResult && !gradeResult.is_correct && isSelected;
+          const isEliminated = eliminatedSet.has(opt.id);
+          const isCorrectOption = showFinalState && gradeResult?.correct_answer === opt.id;
+          const isWrongFinal = showFinalState && !gradeResult?.is_correct && (isSelected || isEliminated);
+          const optDisabled = disabled || isEliminated;
 
           let cardClass =
             "border-stone-200 bg-white hover:border-sky-400 hover:bg-sky-50/40 text-slate-800";
-          if (gradeResult) {
-            if (isCorrectOption) {
-              cardClass = "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200";
-            } else if (isWrongSelection) {
-              cardClass = "border-rose-400 bg-rose-50 text-rose-950 ring-2 ring-rose-200";
-            } else {
-              cardClass = "border-stone-200 bg-stone-50/60 text-slate-500";
-            }
+          if (isCorrectOption) {
+            cardClass = "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200";
+          } else if (isEliminated) {
+            cardClass = "border-rose-200 bg-rose-50/70 text-rose-400 opacity-70";
+          } else if (isWrongFinal) {
+            cardClass = "border-rose-400 bg-rose-50 text-rose-950 ring-2 ring-rose-200";
+          } else if (showFinalState) {
+            cardClass = "border-stone-200 bg-stone-50/60 text-slate-500";
           } else if (isSelected) {
             cardClass = "border-sky-600 bg-sky-50 text-sky-950 ring-2 ring-sky-200";
           }
@@ -67,18 +73,24 @@ export function AnswerInput({
               type="button"
               role="radio"
               aria-checked={isSelected}
-              disabled={disabled}
+              aria-disabled={optDisabled}
+              disabled={optDisabled}
               onClick={() => {
+                if (optDisabled) return;
                 onChange(opt.id);
                 onSubmit(opt.id);
               }}
-              className={`min-h-[56px] rounded-2xl border-2 p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-default ${
+              className={`min-h-[56px] rounded-2xl border-2 p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed ${
                 isSvgOptions ? "flex flex-col items-center gap-2" : "flex items-center gap-4"
               } ${cardClass}`}
             >
               <span
                 className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold ${
-                  isSelected
+                  isCorrectOption
+                    ? "bg-emerald-600 text-white"
+                    : isEliminated
+                    ? "bg-rose-100 text-rose-500 line-through"
+                    : isSelected
                     ? "bg-sky-600 text-white"
                     : "bg-stone-100 text-slate-700"
                 }`}
@@ -86,9 +98,23 @@ export function AnswerInput({
                 {opt.id}
               </span>
               {opt.content.type === "svg" ? (
-                <SvgBlockView block={opt.content} compact />
+                <div className={`relative ${isEliminated ? "opacity-45" : ""}`}>
+                  <SvgBlockView block={opt.content} compact />
+                  {isEliminated && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    >
+                      <span className="h-0.5 w-4/5 -rotate-12 rounded-full bg-rose-500/80" />
+                    </span>
+                  )}
+                </div>
               ) : (
-                <span className="text-base sm:text-lg font-medium leading-snug">
+                <span
+                  className={`text-base sm:text-lg font-medium leading-snug ${
+                    isEliminated ? "line-through decoration-rose-400 decoration-2" : ""
+                  }`}
+                >
                   {opt.content.content}
                 </span>
               )}
@@ -148,6 +174,19 @@ export function AnswerInput({
           Check Answer
         </button>
       </div>
+      {eliminatedOptions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+          <span>Already tried:</span>
+          {eliminatedOptions.map((wrong) => (
+            <span
+              key={wrong}
+              className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-rose-600 line-through decoration-rose-400"
+            >
+              {wrong}
+            </span>
+          ))}
+        </div>
+      )}
     </form>
   );
 }

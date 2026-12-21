@@ -255,3 +255,45 @@ def test_nvr_series_shading_is_never_an_unseen_hidden_cycle(difficulty):
             assert shown_fills[0] == shown_fills[2] != shown_fills[1]
             assert ans_fill == shown_fills[1]
     assert alternating_seen > 0
+
+
+def test_learn_retries_track_attempt_number_and_eliminated_options(client: TestClient):  # noqa: F811
+    s = client.post(
+        "/api/sessions",
+        json={"mode": "learn", "year_band": "Y4", "subject_filter": "english", "target_count": 5},
+    ).json()
+    q = client.get(f"/api/sessions/{s['id']}/next").json()
+    with Session(client.test_engine) as db:
+        pq = db.get(PendingQuestion, q["id"])
+        real_q = Question.model_validate_json(pq.question_json)
+    wrong_ids = [o.id for o in real_q.options if o.id != real_q.answer]
+
+    g1 = client.post(
+        f"/api/sessions/{s['id']}/grade",
+        json={"question_id": q["id"], "response": wrong_ids[0], "time_ms": 1000},
+    ).json()
+    assert g1["is_correct"] is False
+    assert g1["attempt_number"] == 1
+    assert g1["max_attempts"] == 3
+    assert g1["can_retry"] is True
+    assert g1["eliminated_options"] == [wrong_ids[0]]
+
+    g2 = client.post(
+        f"/api/sessions/{s['id']}/grade",
+        json={"question_id": q["id"], "response": wrong_ids[1], "time_ms": 1200},
+    ).json()
+    assert g2["is_correct"] is False
+    assert g2["attempt_number"] == 2
+    assert g2["max_attempts"] == 3
+    assert g2["can_retry"] is True
+    assert g2["eliminated_options"] == [wrong_ids[0], wrong_ids[1]]
+
+    g3 = client.post(
+        f"/api/sessions/{s['id']}/grade",
+        json={"question_id": q["id"], "response": real_q.answer, "time_ms": 1500},
+    ).json()
+    assert g3["is_correct"] is True
+    assert g3["attempt_number"] == 3
+    assert g3["max_attempts"] == 3
+    assert g3["can_retry"] is False
+    assert g3["eliminated_options"] == [wrong_ids[0], wrong_ids[1]]

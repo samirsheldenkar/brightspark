@@ -1,7 +1,14 @@
-import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lightbulb, XCircle } from "lucide-react";
 import type { GradeResponse, Question, SessionMode } from "../types/api";
 import { AnswerInput } from "./AnswerInput";
 import { BlockRenderer } from "./blocks/BlockRenderer";
+
+function retrySuccessMessage(attemptNumber: number): string {
+  if (attemptNumber <= 1) return "Brilliant work! That's spot on.";
+  if (attemptNumber === 2) return "Well done—you got it on your second try!";
+  if (attemptNumber === 3) return "Well done—you got it on your third try!";
+  return `Well done—you got it on try ${attemptNumber}!`;
+}
 
 const SUBJECT_BADGE: Record<string, string> = {
   maths: "bg-sky-100 text-sky-900",
@@ -27,8 +34,8 @@ interface QuestionStageProps {
   submitting: boolean;
   canHint: boolean;
   hintCount: number;
+  eliminatedOptions: string[];
   onNeedHint: () => void;
-  onTryAgain: () => void;
   onNextQuestion: () => void;
   isLastQuestion: boolean;
 }
@@ -43,13 +50,15 @@ export function QuestionStage({
   submitting,
   canHint,
   hintCount,
+  eliminatedOptions,
   onNeedHint,
-  onTryAgain,
   onNextQuestion,
   isLastQuestion,
 }: QuestionStageProps) {
-  const locked = Boolean(gradeResult) || submitting;
   const canRetry = Boolean(gradeResult && !gradeResult.is_correct && gradeResult.can_retry);
+  const locked = Boolean(gradeResult && !canRetry) || submitting;
+  const triesRemaining =
+    canRetry && gradeResult ? Math.max(0, gradeResult.max_attempts - gradeResult.attempt_number) : 0;
 
   return (
     <section
@@ -94,6 +103,7 @@ export function QuestionStage({
         disabled={locked}
         gradeResult={gradeResult}
         revealCorrect={!canRetry}
+        eliminatedOptions={eliminatedOptions}
       />
       {question.interaction === "mcq" && !locked && (
         <p className="hidden sm:block text-xs font-medium text-slate-400">
@@ -101,7 +111,8 @@ export function QuestionStage({
           <kbd className="rounded border border-stone-200 bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
             {question.options[question.options.length - 1]?.id ?? "E"}
           </kbd>{" "}
-          to pick an answer{canHint ? ", or H for a hint" : ""}.
+          to pick {eliminatedOptions.length > 0 ? "another option" : "an answer"}
+          {canHint ? ", or H for a hint" : ""}.
         </p>
       )}
 
@@ -115,21 +126,30 @@ export function QuestionStage({
               : "border-rose-300 bg-rose-50 text-rose-950"
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            {gradeResult.is_correct ? (
-              <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
-            ) : (
-              <XCircle className="h-6 w-6 shrink-0 text-rose-600" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              {gradeResult.is_correct ? (
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <XCircle className="h-6 w-6 shrink-0 text-rose-600" aria-hidden="true" />
+              )}
+              <p className="text-base sm:text-lg font-bold">
+                {gradeResult.is_correct
+                  ? retrySuccessMessage(gradeResult.attempt_number)
+                  : gradeResult.distractor_tag === "mtc_time_out"
+                  ? "Time's up! Each question gets 6 seconds."
+                  : canRetry
+                  ? question.interaction === "mcq"
+                    ? "Not quite—pick another option from the remaining choices!"
+                    : "Not quite—have another go!"
+                  : "Not quite yet—let's check the clue together."}
+              </p>
+            </div>
+            {canRetry && triesRemaining > 0 && (
+              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-900">
+                {triesRemaining} {triesRemaining === 1 ? "try" : "tries"} left
+              </span>
             )}
-            <p className="text-base sm:text-lg font-bold">
-              {gradeResult.is_correct
-                ? gradeResult.is_retry
-                  ? "Well done—you got it on your second try!"
-                  : "Brilliant work! That's spot on."
-                : gradeResult.distractor_tag === "mtc_time_out"
-                ? "Time's up! Each question gets 6 seconds."
-                : "Not quite yet—let's check the clue together."}
-            </p>
           </div>
           {!gradeResult.is_correct && !canRetry && mode === "learn" && gradeResult.correct_answer && (
             <p className="text-sm font-semibold">
@@ -166,20 +186,6 @@ export function QuestionStage({
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          {canRetry && (
-            <button
-              type="button"
-              onClick={onTryAgain}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-sky-300 bg-sky-50 px-5 text-sm sm:text-base font-bold text-sky-900 transition hover:bg-sky-100"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Try Again</span>
-              <kbd className="hidden sm:inline-block rounded-md border border-sky-300/80 bg-white/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-sky-800">
-                R
-              </kbd>
-            </button>
-          )}
-
           {gradeResult && (
             <button
               type="button"

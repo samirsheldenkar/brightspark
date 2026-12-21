@@ -53,6 +53,7 @@ export function Practice() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedValue, setSelectedValue] = useState("");
   const [gradeResult, setGradeResult] = useState<GradeResponse | null>(null);
+  const [eliminatedOptions, setEliminatedOptions] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +87,7 @@ export function Practice() {
       abortStream();
       setSelectedValue("");
       setGradeResult(null);
+      setEliminatedOptions([]);
       setHintCount(0);
       setMessages([]);
       setDrawerOpen(false);
@@ -102,6 +104,7 @@ export function Practice() {
     async (sid: string) => {
       abortStream();
       setGradeResult(null);
+      setEliminatedOptions([]);
       const summary = await api.endSession(sid);
       setSession(summary);
       setQuestion(null);
@@ -245,6 +248,7 @@ export function Practice() {
               setQuestion(newQ);
               setSelectedValue("");
               setGradeResult(null);
+              setEliminatedOptions([]);
               setHintCount(newQ.hints_given ?? 0);
               questionStartRef.current = Date.now() - (newQ.elapsed_ms ?? 0);
             },
@@ -302,6 +306,10 @@ export function Practice() {
       });
       gradedQuestionIdRef.current = question.id;
       setGradeResult(res);
+      setEliminatedOptions(res.eliminated_options ?? []);
+      if (!res.is_correct && res.can_retry) {
+        setSelectedValue("");
+      }
       if (!res.is_retry) {
         setAnsweredCount((c) => c + 1);
       }
@@ -381,11 +389,16 @@ export function Practice() {
       if (!question) return;
       const keyLower = e.key.toLowerCase();
       const hintsAllowed = session.mode === "learn" || session.mode === "practice";
+      const retryAllowed = Boolean(gradeResult && !gradeResult.is_correct && gradeResult.can_retry);
+      const canAnswerNow = (!gradeResult || retryAllowed) && !submitting;
 
-      if (!gradeResult && !submitting) {
+      if (canAnswerNow) {
         if (question.interaction === "mcq" && /^[a-e]$/.test(keyLower)) {
           const optId = keyLower.toUpperCase();
-          if (question.options.some((o) => o.id === optId)) {
+          if (
+            question.options.some((o) => o.id === optId) &&
+            !eliminatedOptions.includes(optId)
+          ) {
             e.preventDefault();
             setSelectedValue(optId);
             void submitRef.current(optId);
@@ -395,43 +408,36 @@ export function Practice() {
         if (keyLower === "h" && hintsAllowed && hintCount < 3) {
           e.preventDefault();
           hintRef.current();
+          return;
         }
-        return;
       }
 
       if (gradeResult) {
-        const retryAllowed = !gradeResult.is_correct && gradeResult.can_retry;
         if (e.key === "ArrowRight") {
           e.preventDefault();
           void nextRef.current();
           return;
         }
-        if (keyLower === "r" && retryAllowed) {
+        if (e.key === "Enter" && !retryAllowed && !isEnabledInteractiveControl(e.target)) {
           e.preventDefault();
-          setGradeResult(null);
-          setSelectedValue("");
-          return;
-        }
-        if (keyLower === "h" && hintsAllowed && retryAllowed && hintCount < 3) {
-          e.preventDefault();
-          hintRef.current();
-          return;
-        }
-        if (e.key === "Enter" && !isEnabledInteractiveControl(e.target)) {
-          e.preventDefault();
-          if (retryAllowed) {
-            setGradeResult(null);
-            setSelectedValue("");
-          } else {
-            void nextRef.current();
-          }
+          void nextRef.current();
         }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [session, question, gradeResult, submitting, hintCount, reviewingMistakes, mistakeIndex, abortStream]);
+  }, [
+    session,
+    question,
+    gradeResult,
+    eliminatedOptions,
+    submitting,
+    hintCount,
+    reviewingMistakes,
+    mistakeIndex,
+    abortStream,
+  ]);
 
   if (loading) {
     return (
@@ -791,11 +797,8 @@ export function Practice() {
                   submitting={submitting}
                   canHint={canHint}
                   hintCount={hintCount}
+                  eliminatedOptions={eliminatedOptions}
                   onNeedHint={handleRequestHint}
-                  onTryAgain={() => {
-                    setGradeResult(null);
-                    setSelectedValue("");
-                  }}
                   onNextQuestion={() => void handleNext()}
                   isLastQuestion={answeredCount >= session.target_count}
                 />

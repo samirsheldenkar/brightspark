@@ -124,6 +124,9 @@ class GradeResponse(BaseModel):
     attempt_id: str
     is_correct: bool
     is_retry: bool
+    attempt_number: int = 1
+    max_attempts: int = 1
+    eliminated_options: list[str] = Field(default_factory=list)
     correct_answer: str | None = None
     explanation: str | None = None
     distractor_tag: str | None = None

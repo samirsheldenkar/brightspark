@@ -147,6 +147,9 @@ export interface GradeResponse {
   attempt_id: string;
   is_correct: boolean;
   is_retry: boolean;
+  attempt_number: number;
+  max_attempts: number;
+  eliminated_options?: string[];
   correct_answer?: string | null;
   explanation?: string | null;
   distractor_tag?: string | null;

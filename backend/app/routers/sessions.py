@@ -30,7 +30,7 @@ from app.schemas.api import (
 from app.schemas.question import Question
 from app.services.grading import grade_response
 from app.services.mastery import update_skill_mastery
-from app.services.reveal import answer_revealed
+from app.services.reveal import MAX_LEARN_ATTEMPTS, answer_revealed
 from app.services.selector import select_next_skill
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
@@ -455,11 +455,22 @@ def grade_attempt(
     db.commit()
     db.refresh(mastery)
 
-    revealed = answer_revealed(ps, [*prior, attempt])
+    all_attempts = [*prior, attempt]
+    revealed = answer_revealed(ps, all_attempts)
+    eliminated_options: list[str] = []
+    for a in all_attempts:
+        if not a.is_correct:
+            val = a.learner_response.strip().upper() if question.interaction == "mcq" else a.learner_response.strip()
+            if val and val not in eliminated_options:
+                eliminated_options.append(val)
+
     return GradeResponse(
         attempt_id=attempt.id,
         is_correct=is_correct,
         is_retry=is_retry,
+        attempt_number=len(all_attempts),
+        max_attempts=MAX_LEARN_ATTEMPTS if ps.mode == "learn" else 1,
+        eliminated_options=eliminated_options,
         correct_answer=question.answer if revealed else None,
         explanation=question.explanation if revealed else None,
         distractor_tag=distractor_tag,
