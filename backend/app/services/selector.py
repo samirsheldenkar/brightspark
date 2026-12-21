@@ -37,6 +37,7 @@ def select_next_skill(
     subject_filter: str = "all",
     difficulty_cap: int = 3,
     exclude_skill_id: str | None = None,
+    skill_filter: str | None = None,
     rng: random.Random | None = None,
     now: datetime | None = None,
 ) -> tuple[Skill, int]:
@@ -59,6 +60,7 @@ def select_next_skill(
         for skill, mastery in rows
         if skill.year_band in allowed_bands
         and (subject_filter == "all" or skill.subject == subject_filter)
+        and (skill_filter is None or skill.id == skill_filter)
     ]
     if not eligible:
         raise ValueError(f"No skills available for year_band={year_band}, subject={subject_filter}")

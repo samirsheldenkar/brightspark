@@ -59,6 +59,8 @@ export const api = {
     mode: SessionMode;
     year_band: YearBand;
     subject_filter: SubjectFilter;
+    skill_filter?: string | null;
+    preset?: "standard" | "mtc";
     target_count: number;
     exam_board?: ExamBoard;
   }) =>

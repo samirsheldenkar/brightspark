@@ -54,6 +54,8 @@ class CreateSessionRequest(BaseModel):
     mode: SessionMode = "learn"
     year_band: YearBand = "Y4"
     subject_filter: SubjectFilter = "all"
+    skill_filter: str | None = None
+    preset: Literal["standard", "mtc"] = "standard"
     target_count: int = Field(default=10, ge=1, le=50)
     exam_board: ExamBoard = "GL"
 
@@ -83,6 +85,7 @@ class SessionResponse(BaseModel):
     year_band: YearBand
     exam_board: ExamBoard
     subject_filter: SubjectFilter
+    skill_filter: str | None = None
     target_count: int
     timer_seconds: int | None
     started_at: datetime

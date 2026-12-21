@@ -15,6 +15,16 @@ distractors:
   money_pounds_pence_error: Misplaced the decimal point between pounds and pence
   forgot_second_step: Completed only the first step of a two-step word problem
   wrong_change_subtraction: Added cost to paid amount instead of subtracting for change
+  column_regrouping_error: Forgot to carry or exchange when adding or subtracting 4-digit numbers
+  equivalent_fraction_error: Added the same number to top and bottom instead of multiplying or dividing both by the same factor
+  decimal_place_value_error: Misread tenths or hundredths place value or shifted the decimal point the wrong way
+  wrong_unit_conversion_factor: Used the wrong conversion factor between metric or time units
+  scale_interval_misread: Misread the value of each small interval on a measuring scale or chart axis
+  shape_property_confusion: Mixed up properties of triangles or quadrilaterals
+  angle_type_confusion: Confused acute (< 90°), right (90°), and obtuse (> 90°) angles
+  symmetry_line_miscount: Miscounted lines of symmetry or reflected to the wrong grid square
+  swapped_xy_coordinates: Swapped x and y coordinates (remember along the corridor, then up the stairs)
+  wrong_translation_direction: Translated in the wrong horizontal or vertical direction on the grid
 
   # English
   opposite_meaning_trap: Picked an antonym when asked for a synonym (or vice versa)
@@ -29,6 +39,13 @@ distractors:
   literal_misread: Misread a detail from the wrong line of the passage
   over_inference: Guessed beyond what the passage clues actually support
   wrong_context_meaning: Chose a different dictionary meaning that does not fit this sentence
+  statutory_spelling_error: Misspelled a Year 3/4 statutory spelling word
+  spelling_prefix_suffix_error: Applied a prefix or suffix spelling rule incorrectly
+  missed_spelling_mistake: Missed the spelling mistake in the sentence or flagged a correctly spelled segment
+  non_standard_verb_form: Used an informal verb form instead of Standard English (e.g. 'we was' instead of 'we were')
+  a_an_sound_rule: Chose 'a' vs 'an' by the letter instead of the starting vowel sound
+  ambiguous_pronoun: Used a pronoun where it was unclear which noun it referred to
+  tense_or_clause_mismatch: Used a tense, conjunction, or preposition that did not match the sentence meaning
 
   # Verbal Reasoning
   surface_link_distractor: Grouped words by a surface feature instead of the true category

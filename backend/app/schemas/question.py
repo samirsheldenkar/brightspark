@@ -1,9 +1,11 @@
+import re
 import xml.etree.ElementTree as ET
 from typing import Any, Literal, Union
 
 from pydantic import BaseModel, Field, field_validator
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
+_URL_REF_RE = re.compile(r"url\s*\(([^)]*)\)", re.IGNORECASE)
 ALLOWED_SVG_TAGS = frozenset(
     {"svg", "defs", "pattern", "g", "rect", "line", "circle", "ellipse", "polygon",
      "polyline", "path", "text", "tspan"}
@@ -27,8 +29,12 @@ def validate_svg_markup(markup: str) -> str:
             attr = name.rsplit("}", 1)[-1].lower()
             if attr.startswith("on") or attr in ("href", "style"):
                 raise ValueError(f"SVG attribute '{attr}' is not allowed")
-            if "javascript:" in value.lower() or ("url(" in value and "url(#" not in value):
+            if "javascript:" in value.lower():
                 raise ValueError(f"SVG attribute '{attr}' has a disallowed value")
+            for target in _URL_REF_RE.findall(value):
+                cleaned = target.strip().strip("'\"")
+                if not cleaned.startswith("#"):
+                    raise ValueError(f"SVG attribute '{attr}' has a disallowed external url()")
     if root.tag != f"{SVG_NS}svg":
         raise ValueError("SVG markup must have an <svg> root element")
     return markup

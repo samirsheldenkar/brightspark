@@ -16,13 +16,13 @@ from app.schemas.question import MatrixBlock, SvgBlock, TextBlock
 ALL_GENERATORS = list_generators()
 
 
-def test_exactly_24_phase1_generators_registered():
-    assert len(ALL_GENERATORS) == 24
+def test_exactly_32_year4_phase1b_generators_registered():
+    assert len(ALL_GENERATORS) == 32
     by_subject = {}
     for key in ALL_GENERATORS:
         subj = key.split(".")[0]
         by_subject[subj] = by_subject.get(subj, 0) + 1
-    assert by_subject == {"maths": 6, "english": 6, "vr": 6, "nvr": 6}
+    assert by_subject == {"maths": 12, "english": 8, "vr": 6, "nvr": 6}
 
 
 def test_all_hidden_words_span_adjacent_word_boundary():
@@ -222,3 +222,63 @@ def test_fronted_adverbial_comma_errors_use_misplaced_comma_tag():
             tags.update(o.distractor_tag for o in fn(d, seed, None).options)
     assert "misplaced_comma" in tags
     assert "misplaced_comma" in get_distractor_labels()
+
+
+def test_english_word_banks_meet_section_11_volume_minimums():
+    from app.generators.english import _load_spelling_grammar, _load_word_banks
+
+    wb = _load_word_banks()
+    sg = _load_spelling_grammar()
+    assert len(wb["synonyms_antonyms"]) >= 60
+    assert len(wb["homophones"]) >= 30
+    assert len(wb["word_classes"]) >= 30
+    assert len(wb["apostrophes_punctuation"]) >= 30
+    assert len(sg["spelling_patterns"]) >= 30
+    assert len(sg["grammar_sentences"]) >= 30
+
+
+@pytest.mark.parametrize(
+    "skill_id",
+    [
+        "english.synonyms_antonyms",
+        "english.homophones",
+        "english.word_classes",
+        "english.apostrophes_punctuation",
+        "english.spelling_patterns",
+        "english.grammar_sentences",
+    ],
+)
+def test_english_bank_skills_zero_repeats_across_30_questions_at_every_difficulty(skill_id: str):
+    fn = get_generator(skill_id)
+    for d in (1, 2, 3):
+        seen_keys: list[str] = []
+        for idx in range(30):
+            q = fn(d, 1000 + idx, {"exclude_item_keys": seen_keys})
+            key = q.metadata.get("item_key")
+            assert key is not None and key not in seen_keys, (
+                f"{skill_id} L{d} repeated item {key} on draw {idx + 1}"
+            )
+            if d < 3:
+                assert "stretch_year" not in q.metadata
+            seen_keys.append(key)
+
+
+def test_phase1b_year4_coverage_matches_skills_yaml():
+    import yaml
+    from app.generators.base import CONTENT_DIR
+
+    skills = yaml.safe_load((CONTENT_DIR / "skills.yaml").open("r", encoding="utf-8"))["skills"]
+    y4_ids = {s["id"] for s in skills if s["year_band"] == "Y4"}
+    expected_p1b = {
+        "maths.four_operations",
+        "maths.fractions_decimals",
+        "maths.measures_conversion",
+        "maths.shape_angles_symmetry",
+        "maths.coordinates_translation",
+        "maths.data_handling",
+        "english.spelling_patterns",
+        "english.grammar_sentences",
+    }
+    assert expected_p1b <= y4_ids
+    assert y4_ids == set(ALL_GENERATORS)
+

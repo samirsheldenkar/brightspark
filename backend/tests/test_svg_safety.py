@@ -17,6 +17,8 @@ def test_generated_style_svg_is_accepted():
         '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect/></a></svg>',
         '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div/></foreignObject></svg>',
         '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://evil.example/x)"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="URL(https://evil.example/x)"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#ok) url(https://evil.example/x)"/></svg>',
         '<svg xmlns="http://www.w3.org/2000/svg"><rect style="x"/></svg>',
         '<div xmlns="http://www.w3.org/2000/svg"/>',
         '<svg><rect/></svg>',

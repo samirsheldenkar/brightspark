@@ -97,6 +97,25 @@ export function Home() {
     }
   };
 
+  const handleStartMtc = async () => {
+    setStarting(true);
+    setError(null);
+    try {
+      const session = await api.createSession({
+        mode: "sprint",
+        year_band: "Y4",
+        subject_filter: "maths",
+        preset: "mtc",
+        target_count: 25,
+        exam_board: settings?.exam_board_focus ?? "GL",
+      });
+      navigate(`/practice/${session.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start MTC sprint");
+      setStarting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-stone-50">
       <header className="border-b border-stone-200/80 bg-white/90 backdrop-blur-xs">
@@ -270,15 +289,28 @@ export function Home() {
             ))}
           </div>
 
-          <button
-            type="button"
-            disabled={starting}
-            onClick={handleStart}
-            className="inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-2xl bg-sky-600 px-8 text-lg font-extrabold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
-          >
-            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-            {starting ? "Starting..." : "Start Session"}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={starting}
+              onClick={handleStartMtc}
+              title="Year 4 Multiplication Tables Check: 25 questions in 2m 30s (6s per item)"
+              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
+            >
+              <Timer className="h-4 w-4" aria-hidden="true" />
+              MTC Tables (25 × 6s)
+            </button>
+
+            <button
+              type="button"
+              disabled={starting}
+              onClick={handleStart}
+              className="inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-2xl bg-sky-600 px-8 text-lg font-extrabold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
+            >
+              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+              {starting ? "Starting..." : "Start Session"}
+            </button>
+          </div>
         </section>
 
         {error && (

@@ -70,9 +70,16 @@ export function QuestionStage({
             {question.skill_title ?? question.skill_id}
           </span>
         </div>
-        <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-slate-600">
-          Year 4 · Level {question.difficulty}
-        </span>
+        <div className="flex items-center gap-2">
+          {typeof question.metadata?.stretch_year === "string" && (
+            <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-900">
+              {question.metadata.stretch_year.replace("Y", "Year ")} Stretch
+            </span>
+          )}
+          <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            Year 4 · Level {question.difficulty}
+          </span>
+        </div>
       </div>
 
       {/* Polymorphic prompt blocks */}

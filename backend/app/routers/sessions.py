@@ -167,6 +167,7 @@ def build_session_response(
         year_band=ps.year_band,
         exam_board=ps.exam_board,
         subject_filter=ps.subject_filter,
+        skill_filter=ps.skill_filter,
         target_count=ps.target_count,
         timer_seconds=ps.timer_seconds,
         started_at=ps.started_at,
@@ -196,20 +197,40 @@ def create_session(
             detail="Mock exam mode unlocks in Phase 2 (Year 5/6). Choose Learn, Practice, or Sprint.",
         )
 
-    # Verify at least one skill exists for requested band/subject
+    mode = req.mode
+    subject_filter = req.subject_filter
+    skill_filter = req.skill_filter
+    target_count = req.target_count
+    timer_seconds = _default_timer_seconds(mode, req.year_band, target_count)
+
+    if req.preset == "mtc":
+        # DfE Year 4 Multiplication Tables Check preset: 25 items × 6 seconds = 150s
+        mode = "sprint"
+        subject_filter = "maths"
+        skill_filter = "maths.times_tables_inverse"
+        target_count = 25
+        timer_seconds = 150
+
+    # Verify at least one skill exists for requested band/subject/skill
     try:
-        select_next_skill(db, year_band=req.year_band, subject_filter=req.subject_filter)
+        select_next_skill(
+            db,
+            year_band=req.year_band,
+            subject_filter=subject_filter,
+            skill_filter=skill_filter,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     ps = PracticeSession(
         id=str(uuid.uuid4()),
-        mode=req.mode,
+        mode=mode,
         year_band=req.year_band,
         exam_board=req.exam_board,
-        subject_filter=req.subject_filter,
-        target_count=req.target_count,
-        timer_seconds=_default_timer_seconds(req.mode, req.year_band, req.target_count),
+        subject_filter=subject_filter,
+        skill_filter=skill_filter,
+        target_count=target_count,
+        timer_seconds=timer_seconds,
         started_at=utc_now(),
     )
     db.add(ps)
@@ -257,6 +278,7 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
         subject_filter=ps.subject_filter,
         difficulty_cap=difficulty_cap,
         exclude_skill_id=latest.skill_id if latest else None,
+        skill_filter=ps.skill_filter,
     )
 
     gen_params = json.loads(skill.generator_params_json or "{}")
@@ -283,6 +305,25 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
         gen_params["exclude_question_ids"] = used_passage_q_ids
         if ps.subject_filter == "english" and last_passage_id:
             gen_params["passage_id"] = last_passage_id
+    elif skill.subject == "english":
+        used_item_keys: list[str] = []
+        prior_json = db.exec(
+            select(PendingQuestion.question_json)
+            .where(
+                PendingQuestion.session_id == session_id,
+                PendingQuestion.skill_id == skill.id,
+            )
+            .order_by(PendingQuestion.created_at.desc())
+        ).all()
+        for raw in prior_json:
+            try:
+                meta = json.loads(raw).get("metadata") or {}
+            except json.JSONDecodeError:
+                continue
+            if "item_key" in meta:
+                used_item_keys.append(meta["item_key"])
+        if used_item_keys:
+            gen_params["exclude_item_keys"] = used_item_keys
 
     seed = random.randint(1, 10_000_000)
     gen_fn = get_generator(skill.generator_key)

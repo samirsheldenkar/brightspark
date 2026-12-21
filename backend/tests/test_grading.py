@@ -58,6 +58,42 @@ def test_numeric_grading_units_decimals_and_money():
     assert grade_response(q_area, "24.0") == (True, None)
     assert grade_response(q_area, "abc") == (False, "numeric_calculation_error")
 
+    q_time = Question(
+        id="q-mins",
+        skill_id="maths.measures_conversion",
+        subject="maths",
+        year_band="Y4",
+        difficulty=2,
+        seed=1,
+        interaction="numeric",
+        prompt=[TextBlock(content="Minutes?")],
+        answer="140",
+        unit_label="minutes",
+        hints=["h1", "h2"],
+        explanation="exp",
+        rule_summary="rule",
+    )
+    assert grade_response(q_time, "140 minutes") == (True, None)
+    assert grade_response(q_time, "140 mins") == (True, None)
+
+    q_temp = Question(
+        id="q-temp",
+        skill_id="maths.data_handling",
+        subject="maths",
+        year_band="Y4",
+        difficulty=3,
+        seed=1,
+        interaction="numeric",
+        prompt=[TextBlock(content="Rise?")],
+        answer="6",
+        unit_label="°C",
+        hints=["h1", "h2"],
+        explanation="exp",
+        rule_summary="rule",
+    )
+    assert grade_response(q_temp, "6°C") == (True, None)
+    assert grade_response(q_temp, "6 °c") == (True, None)
+
 
 def test_short_input_normalization():
     q = Question(

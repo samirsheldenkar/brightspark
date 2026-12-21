@@ -1,7 +1,6 @@
-import random
 from functools import lru_cache
 from typing import Any
-
+import random
 import yaml
 
 from app.generators.base import (
@@ -21,10 +20,57 @@ def _load_word_banks() -> dict[str, Any]:
 
 
 @lru_cache(maxsize=1)
+def _load_spelling_grammar() -> dict[str, Any]:
+    with (CONTENT_DIR / "english" / "spelling_grammar.yaml").open("r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+@lru_cache(maxsize=1)
 def _load_passages() -> list[dict[str, Any]]:
     with (CONTENT_DIR / "english" / "passages.yaml").open("r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return list(data.get("passages", []))
+
+
+def _pick_bank_item(
+    rng: random.Random,
+    skill_id: str,
+    items: list[dict[str, Any]],
+    difficulty: int,
+    params: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Select a bank entry calibrated to `difficulty` without repeating `exclude_item_keys`.
+
+    Respects the Curriculum Ceiling Rule: items carrying `stretch_year` are ONLY eligible
+    at `difficulty == 3`, even during anti-repeat spillover.
+    """
+    exclude = set((params or {}).get("exclude_item_keys", []))
+    indexed = [(f"{skill_id}:{i}", it) for i, it in enumerate(items)]
+
+    def _allowed(it: dict[str, Any]) -> bool:
+        return difficulty == 3 or not it.get("stretch_year")
+
+    # 1. Unseen at level <= difficulty (prefer exact level first, then lower levels)
+    exact_unseen = [p for p in indexed if p[0] not in exclude and p[1]["level"] == difficulty and _allowed(p[1])]
+    if exact_unseen:
+        key, item = rng.choice(exact_unseen)
+        return item, key
+
+    le_unseen = [p for p in indexed if p[0] not in exclude and p[1]["level"] <= difficulty and _allowed(p[1])]
+    if le_unseen:
+        key, item = rng.choice(le_unseen)
+        return item, key
+
+    # 2. Spill over to remaining unseen in-band items (never stretch_year below L3)
+    in_band_unseen = [p for p in indexed if p[0] not in exclude and _allowed(p[1])]
+    if in_band_unseen:
+        key, item = rng.choice(in_band_unseen)
+        return item, key
+
+    # 3. Fallback if the entire bank was exhausted
+    fallback = [p for p in indexed if p[1]["level"] <= difficulty and _allowed(p[1])] or indexed
+    key, item = rng.choice(fallback)
+    return item, key
 
 
 @register_generator("english.synonyms_antonyms")
@@ -36,8 +82,7 @@ def gen_synonyms_antonyms(
     rule = "A synonym has nearly the same meaning, while an antonym means the opposite—check the word class matches too."
 
     items = _load_word_banks()["synonyms_antonyms"]
-    pool = [it for it in items if it["level"] <= difficulty]
-    entry = rng.choice(pool)
+    entry, item_key = _pick_bank_item(rng, skill_id, items, difficulty, params)
 
     mode = entry["mode"]
     word = entry["word"]
@@ -76,6 +121,7 @@ def gen_synonyms_antonyms(
         hints=hints,
         explanation=explanation,
         rule_summary=rule,
+        metadata={"item_key": item_key},
     )
     validate_question(q)
     return q
@@ -90,8 +136,7 @@ def gen_homophones(
     rule = "Homophones sound alike but have different meanings and spellings—read the whole sentence to check which meaning fits."
 
     items = _load_word_banks()["homophones"]
-    pool = [it for it in items if it["level"] <= difficulty]
-    entry = rng.choice(pool)
+    entry, item_key = _pick_bank_item(rng, skill_id, items, difficulty, params)
 
     answer = entry["answer"]
     distractors = [(opt, "homophone_confusion") for opt in entry["options"] if opt != answer]
@@ -103,6 +148,10 @@ def gen_homophones(
         rule,
         entry["hint"],
     ]
+
+    meta: dict[str, Any] = {"item_key": item_key}
+    if entry.get("stretch_year"):
+        meta["stretch_year"] = entry["stretch_year"]
 
     q = Question(
         id=deterministic_id(skill_id, difficulty, seed),
@@ -118,7 +167,7 @@ def gen_homophones(
         hints=hints,
         explanation=entry["explanation"],
         rule_summary=rule,
-        metadata={"stretch_year": entry["stretch_year"]} if entry.get("stretch_year") else {},
+        metadata=meta,
     )
     validate_question(q)
     return q
@@ -133,8 +182,7 @@ def gen_word_classes(
     rule = "Check what job the word does in the sentence—nouns name things, verbs show actions/states, adjectives describe nouns, and adverbs describe verbs."
 
     items = _load_word_banks()["word_classes"]
-    pool = [it for it in items if it["level"] <= difficulty]
-    entry = rng.choice(pool)
+    entry, item_key = _pick_bank_item(rng, skill_id, items, difficulty, params)
 
     answer = entry["answer"]
     distractors = [(opt, "wrong_word_class") for opt in entry["options"] if opt != answer]
@@ -164,6 +212,7 @@ def gen_word_classes(
         hints=hints,
         explanation=entry["explanation"],
         rule_summary=rule,
+        metadata={"item_key": item_key},
     )
     validate_question(q)
     return q
@@ -178,8 +227,7 @@ def gen_apostrophes_punctuation(
     rule = "Use an apostrophe for missing letters (don't) or ownership (the dog's bowl), never just to make a plain plural."
 
     items = _load_word_banks()["apostrophes_punctuation"]
-    pool = [it for it in items if it["level"] <= difficulty]
-    entry = rng.choice(pool)
+    entry, item_key = _pick_bank_item(rng, skill_id, items, difficulty, params)
 
     distractors = [(text, tag) for text, tag in entry["distractors"]]
     options, ans_id = build_text_mcq(rng, entry["answer"], distractors, count=5)
@@ -204,6 +252,91 @@ def gen_apostrophes_punctuation(
         hints=hints,
         explanation=entry["explanation"],
         rule_summary=rule,
+        metadata={"item_key": item_key},
+    )
+    validate_question(q)
+    return q
+
+
+@register_generator("english.spelling_patterns")
+def gen_spelling_patterns(
+    difficulty: int, seed: int, params: dict[str, Any] | None = None
+) -> Question:
+    rng = random.Random(seed)
+    skill_id = "english.spelling_patterns"
+    rule = "Break tricky words into prefix + root + suffix, and read each segment letter by letter when spotting a spelling mistake."
+
+    items = _load_spelling_grammar()["spelling_patterns"]
+    entry, item_key = _pick_bank_item(rng, skill_id, items, difficulty, params)
+
+    raw_distractors = entry["distractors"]
+    if raw_distractors and isinstance(raw_distractors[0], list):
+        distractors = [(text, tag) for text, tag in raw_distractors]
+    else:
+        default_tag = entry.get("tag", "statutory_spelling_error")
+        distractors = [(text, default_tag) for text in raw_distractors]
+
+    options, ans_id = build_text_mcq(rng, entry["answer"], distractors, count=5)
+    hints = [
+        "Sound out each syllable slowly and check common prefix/suffix rules or silent letters.",
+        rule,
+        entry["hint"],
+    ]
+
+    q = Question(
+        id=deterministic_id(skill_id, difficulty, seed),
+        skill_id=skill_id,
+        subject="english",
+        year_band="Y4",
+        difficulty=difficulty,
+        seed=seed,
+        interaction="mcq",
+        prompt=[TextBlock(content=entry["prompt"])],
+        options=options,
+        answer=ans_id,
+        hints=hints,
+        explanation=entry["explanation"],
+        rule_summary=rule,
+        metadata={"item_key": item_key},
+    )
+    validate_question(q)
+    return q
+
+
+@register_generator("english.grammar_sentences")
+def gen_grammar_sentences(
+    difficulty: int, seed: int, params: dict[str, Any] | None = None
+) -> Question:
+    rng = random.Random(seed)
+    skill_id = "english.grammar_sentences"
+    rule = "Check that verbs match their subject in Standard English, use 'an' before a vowel sound, and keep pronouns clear."
+
+    items = _load_spelling_grammar()["grammar_sentences"]
+    entry, item_key = _pick_bank_item(rng, skill_id, items, difficulty, params)
+
+    distractors = [(text, tag) for text, tag in entry["distractors"]]
+    options, ans_id = build_text_mcq(rng, entry["answer"], distractors, count=5)
+    hints = [
+        "Read the sentence aloud in your head—check verb forms, tense, and whether every pronoun is crystal clear.",
+        rule,
+        entry["hint"],
+    ]
+
+    q = Question(
+        id=deterministic_id(skill_id, difficulty, seed),
+        skill_id=skill_id,
+        subject="english",
+        year_band="Y4",
+        difficulty=difficulty,
+        seed=seed,
+        interaction="mcq",
+        prompt=[TextBlock(content=entry["prompt"])],
+        options=options,
+        answer=ans_id,
+        hints=hints,
+        explanation=entry["explanation"],
+        rule_summary=rule,
+        metadata={"item_key": item_key},
     )
     validate_question(q)
     return q
@@ -301,4 +434,3 @@ def gen_comprehension_inference(
         seed=seed,
         params=params,
     )
-

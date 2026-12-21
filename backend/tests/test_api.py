@@ -96,12 +96,12 @@ def test_health_and_skills_endpoints(client: TestClient):
     body = r.json()
     assert body["status"] == "ok"
     assert body["db_ok"] is True
-    assert body["skills_count"] == 24
+    assert body["skills_count"] == 32
     assert body["llm_configured"] is False
 
     r_skills = client.get("/api/skills?year_band=Y4")
     assert r_skills.status_code == 200
-    assert len(r_skills.json()) == 24
+    assert len(r_skills.json()) == 32
 
 
 def test_session_lifecycle_learn_retry_and_parent_replay(client: TestClient):
@@ -158,7 +158,7 @@ def test_session_lifecycle_learn_retry_and_parent_replay(client: TestClient):
     ov = client.get("/api/parent/overview", headers=auth)
     assert ov.status_code == 200
     ov_body = ov.json()
-    assert len(ov_body["skills"]) == 24
+    assert len(ov_body["skills"]) == 32
     nvr = next(p for p in ov_body["subject_pacing"] if p["subject"] == "nvr")
     assert nvr["attempts_count"] == 1 and nvr["accuracy_pct"] == 0.0 and nvr["avg_time_ms"] == 4200
     assert ov_body["recent_attempts"][0]["id"] == attempt_id
@@ -618,7 +618,50 @@ def test_security_headers_present(client: TestClient):
 def test_startup_migrates_database_to_latest_schema(client: TestClient):
     cols = {c["name"] for c in inspect(client.test_engine).get_columns("pending_questions")}
     assert "hints_given" in cols
+    sess_cols = {c["name"] for c in inspect(client.test_engine).get_columns("sessions")}
+    assert "skill_filter" in sess_cols
     assert inspect(client.test_engine).has_table("alembic_version")
+
+
+def test_mtc_sprint_preset_and_single_skill_no_repeat_session(client: TestClient):
+    # 1. MTC preset creates a 25-question, 150s Sprint locked to maths.times_tables_inverse
+    mtc = client.post(
+        "/api/sessions",
+        json={"mode": "sprint", "year_band": "Y4", "subject_filter": "maths", "preset": "mtc"},
+    )
+    assert mtc.status_code == 200
+    mtc_body = mtc.json()
+    assert mtc_body["mode"] == "sprint"
+    assert mtc_body["target_count"] == 25
+    assert mtc_body["timer_seconds"] == 150
+    assert mtc_body["skill_filter"] == "maths.times_tables_inverse"
+    q_mtc = client.get(f"/api/sessions/{mtc_body['id']}/next").json()
+    assert q_mtc["skill_id"] == "maths.times_tables_inverse"
+
+    # 2. Single-skill 30-question session on synonyms_antonyms produces 30 unique items
+    s = client.post(
+        "/api/sessions",
+        json={
+            "mode": "practice",
+            "year_band": "Y4",
+            "subject_filter": "english",
+            "skill_filter": "english.synonyms_antonyms",
+            "target_count": 30,
+        },
+    ).json()
+    seen_item_keys: set[str] = set()
+    for _ in range(30):
+        q = client.get(f"/api/sessions/{s['id']}/next").json()
+        assert q["skill_id"] == "english.synonyms_antonyms"
+        item_key = q["metadata"]["item_key"]
+        assert item_key not in seen_item_keys
+        seen_item_keys.add(item_key)
+        g = client.post(
+            f"/api/sessions/{s['id']}/grade",
+            json={"question_id": q["id"], "response": "A", "hints_used": 0, "time_ms": 500},
+        )
+        assert g.status_code == 200
+    assert len(seen_item_keys) == 30
 
 
 def test_legacy_create_all_database_is_stamped_and_upgraded(tmp_path):

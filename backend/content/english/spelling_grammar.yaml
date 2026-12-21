@@ -1,0 +1,473 @@
+# Phase 1b Year 4 English banks:
+# - spelling_patterns: 36 items (12 L1 Y3/4 statutory words, 12 L2 prefixes/suffixes, 12 L3 GL Spot the Mistake)
+# - grammar_sentences: 30 items (10 L1 Standard English & a/an, 10 L2 time/cause & present perfect, 10 L3 noun phrases & pronoun clarity)
+
+spelling_patterns:
+  # Level 1: DfE Year 3/4 Statutory Spelling List (12 items)
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"We checked the classroom ___ to see when the trip begins.\"", answer: "calendar", distractors: ["calender", "calandar", "calindar", "callendar"], tag: "statutory_spelling_error", level: 1, hint: "Notice the '-ar' ending at the end of 'calendar'.", explanation: "'Calendar' is spelled c-a-l-e-n-d-a-r (from the Year 3/4 word list)."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"Maya borrowed a mystery book from the village ___.\"", answer: "library", distractors: ["libary", "liberry", "librery", "libray"], tag: "statutory_spelling_error", level: 1, hint: "Say both 'r' sounds slowly: lib-ra-ry.", explanation: "'Library' contains two 'r's: l-i-b-r-a-r-y."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"The snowy month of ___ has twenty-eight or twenty-nine days.\"", answer: "February", distractors: ["Febuary", "Feburary", "Febrary", "Februery"], tag: "statutory_spelling_error", level: 1, hint: "Remember the silent first 'r': Feb-ru-ary.", explanation: "'February' is spelled F-e-b-r-u-a-r-y."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"Please keep the wet paintbrushes in a ___ jar.\"", answer: "separate", distractors: ["seperate", "seperat", "seprate", "sepparate"], tag: "statutory_spelling_error", level: 1, hint: "Memory trick: there is 'a rat' inside sep-a-rat-e!", explanation: "'Separate' has 'a' in the middle: s-e-p-a-r-a-t-e."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"Do you ___ the old legend about the sunken bell?\"", answer: "believe", distractors: ["beleive", "beleeve", "belive", "bielieve"], tag: "statutory_spelling_error", level: 1, hint: "Remember: never be-lie-ve a 'lie'!", explanation: "'Believe' follows 'i before e' (b-e-l-i-e-v-e)."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"Oliver rode his bright red ___ along the canal towpath.\"", answer: "bicycle", distractors: ["bycicle", "bicicle", "bycycle", "bicycel"], tag: "statutory_spelling_error", level: 1, hint: "It starts with 'bi-' (meaning two) followed by 'cycle'.", explanation: "'Bicycle' combines 'bi-' + 'cycle': b-i-c-y-c-l-e."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"The pupils conducted a careful science ___ with magnets.\"", answer: "experiment", distractors: ["experament", "expariment", "experimant", "expeirment"], tag: "statutory_spelling_error", level: 1, hint: "Break it into syllables: ex-per-i-ment.", explanation: "'Experiment' is spelled e-x-p-e-r-i-m-e-n-t."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"Reading widely builds your ___ of history and nature.\"", answer: "knowledge", distractors: ["knowlege", "nowlege", "knowlidge", "knowledg"], tag: "statutory_spelling_error", level: 1, hint: "It starts with 'know' and ends with '-ledge'.", explanation: "'Knowledge' is spelled k-n-o-w-l-e-d-g-e."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"The museum sits right in the ___ of York.\"", answer: "centre", distractors: ["center", "senter", "sentre", "centere"], tag: "statutory_spelling_error", level: 1, hint: "Use British English spelling ending in '-re'.", explanation: "In British English, 'centre' ends with '-re': c-e-n-t-r-e."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"The hikers had ___ water for the whole afternoon walk.\"", answer: "enough", distractors: ["enuff", "enogh", "enought", "enouf"], tag: "statutory_spelling_error", level: 1, hint: "It ends with the '-ough' letter string.", explanation: "'Enough' is spelled e-n-o-u-g-h."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"A cheerful ___ stood beside the castle archway.\"", answer: "guard", distractors: ["gard", "gaurd", "gward", "guerd"], tag: "statutory_spelling_error", level: 1, hint: "Watch the vowel order: 'u' comes before 'a' (g-u-a-r-d).", explanation: "'Guard' is spelled g-u-a-r-d."}
+  - {prompt: "Choose the correctly spelled word to complete the sentence:\n\n\"Dad roasted golden ___ to serve with Sunday lunch.\"", answer: "potatoes", distractors: ["potatos", "potatoe's", "pottatoes", "patatoes"], tag: "statutory_spelling_error", level: 1, hint: "Plural 'potato' adds '-es', with no apostrophe.", explanation: "The plural of 'potato' is 'potatoes' (p-o-t-a-t-o-e-s)."}
+
+  # Level 2: Year 3/4 Prefixes & Suffixes (12 items)
+  - {prompt: "Add the correct negative prefix to 'legal' to mean 'against the law':", answer: "illegal", distractors: ["inlegal", "imlegal", "irlegal", "unlegal"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Before root words starting with 'l', the prefix 'in-' changes to 'il-'.", explanation: "Before 'l', use 'il-' → 'illegal' (with double 'l')."}
+  - {prompt: "Add the correct negative prefix to 'possible' to mean 'not able to happen':", answer: "impossible", distractors: ["inpossible", "ilpossible", "irpossible", "unpossible"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Before root words starting with 'p' or 'm', use 'im-'.", explanation: "Before 'p' or 'm', 'in-' becomes 'im-' → 'impossible'."}
+  - {prompt: "Add the correct negative prefix to 'regular' to mean 'not following a set pattern':", answer: "irregular", distractors: ["inregular", "imregular", "ilregular", "unregular"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Before root words starting with 'r', use 'ir-'.", explanation: "Before 'r', 'in-' becomes 'ir-' → 'irregular' (with double 'r')."}
+  - {prompt: "Choose the correct spelling when adding '-ation' to 'inform':", answer: "information", distractors: ["informashion", "informasion", "informetion", "infomation"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Add '-ation' directly onto the verb 'inform'.", explanation: "'Inform' + '-ation' = 'information'."}
+  - {prompt: "Choose the correct spelling when adding '-ation' to 'prepare':", answer: "preparation", distractors: ["prepareation", "preperation", "prepration", "preparashion"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Drop the silent 'e' from 'prepare' before adding '-ation'.", explanation: "Drop the final 'e' on 'prepare' + '-ation' → 'preparation'."}
+  - {prompt: "Choose the correct spelling when adding '-ous' to 'poison':", answer: "poisonous", distractors: ["poisonus", "poisinous", "poisoneous", "poisonious"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Keep the whole word 'poison' and add '-ous'.", explanation: "'Poison' + '-ous' = 'poisonous'."}
+  - {prompt: "Choose the correct spelling when adding '-ous' to 'fame':", answer: "famous", distractors: ["fameous", "famus", "faimous", "famious"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Drop the silent 'e' before adding '-ous'.", explanation: "Drop the 'e' in 'fame' + '-ous' → 'famous'."}
+  - {prompt: "Choose the correct '-cian / -tion / -sion' spelling for someone who plays music:", answer: "musician", distractors: ["musition", "musision", "musission", "musicain"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Jobs linked to a root ending in 'c' (music, magic, electric) use '-cian'.", explanation: "Because 'music' ends in 'c', the profession uses '-cian' → 'musician'."}
+  - {prompt: "Choose the correct '-tion / -sion / -ssion' spelling built from 'discuss':", answer: "discussion", distractors: ["discustion", "discusion", "discusian", "discushion"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Root words ending in '-ss' take '-ssion'.", explanation: "'Discuss' ends in 'ss', so it forms 'discussion'."}
+  - {prompt: "Choose the correct '-tion / -sion / -ssion' spelling built from 'invent':", answer: "invention", distractors: ["invension", "invenssion", "invencian", "inventsion"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Root words ending in 't' or 'te' take '-tion'.", explanation: "'Invent' ends in 't', so it forms 'invention'."}
+  - {prompt: "Choose the correct spelling when adding '-ly' to 'happy':", answer: "happily", distractors: ["happyly", "happilly", "hapily", "happely"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Change the 'y' to an 'i' before adding '-ly'.", explanation: "'Happy' changes 'y' → 'i' before '-ly' → 'happily'."}
+  - {prompt: "Choose the correct spelling using the prefix 'dis-' with 'appear':", answer: "disappear", distractors: ["dissappear", "disapear", "dissapear", "disappeer"], tag: "spelling_prefix_suffix_error", level: 2, hint: "Join 'dis-' + 'appear' cleanly—one 's', two 'p's.", explanation: "'dis-' + 'appear' = 'disappear' (one 's', double 'p')."}
+
+  # Level 3: GL-style "Spot the Mistake" (segments A-D + E No mistake; 12 items)
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) The curious pupils | (B) checked the calender | (C) before packing their | (D) muddy walking boots."
+    level: 3
+    answer: "B: checked the calender"
+    distractors:
+      - ["A: The curious pupils", "missed_spelling_mistake"]
+      - ["C: before packing their", "missed_spelling_mistake"]
+      - ["D: muddy walking boots.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Check the spelling of the wall chart showing months and days in part B."
+    explanation: "'Calender' in part B is misspelled—it should be 'calendar'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) After the experiment, | (B) Priya wrote a clear | (C) sentance describing | (D) what she had seen."
+    level: 3
+    answer: "C: sentance describing"
+    distractors:
+      - ["A: After the experiment,", "missed_spelling_mistake"]
+      - ["B: Priya wrote a clear", "missed_spelling_mistake"]
+      - ["D: what she had seen.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Look closely at the vowel in 'sentance' in part C."
+    explanation: "'Sentance' in part C should be spelled 'sentence' (with three 'e's)."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) Every regular visitor | (B) to the village library | (C) enjoyed the famous | (D) local history display."
+    level: 3
+    answer: "No mistake"
+    distractors:
+      - ["A: Every regular visitor", "missed_spelling_mistake"]
+      - ["B: to the village library", "missed_spelling_mistake"]
+      - ["C: enjoyed the famous", "missed_spelling_mistake"]
+      - ["D: local history display.", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Check 'regular', 'library', 'famous', and 'history' carefully—every single one might be right!"
+    explanation: "All four segments are spelled accurately, so the answer is 'No mistake'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) Noah packed his | (B) favourit woolly jumper | (C) for the chilly | (D) autumn boat trip."
+    level: 3
+    answer: "B: favourit woolly jumper"
+    distractors:
+      - ["A: Noah packed his", "missed_spelling_mistake"]
+      - ["C: for the chilly", "missed_spelling_mistake"]
+      - ["D: autumn boat trip.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Check the silent 'e' at the end of 'favourite' in part B."
+    explanation: "'Favourit' in part B is missing its final 'e'—it should be 'favourite'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) The magician made | (B) the shiny coin | (C) dissappear behind | (D) a velvet curtain."
+    level: 3
+    answer: "C: dissappear behind"
+    distractors:
+      - ["A: The magician made", "missed_spelling_mistake"]
+      - ["B: the shiny coin", "missed_spelling_mistake"]
+      - ["D: a velvet curtain.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Check how many 's' letters are in 'dis-' + 'appear'."
+    explanation: "'Dissappear' in part C has an extra 's'—it should be 'disappear'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) It is extremly | (B) important to remember | (C) your swimming towel | (D) on Wednesday morning."
+    level: 3
+    answer: "A: It is extremly"
+    distractors:
+      - ["B: important to remember", "missed_spelling_mistake"]
+      - ["C: your swimming towel", "missed_spelling_mistake"]
+      - ["D: on Wednesday morning.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "When adding '-ly' to 'extreme', keep the silent 'e'."
+    explanation: "'Extremly' in part A is missing an 'e'—it should be 'extremely'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) Although the weather | (B) was quite peculiar, | (C) we still completed | (D) our straight route."
+    level: 3
+    answer: "No mistake"
+    distractors:
+      - ["A: Although the weather", "missed_spelling_mistake"]
+      - ["B: was quite peculiar,", "missed_spelling_mistake"]
+      - ["C: we still completed", "missed_spelling_mistake"]
+      - ["D: our straight route.", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Inspect 'Although', 'peculiar', 'completed', and 'straight' carefully—don't guess an error if none exists."
+    explanation: "Every word in all four parts is spelled accurately, so the answer is 'No mistake'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) The doctor offered | (B) gentle medecine | (C) to help ease | (D) the sore throat."
+    level: 3
+    answer: "B: gentle medecine"
+    distractors:
+      - ["A: The doctor offered", "missed_spelling_mistake"]
+      - ["C: to help ease", "missed_spelling_mistake"]
+      - ["D: the sore throat.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Check the middle vowel in 'medicine' in part B."
+    explanation: "'Medecine' in part B should be spelled 'medicine' (m-e-d-i-c-i-n-e)."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) The brave athlete | (B) showed great strenght | (C) while climbing the | (D) steep limestone cliff."
+    level: 3
+    answer: "B: showed great strenght"
+    distractors:
+      - ["A: The brave athlete", "missed_spelling_mistake"]
+      - ["C: while climbing the", "missed_spelling_mistake"]
+      - ["D: steep limestone cliff.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Look closely at the ending of 'strength' in part B."
+    explanation: "'Strenght' in part B swaps the last two letters—it should be 'strength'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) We sorted the | (B) colourful buttons into | (C) two seperate boxes | (D) on the craft table."
+    level: 3
+    answer: "C: two seperate boxes"
+    distractors:
+      - ["A: We sorted the", "missed_spelling_mistake"]
+      - ["B: colourful buttons into", "missed_spelling_mistake"]
+      - ["D: on the craft table.", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Remember the 'a rat' trick in 'separate'."
+    explanation: "'Seperate' in part C should be spelled 'separate'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) What a wonderful | (B) suprise to discover | (C) a hedgehog family | (D) beneath the shed!"
+    level: 3
+    answer: "B: suprise to discover"
+    distractors:
+      - ["A: What a wonderful", "missed_spelling_mistake"]
+      - ["C: a hedgehog family", "missed_spelling_mistake"]
+      - ["D: beneath the shed!", "missed_spelling_mistake"]
+      - ["No mistake", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Look for the missing first 'r' in 'surprise'."
+    explanation: "'Suprise' in part B is missing its first 'r'—it should be 'surprise'."
+  - prompt: "Spot the spelling mistake! Choose the letter of the part with a spelling error, or choose 'No mistake':\n\n(A) In the natural | (B) history gallery, | (C) several curious pupils | (D) measured the height."
+    level: 3
+    answer: "No mistake"
+    distractors:
+      - ["A: In the natural", "missed_spelling_mistake"]
+      - ["B: history gallery,", "missed_spelling_mistake"]
+      - ["C: several curious pupils", "missed_spelling_mistake"]
+      - ["D: measured the height.", "missed_spelling_mistake"]
+    tag: "missed_spelling_mistake"
+    hint: "Check 'natural', 'history', 'several', 'curious', 'measured', and 'height'."
+    explanation: "All four segments are spelled correctly, so the answer is 'No mistake'."
+
+grammar_sentences:
+  # Level 1: Standard English verb forms & a/an sound rule (10 items)
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "We were excited to see the dolphins at the harbour."
+    distractors:
+      - ["We was excited to see the dolphins at the harbour.", "non_standard_verb_form"]
+      - ["We been excited to see the dolphins at the harbour.", "non_standard_verb_form"]
+      - ["We is excited to see the dolphins at the harbour.", "non_standard_verb_form"]
+      - ["We am excited to see the dolphins at the harbour.", "non_standard_verb_form"]
+    hint: "With plural subjects like 'we' and 'they', Standard English uses 'were' in the past tense."
+    explanation: "'We were' is the correct Standard English past tense form (never 'we was')."
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "I did all my times tables practice before dinner."
+    distractors:
+      - ["I done all my times tables practice before dinner.", "non_standard_verb_form"]
+      - ["I does all my times tables practice before dinner.", "non_standard_verb_form"]
+      - ["I doing all my times tables practice before dinner.", "non_standard_verb_form"]
+      - ["I dids all my times tables practice before dinner.", "non_standard_verb_form"]
+    hint: "Use 'did' on its own in the simple past tense; 'done' needs a helper verb like 'have'."
+    explanation: "Standard English uses 'I did' (or 'I have done'), never 'I done'."
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "They saw three red squirrels in the pine woods."
+    distractors:
+      - ["They seen three red squirrels in the pine woods.", "non_standard_verb_form"]
+      - ["They sees three red squirrels in the pine woods.", "non_standard_verb_form"]
+      - ["They seeing three red squirrels in the pine woods.", "non_standard_verb_form"]
+      - ["They sawed three red squirrels in the pine woods.", "non_standard_verb_form"]
+    hint: "In the simple past tense without 'have', use 'saw' (not 'seen')."
+    explanation: "'They saw' is the correct Standard English simple past tense."
+  - prompt: "Choose the sentence that uses 'a' or 'an' correctly:"
+    level: 1
+    answer: "We waited for an hour before the mist cleared."
+    distractors:
+      - ["We waited for a hour before the mist cleared.", "a_an_sound_rule"]
+      - ["We waited for a honest hour before the mist cleared.", "a_an_sound_rule"]
+      - ["We waited for an half hour before the mist cleared.", "a_an_sound_rule"]
+      - ["We waited for a early hour before the mist cleared.", "a_an_sound_rule"]
+    hint: "Listen to the starting sound of 'hour'—the 'h' is silent, so it begins with a vowel sound!"
+    explanation: "Because the 'h' in 'hour' is silent, it starts with a vowel sound and takes 'an': 'an hour'."
+  - prompt: "Choose the sentence that uses 'a' or 'an' correctly:"
+    level: 1
+    answer: "Every pupil wore a smart blue uniform on trip day."
+    distractors:
+      - ["Every pupil wore an smart blue uniform on trip day.", "a_an_sound_rule"]
+      - ["Every pupil wore an uniform on trip day.", "a_an_sound_rule"]
+      - ["Every pupil wore a orange hat on trip day.", "a_an_sound_rule"]
+      - ["Every pupil wore a extra jumper on trip day.", "a_an_sound_rule"]
+    hint: "Listen to the starting sound of the word right after 'a'/'an' ('uniform' begins with a 'y' consonant sound!)."
+    explanation: "'Smart' starts with a consonant sound (and 'uniform' starts with a 'y' sound), so 'a' is correct."
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "Those books belong on the top shelf."
+    distractors:
+      - ["Them books belong on the top shelf.", "non_standard_verb_form"]
+      - ["Those books belongs on the top shelf.", "non_standard_verb_form"]
+      - ["Them books belongs on the top shelf.", "non_standard_verb_form"]
+      - ["This books belong on the top shelf.", "non_standard_verb_form"]
+    hint: "Use 'those' (not 'them') before a plural noun, and match plural 'books' with 'belong'."
+    explanation: "'Those books belong' uses both the Standard English determiner and plural verb agreement."
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "She didn't have any spare pencils in her tin."
+    distractors:
+      - ["She didn't have no spare pencils in her tin.", "non_standard_verb_form"]
+      - ["She don't have any spare pencils in her tin.", "non_standard_verb_form"]
+      - ["She haven't got no spare pencils in her tin.", "non_standard_verb_form"]
+      - ["She wasn't have any spare pencils in her tin.", "non_standard_verb_form"]
+    hint: "Avoid double negatives like 'didn't ... no' in Standard English."
+    explanation: "'Didn't have any' avoids the non-standard double negative 'didn't have no'."
+  - prompt: "Choose the sentence that uses 'a' or 'an' correctly:"
+    level: 1
+    answer: "Clara spotted an unusual fossil beside the limestone rocks."
+    distractors:
+      - ["Clara spotted a unusual fossil beside the limestone rocks.", "a_an_sound_rule"]
+      - ["Clara spotted an huge fossil beside the limestone rocks.", "a_an_sound_rule"]
+      - ["Clara spotted an shiny fossil beside the limestone rocks.", "a_an_sound_rule"]
+      - ["Clara spotted a ancient fossil beside the limestone rocks.", "a_an_sound_rule"]
+    hint: "'Unusual' starts with a short 'u' vowel sound, so it needs 'an'."
+    explanation: "Because 'unusual' begins with a vowel sound, 'an unusual fossil' is correct."
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "We came home early because the pitch was flooded."
+    distractors:
+      - ["We come home early yesterday because the pitch was flooded.", "non_standard_verb_form"]
+      - ["We comed home early because the pitch was flooded.", "non_standard_verb_form"]
+      - ["We coming home early because the pitch was flooded.", "non_standard_verb_form"]
+      - ["We has come home early because the pitch was flooded.", "non_standard_verb_form"]
+    hint: "The simple past tense of 'come' is 'came'."
+    explanation: "'We came home' is the Standard English past tense of 'come'."
+  - prompt: "Choose the sentence written in Standard English:"
+    level: 1
+    answer: "He wrote a neat thank-you card to his gran."
+    distractors:
+      - ["He written a neat thank-you card to his gran.", "non_standard_verb_form"]
+      - ["He writed a neat thank-you card to his gran.", "non_standard_verb_form"]
+      - ["He writing a neat thank-you card to his gran.", "non_standard_verb_form"]
+      - ["He have wrote a neat thank-you card to his gran.", "non_standard_verb_form"]
+    hint: "Use 'wrote' for the simple past tense ('written' needs a helper verb like 'has')."
+    explanation: "'He wrote' is the correct Standard English simple past tense."
+
+  # Level 2: Conjunctions/adverbs/prepositions for time & cause + present perfect (10 items)
+  - prompt: "Choose the sentence written in the present perfect tense:"
+    level: 2
+    answer: "Amira has finished her watercolour painting."
+    distractors:
+      - ["Amira finished her watercolour painting yesterday.", "tense_or_clause_mismatch"]
+      - ["Amira is finishing her watercolour painting now.", "tense_or_clause_mismatch"]
+      - ["Amira will finish her watercolour painting soon.", "tense_or_clause_mismatch"]
+      - ["Amira was finishing her watercolour painting.", "tense_or_clause_mismatch"]
+    hint: "The present perfect tense uses 'has' or 'have' + the past participle (e.g. 'has walked')."
+    explanation: "'Has finished' combines 'has' + past participle 'finished' to form the present perfect."
+  - prompt: "Choose the best conjunction of cause to complete the sentence:\n\n\"We postponed the sports day ___ the field was waterlogged.\""
+    level: 2
+    answer: "because"
+    distractors:
+      - ["during", "tense_or_clause_mismatch"]
+      - ["before", "tense_or_clause_mismatch"]
+      - ["unless", "tense_or_clause_mismatch"]
+      - ["between", "tense_or_clause_mismatch"]
+    hint: "We need a conjunction explaining the reason why sports day was postponed."
+    explanation: "'Because' expresses cause—explaining why the event was postponed."
+  - prompt: "Choose the sentence written in the present perfect tense:"
+    level: 2
+    answer: "The robins have built a neat nest in the hawthorn hedge."
+    distractors:
+      - ["The robins built a neat nest in the hawthorn hedge.", "tense_or_clause_mismatch"]
+      - ["The robins are building a neat nest in the hawthorn hedge.", "tense_or_clause_mismatch"]
+      - ["The robins were building a neat nest in the hawthorn hedge.", "tense_or_clause_mismatch"]
+      - ["The robins will build a neat nest in the hawthorn hedge.", "tense_or_clause_mismatch"]
+    hint: "Look for 'have' + past participle ('built')."
+    explanation: "'Have built' is the present perfect form showing a past action connected to now."
+  - prompt: "Choose the best preposition of time to complete the sentence:\n\n\"Please remain quiet ___ the violin solo.\""
+    level: 2
+    answer: "during"
+    distractors:
+      - ["because", "tense_or_clause_mismatch"]
+      - ["although", "tense_or_clause_mismatch"]
+      - ["therefore", "tense_or_clause_mismatch"]
+      - ["unless", "tense_or_clause_mismatch"]
+    hint: "A preposition sits right before a noun phrase ('the violin solo') to tell when."
+    explanation: "'During' is a preposition of time followed by the noun phrase 'the violin solo'."
+  - prompt: "Choose the best adverb of cause to link these sentences:\n\n\"The ferry engine needed a check; ___, the crossing left ten minutes late.\""
+    level: 2
+    answer: "therefore"
+    distractors:
+      - ["meanwhile", "tense_or_clause_mismatch"]
+      - ["beforehand", "tense_or_clause_mismatch"]
+      - ["underneath", "tense_or_clause_mismatch"]
+      - ["rarely", "tense_or_clause_mismatch"]
+    hint: "We need a linking adverb meaning 'as a result'."
+    explanation: "'Therefore' expresses cause and result."
+  - prompt: "Choose the sentence that uses 'have' / 'has' correctly in the present perfect:"
+    level: 2
+    answer: "Ethan has grown three tall sunflowers this summer."
+    distractors:
+      - ["Ethan have grown three tall sunflowers this summer.", "non_standard_verb_form"]
+      - ["Ethan has grew three tall sunflowers this summer.", "non_standard_verb_form"]
+      - ["Ethan is grown three tall sunflowers this summer.", "tense_or_clause_mismatch"]
+      - ["Ethan was grew three tall sunflowers this summer.", "non_standard_verb_form"]
+    hint: "Singular 'Ethan' takes 'has', followed by the past participle 'grown'."
+    explanation: "'Has grown' matches singular 'Ethan' with the past participle 'grown'."
+  - prompt: "Choose the best conjunction of time to complete the sentence:\n\n\"Zara checked her compass ___ stepping onto the moorland trail.\""
+    level: 2
+    answer: "before"
+    distractors:
+      - ["because", "tense_or_clause_mismatch"]
+      - ["although", "tense_or_clause_mismatch"]
+      - ["therefore", "tense_or_clause_mismatch"]
+      - ["unless", "tense_or_clause_mismatch"]
+    hint: "Checking the compass happens first, prior to stepping onto the trail."
+    explanation: "'Before' expresses time order accurately."
+  - prompt: "Which sentence uses a preposition of place accurately?"
+    level: 2
+    answer: "The wooden chess set was tucked beneath the attic window."
+    distractors:
+      - ["The wooden chess set was tucked because the attic window.", "tense_or_clause_mismatch"]
+      - ["The wooden chess set was tucked while the attic window.", "tense_or_clause_mismatch"]
+      - ["The wooden chess set was tucked therefore the attic window.", "tense_or_clause_mismatch"]
+      - ["The wooden chess set was tucked although the attic window.", "tense_or_clause_mismatch"]
+    hint: "Only one option is a preposition showing where the chess set sat."
+    explanation: "'Beneath' is a preposition of place."
+  - prompt: "Choose the sentence written in the present perfect tense:"
+    level: 2
+    answer: "We have visited the castle museum twice this year."
+    distractors:
+      - ["We visited the castle museum last autumn.", "tense_or_clause_mismatch"]
+      - ["We are visiting the castle museum right now.", "tense_or_clause_mismatch"]
+      - ["We will visit the castle museum on Saturday.", "tense_or_clause_mismatch"]
+      - ["We were visiting the castle museum at noon.", "tense_or_clause_mismatch"]
+    hint: "Look for 'have' + past participle ('visited')."
+    explanation: "'Have visited' is the present perfect tense."
+  - prompt: "Choose the best conjunction of time to show two actions happening together:\n\n\"Dad stirred the soup ___ the bread toasted in the oven.\""
+    level: 2
+    answer: "while"
+    distractors:
+      - ["because", "tense_or_clause_mismatch"]
+      - ["unless", "tense_or_clause_mismatch"]
+      - ["therefore", "tense_or_clause_mismatch"]
+      - ["during", "tense_or_clause_mismatch"]
+    hint: "Use a conjunction (not the preposition 'during') before a full clause with a verb ('the bread toasted')."
+    explanation: "'While' is a time conjunction joining two simultaneous clauses."
+
+  # Level 3: Expanded noun phrases & choosing noun vs pronoun for clarity (10 items)
+  - prompt: "Which sentence contains an expanded noun phrase with BOTH adjectives and a prepositional phrase?"
+    level: 3
+    answer: "The dusty leather suitcase under the stairs belonged to Grandad."
+    distractors:
+      - ["The suitcase belonged to Grandad.", "tense_or_clause_mismatch"]
+      - ["Grandad smiled warmly.", "tense_or_clause_mismatch"]
+      - ["It sat quietly.", "tense_or_clause_mismatch"]
+      - ["They opened it quickly.", "tense_or_clause_mismatch"]
+    hint: "Look for modifying adjectives before the noun ('dusty leather') AND a prepositional phrase after it ('under the stairs')."
+    explanation: "'The dusty leather suitcase under the stairs' expands the noun 'suitcase' both before and after."
+  - prompt: "Which sentence avoids an ambiguous pronoun so the meaning is completely clear?"
+    level: 3
+    answer: "When Leo met Sam at the gate, Leo handed over the spare key."
+    distractors:
+      - ["When Leo met Sam at the gate, he handed him the spare key.", "ambiguous_pronoun"]
+      - ["When he met him at the gate, he handed over the spare key.", "ambiguous_pronoun"]
+      - ["Leo met Sam, and he gave it to him there.", "ambiguous_pronoun"]
+      - ["He met Sam at the gate and he smiled at him.", "ambiguous_pronoun"]
+    hint: "When two people of the same pronoun ('he') are mentioned, repeating the name prevents confusion."
+    explanation: "Repeating 'Leo' makes it unmistakably clear who handed over the key."
+  - prompt: "Which sentence uses a pronoun cleanly to avoid clumsy repetition?"
+    level: 3
+    answer: "Clara opened the brass lantern and polished its glass panes."
+    distractors:
+      - ["Clara opened the brass lantern and Clara polished the brass lantern's glass panes.", "ambiguous_pronoun"]
+      - ["She opened it and she polished its panes on it.", "ambiguous_pronoun"]
+      - ["Clara opened it and Clara polished it.", "ambiguous_pronoun"]
+      - ["It opened the brass lantern and polished her glass panes.", "ambiguous_pronoun"]
+    hint: "Introduce the nouns first ('Clara', 'the brass lantern'), then use a clear pronoun ('its') once."
+    explanation: "Using 'its' avoids repeating 'the brass lantern' while staying completely unambiguous."
+  - prompt: "Which underlined part is the full expanded noun phrase in:\n\"A tiny silver compass with a cracked dial lay in the grass.\"?"
+    level: 3
+    answer: "A tiny silver compass with a cracked dial"
+    distractors:
+      - ["lay in the grass", "tense_or_clause_mismatch"]
+      - ["tiny silver", "tense_or_clause_mismatch"]
+      - ["with a cracked", "tense_or_clause_mismatch"]
+      - ["lay in", "tense_or_clause_mismatch"]
+    hint: "An expanded noun phrase includes the determiner, adjectives, head noun, and modifying prepositional phrase."
+    explanation: "'A tiny silver compass with a cracked dial' is the complete expanded noun phrase acting as the subject."
+  - prompt: "Which sentence avoids an ambiguous pronoun?"
+    level: 3
+    answer: "Maya placed the porcelain teacup on the glass tray, then carried the tray outside."
+    distractors:
+      - ["Maya placed the porcelain teacup on the glass tray, then carried it outside.", "ambiguous_pronoun"]
+      - ["She placed it on it, then carried it outside.", "ambiguous_pronoun"]
+      - ["Maya placed the cup on the tray because it was fragile.", "ambiguous_pronoun"]
+      - ["Maya put it down and lifted it carefully.", "ambiguous_pronoun"]
+    hint: "With two objects ('teacup' and 'tray'), plain 'it' could mean either one."
+    explanation: "Naming 'the tray' removes any doubt about what Maya carried outside."
+  - prompt: "Which sentence contains an expanded noun phrase describing a place?"
+    level: 3
+    answer: "The hikers rested in a sheltered mossy hollow beside the stream."
+    distractors:
+      - ["The hikers rested there.", "tense_or_clause_mismatch"]
+      - ["The hikers rested quietly.", "tense_or_clause_mismatch"]
+      - ["They paused and drank.", "tense_or_clause_mismatch"]
+      - ["They walked steadily onward.", "tense_or_clause_mismatch"]
+    hint: "Look for a noun expanded with adjectives and a prepositional phrase ('a sheltered mossy hollow beside the stream')."
+    explanation: "'A sheltered mossy hollow beside the stream' expands the noun 'hollow' with adjectives and location."
+  - prompt: "Which sentence avoids confusion about who felt nervous?"
+    level: 3
+    answer: "Priya reassured Zara before Zara stepped onto the concert stage."
+    distractors:
+      - ["Priya reassured Zara before she stepped onto the concert stage.", "ambiguous_pronoun"]
+      - ["She reassured her before she stepped onto the stage.", "ambiguous_pronoun"]
+      - ["Priya told Zara that she was ready for her turn.", "ambiguous_pronoun"]
+      - ["She smiled at her before her performance.", "ambiguous_pronoun"]
+    hint: "If both Priya and Zara could be 'she', repeat the exact name for clarity."
+    explanation: "Naming 'Zara' clarifies who was stepping onto the stage."
+  - prompt: "Which sentence expands the noun 'owl' with BOTH adjectives and a prepositional phrase?"
+    level: 3
+    answer: "The silent white barn owl on the mossy fence post blinked twice."
+    distractors:
+      - ["The owl blinked twice.", "tense_or_clause_mismatch"]
+      - ["The owl blinked very slowly.", "tense_or_clause_mismatch"]
+      - ["It perched silently.", "tense_or_clause_mismatch"]
+      - ["An owl flew away.", "tense_or_clause_mismatch"]
+    hint: "Find adjectives before 'owl' and a prepositional phrase ('on the mossy fence post') after it."
+    explanation: "'The silent white barn owl on the mossy fence post' is a full expanded noun phrase."
+  - prompt: "Which sentence chooses a noun instead of an unclear pronoun?"
+    level: 3
+    answer: "The puppy nudged the red ball under the sofa until the ball rolled out."
+    distractors:
+      - ["The puppy nudged the red ball under the sofa until it rolled out.", "ambiguous_pronoun"]
+      - ["It nudged it under it until it moved.", "ambiguous_pronoun"]
+      - ["The puppy chased it under the sofa because it was dusty.", "ambiguous_pronoun"]
+      - ["The puppy barked at it until it stopped.", "ambiguous_pronoun"]
+    hint: "Look for the version that names 'the ball' rather than leaving 'it' ambiguous between sofa and ball."
+    explanation: "Saying 'the ball' makes it crystal clear what rolled out from under the sofa."
+  - prompt: "Which sentence contains an expanded noun phrase with a prepositional phrase?"
+    level: 3
+    answer: "A brisk autumn breeze from the estuary rattled the loose shutters."
+    distractors:
+      - ["A breeze rattled them.", "tense_or_clause_mismatch"]
+      - ["Wind blew loudly.", "tense_or_clause_mismatch"]
+      - ["It rattled all night.", "tense_or_clause_mismatch"]
+      - ["Shutters rattled suddenly.", "tense_or_clause_mismatch"]
+    hint: "Find the subject noun phrase combining determiner + adjectives + noun + 'from the estuary'."
+    explanation: "'A brisk autumn breeze from the estuary' expands the noun 'breeze' cleanly."

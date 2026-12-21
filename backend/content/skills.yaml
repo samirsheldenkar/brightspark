@@ -1,5 +1,5 @@
 skills:
-  # ---------------- MATHS (6 Year 4 Skills) ----------------
+  # ---------------- MATHS (12 Year 4 Skills: 6 P1 + 6 P1b) ----------------
   - id: maths.times_tables_inverse
     subject: maths
     category: multiplication_division
@@ -60,7 +60,67 @@ skills:
     interaction: numeric
     rule_summary: Remember £1 equals 100p—work out the total cost of the items first, then subtract from what you paid to find the change.
 
-  # ---------------- ENGLISH (6 Year 4 Skills) ----------------
+  - id: maths.four_operations
+    subject: maths
+    category: four_operations
+    title: Four Operations & Correspondence
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.four_operations
+    interaction: numeric
+    rule_summary: Line up place-value columns carefully when adding, subtracting, or multiplying, and multiply group counts for combination problems.
+
+  - id: maths.fractions_decimals
+    subject: maths
+    category: fractions_decimals
+    title: Fractions & Decimals
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.fractions_decimals
+    interaction: mcq
+    rule_summary: Equivalent fractions multiply or divide top and bottom by the same number; dividing by 10 or 100 shifts digits right into tenths and hundredths.
+
+  - id: maths.measures_conversion
+    subject: maths
+    category: measurement_units
+    title: Measures & Unit Conversion
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.measures_conversion
+    interaction: numeric
+    rule_summary: Convert both quantities to the same unit first—1 km = 1,000 m, 1 m = 100 cm, 1 cm = 10 mm, 1 kg = 1,000 g, 1 l = 1,000 ml, and 1 h = 60 min.
+
+  - id: maths.shape_angles_symmetry
+    subject: maths
+    category: geometry_properties
+    title: Shapes, Angles & Symmetry
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.shape_angles_symmetry
+    interaction: mcq
+    rule_summary: Acute angles are smaller than a right angle (90°) and obtuse angles are between 90° and 180°; a line of symmetry folds a shape into two matching halves.
+
+  - id: maths.coordinates_translation
+    subject: maths
+    category: geometry_position
+    title: Coordinates & Translation
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.coordinates_translation
+    interaction: mcq
+    rule_summary: Always read the x-coordinate first (along the corridor) and the y-coordinate second (up the stairs) as (x, y).
+
+  - id: maths.data_handling
+    subject: maths
+    category: statistics_data
+    title: Charts, Tables & Time Graphs
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: maths.data_handling
+    interaction: numeric
+    rule_summary: Check the vertical scale or key carefully before reading values, then add or subtract carefully to compare categories.
+
+  # ---------------- ENGLISH (8 Year 4 Skills: 6 P1 + 2 P1b) ----------------
   - id: english.synonyms_antonyms
     subject: english
     category: vocabulary
@@ -120,6 +180,26 @@ skills:
     generator_key: english.comprehension_inference
     interaction: mcq
     rule_summary: Read between the lines—use clues from actions, dialogue, and surrounding words to work out feelings or word meanings.
+
+  - id: english.spelling_patterns
+    subject: english
+    category: spelling_patterns
+    title: Spelling Rules & Spot the Mistake
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.spelling_patterns
+    interaction: mcq
+    rule_summary: Break tricky words into prefix + root + suffix, and read each segment letter by letter when spotting a spelling mistake.
+
+  - id: english.grammar_sentences
+    subject: english
+    category: grammar_sentences
+    title: Standard English & Sentence Grammar
+    year_band: Y4
+    exam_boards: [GL, ISEB]
+    generator_key: english.grammar_sentences
+    interaction: mcq
+    rule_summary: Check that verbs match their subject in Standard English, use 'an' before a vowel sound, and keep pronouns clear.
 
   # ---------------- VERBAL REASONING (6 Year 4 Skills) ----------------
   - id: vr.odd_one_out

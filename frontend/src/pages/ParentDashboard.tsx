@@ -449,7 +449,7 @@ export function ParentDashboard() {
               className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-6"
             >
               <h2 id="mastery-heading" className="text-lg font-extrabold text-slate-900">
-                Year 4 Skill Mastery Heatmap (24 Skills)
+                Year 4 Skill Mastery Heatmap ({overview.skills.length} Skills)
               </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -608,6 +608,11 @@ export function ParentDashboard() {
                   Level {replay.difficulty} · {(replay.time_ms / 1000).toFixed(1)}s ·{" "}
                   {replay.hints_used} hint(s)
                 </span>
+                {typeof replay.question.metadata?.stretch_year === "string" && (
+                  <span className="rounded-full bg-indigo-100 px-3 py-1 text-indigo-900">
+                    {replay.question.metadata.stretch_year.replace("Y", "Year ")} Stretch
+                  </span>
+                )}
               </div>
 
               {replay.distractor_label && (

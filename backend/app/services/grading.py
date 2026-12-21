@@ -34,9 +34,13 @@ def _parse_numeric_value_unchecked(raw: str, is_money: bool) -> Decimal | None:
         except InvalidOperation:
             return None
 
-    # Strip known prefixes/suffixes
+    # Strip known prefixes/suffixes (longest first)
     s = s.removeprefix("£").strip()
-    for suffix in ("cm²", "cm2", "m²", "m2", "km", "cm", "mm", "kg", "ml", "m", "g", "l", "%", "°"):
+    for suffix in (
+        "minutes", "minute", "seconds", "second", "mins", "secs", "days", "day",
+        "min", "sec", "cm²", "cm2", "m²", "m2", "°c", "km", "cm", "mm", "kg", "ml",
+        "m", "g", "l", "%", "°",
+    ):
         if s.endswith(suffix):
             s = s[: -len(suffix)].strip()
             break
