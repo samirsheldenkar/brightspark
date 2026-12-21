@@ -234,3 +234,24 @@ def test_reserved_mtc_question_reports_elapsed_ms(client: TestClient):  # noqa: 
     reloaded = client.get(f"/api/sessions/{sid}/next").json()
     assert reloaded["id"] == first["id"]
     assert 3500 <= reloaded["elapsed_ms"] <= 6000
+
+
+@pytest.mark.parametrize("difficulty", [1, 2, 3])
+def test_nvr_series_shading_is_never_an_unseen_hidden_cycle(difficulty):
+    g = get_generator("nvr.series_single")
+    alternating_seen = 0
+    for seed in SEEDS:
+        q = g(difficulty, seed, None)
+        matrix = q.prompt[1]
+        shown_fills = [c.content.alt_text.split()[1] for c in matrix.cells if c.content is not None]
+        ans_opt = next(o for o in q.options if o.id == q.answer)
+        ans_fill = ans_opt.content.alt_text.split()[1]
+        assert len(shown_fills) == 3
+        assert ans_fill in shown_fills, (difficulty, seed, shown_fills, ans_fill)
+        if len(set(shown_fills)) == 1:
+            assert ans_fill == shown_fills[0]
+        else:
+            alternating_seen += 1
+            assert shown_fills[0] == shown_fills[2] != shown_fills[1]
+            assert ans_fill == shown_fills[1]
+    assert alternating_seen > 0

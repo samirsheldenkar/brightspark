@@ -52,9 +52,18 @@ const MODES: {
   },
 ];
 
-const SUBJECTS: { id: SubjectFilter; label: string; icon: typeof BookOpen; color: string }[] = [
+type SubjectOption = SubjectFilter | "mtc";
+
+const SUBJECTS: {
+  id: SubjectOption;
+  label: string;
+  subtitle?: string;
+  icon: typeof BookOpen;
+  color: string;
+}[] = [
   { id: "all", label: "All Subjects", icon: Sparkles, color: "bg-slate-900 text-white" },
   { id: "maths", label: "Maths", icon: Calculator, color: "bg-sky-100 text-sky-900" },
+  { id: "mtc", label: "MTC Tables", subtitle: "25 × 6s", icon: Timer, color: "bg-rose-100 text-rose-900" },
   { id: "english", label: "English", icon: BookOpen, color: "bg-emerald-100 text-emerald-900" },
   { id: "vr", label: "Verbal Reasoning", icon: Puzzle, color: "bg-violet-100 text-violet-900" },
   { id: "nvr", label: "Non-Verbal & Spatial", icon: Shapes, color: "bg-amber-100 text-amber-900" },
@@ -63,11 +72,12 @@ const SUBJECTS: { id: SubjectFilter; label: string; icon: typeof BookOpen; color
 export function Home() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<SessionMode>("learn");
-  const [subject, setSubject] = useState<SubjectFilter>("all");
+  const [subject, setSubject] = useState<SubjectOption>("all");
   const [targetCount, setTargetCount] = useState<number>(10);
   const [settings, setSettings] = useState<LearnerSettingsDTO | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMtc = subject === "mtc";
 
   useEffect(() => {
     document.title = "Home | BrightSpark 11+ (Year 4)";
@@ -79,39 +89,36 @@ export function Home() {
       });
   }, []);
 
+  const handleSelectSubject = (next: SubjectOption) => {
+    setSubject(next);
+    if (next === "mtc") {
+      setMode("sprint");
+    }
+  };
+
   const handleStart = async () => {
     setStarting(true);
     setError(null);
     try {
-      const session = await api.createSession({
-        mode,
-        year_band: "Y4",
-        subject_filter: subject,
-        target_count: targetCount,
-        exam_board: settings?.exam_board_focus ?? "GL",
-      });
+      const session = isMtc
+        ? await api.createSession({
+            mode: "sprint",
+            year_band: "Y4",
+            subject_filter: "maths",
+            preset: "mtc",
+            target_count: 25,
+            exam_board: settings?.exam_board_focus ?? "GL",
+          })
+        : await api.createSession({
+            mode,
+            year_band: "Y4",
+            subject_filter: subject,
+            target_count: targetCount,
+            exam_board: settings?.exam_board_focus ?? "GL",
+          });
       navigate(`/practice/${session.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start session");
-      setStarting(false);
-    }
-  };
-
-  const handleStartMtc = async () => {
-    setStarting(true);
-    setError(null);
-    try {
-      const session = await api.createSession({
-        mode: "sprint",
-        year_band: "Y4",
-        subject_filter: "maths",
-        preset: "mtc",
-        target_count: 25,
-        exam_board: settings?.exam_board_focus ?? "GL",
-      });
-      navigate(`/practice/${session.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start MTC sprint");
       setStarting(false);
     }
   };
@@ -242,7 +249,7 @@ export function Home() {
           <h2 id="subject-heading" className="text-lg font-bold text-slate-800">
             2. Choose a subject
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {SUBJECTS.map((s) => {
               const Icon = s.icon;
               const selected = subject === s.id;
@@ -250,8 +257,13 @@ export function Home() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setSubject(s.id)}
+                  onClick={() => handleSelectSubject(s.id)}
                   aria-pressed={selected}
+                  title={
+                    s.id === "mtc"
+                      ? "Year 4 Multiplication Tables Check: 25 multiplication facts from the 2–12 tables, 6 seconds each"
+                      : undefined
+                  }
                   className={`flex min-h-[86px] flex-col items-center justify-center gap-2 rounded-3xl border-2 p-4 text-center transition ${
                     selected
                       ? "border-sky-600 bg-sky-50 ring-2 ring-sky-200"
@@ -262,6 +274,9 @@ export function Home() {
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="text-sm font-bold text-slate-800">{s.label}</span>
+                  {s.subtitle && (
+                    <span className="text-[11px] font-semibold text-slate-500">{s.subtitle}</span>
+                  )}
                 </button>
               );
             })}
@@ -270,47 +285,45 @@ export function Home() {
 
         {/* Step 3: Length & Start */}
         <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-3xl border border-stone-200 bg-white p-5 sm:p-6 shadow-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-bold text-slate-700">Questions:</span>
-            {[5, 10, 15].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setTargetCount(n)}
-                aria-pressed={targetCount === n}
-                className={`min-h-[48px] min-w-[56px] rounded-2xl border-2 px-4 text-sm font-extrabold transition ${
-                  targetCount === n
-                    ? "border-sky-600 bg-sky-600 text-white"
-                    : "border-stone-200 bg-stone-50 text-slate-700 hover:border-sky-300"
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          {isMtc ? (
+            <div className="flex flex-wrap items-center gap-2.5 text-sm font-semibold text-slate-700">
+              <span className="rounded-xl bg-rose-100 px-3 py-1.5 text-xs font-extrabold text-rose-900">
+                25 × 6s Sprint
+              </span>
+              <span>
+                Year 4 Multiplication Tables Check (2–12 tables, 6 seconds per question).
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-bold text-slate-700">Questions:</span>
+              {[5, 10, 15].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setTargetCount(n)}
+                  aria-pressed={targetCount === n}
+                  className={`min-h-[48px] min-w-[56px] rounded-2xl border-2 px-4 text-sm font-extrabold transition ${
+                    targetCount === n
+                      ? "border-sky-600 bg-sky-600 text-white"
+                      : "border-stone-200 bg-stone-50 text-slate-700 hover:border-sky-300"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={starting}
-              onClick={handleStartMtc}
-              title="Year 4 Multiplication Tables Check: 25 multiplication facts from the 2–12 tables, 6 seconds each"
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
-            >
-              <Timer className="h-4 w-4" aria-hidden="true" />
-              MTC Tables (25 × 6s)
-            </button>
-
-            <button
-              type="button"
-              disabled={starting}
-              onClick={handleStart}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-2xl bg-sky-600 px-8 text-lg font-extrabold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
-            >
-              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-              {starting ? "Starting..." : "Start Session"}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={starting}
+            onClick={handleStart}
+            className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-sky-600 px-8 text-lg font-extrabold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
+          >
+            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+            {starting ? "Starting..." : isMtc ? "Start MTC Check" : "Start Session"}
+          </button>
         </section>
 
         {error && (

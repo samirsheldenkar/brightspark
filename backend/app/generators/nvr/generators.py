@@ -106,19 +106,21 @@ def gen_nvr_series_single(
                 (rotate_cw(cycle_shape(base, 1), 3), "wrong_shape_kind"),
             ]
         elif rule_type == "fill_cycle":
+            f1, f2 = rng.sample(list(FILL_KINDS), 2)
+            other_fills = [f for f in FILL_KINDS if f not in (f1, f2)]
             base = ShapeState(
                 kind=rng.choice(SHAPE_KINDS),
                 rotation_deg=0,
-                fill=rng.choice(FILL_KINDS),
+                fill=f1,
                 count=1,
             )
-            step_fn = lambda s: cycle_fill(s, 1)
-            desc = "the shading cycles empty → solid → striped → dotted"
+            step_fn = lambda s, a=f1, b=f2: s.with_changes(fill=b if s.fill == a else a)
+            desc = f"the shading alternates between {f1} and {f2} ({f1} → {f2} → {f1} → {f2})"
             target_tmp = step_fn(step_fn(step_fn(base)))
             distractors = [
-                (cycle_fill(target_tmp, 1), "wrong_fill_pattern"),
-                (cycle_fill(target_tmp, 2), "wrong_fill_pattern"),
-                (cycle_fill(target_tmp, 3), "wrong_fill_pattern"),
+                (target_tmp.with_changes(fill=f1), "wrong_fill_pattern"),
+                (target_tmp.with_changes(fill=other_fills[0]), "wrong_fill_pattern"),
+                (target_tmp.with_changes(fill=other_fills[1]), "wrong_fill_pattern"),
                 (cycle_shape(target_tmp, 1), "wrong_shape_kind"),
                 (cycle_count(target_tmp, 1), "wrong_shape_count"),
             ]
@@ -196,21 +198,24 @@ def gen_nvr_series_single(
                 (cycle_count(target_tmp, 1), "wrong_shape_count"),
             ]
         else:
+            f1, f2 = rng.sample(list(FILL_KINDS), 2)
+            other_fills = [f for f in FILL_KINDS if f not in (f1, f2)]
             base = ShapeState(
                 kind=rng.choice(ROTATABLE_SHAPES),
                 rotation_deg=rng.choice(ROTATIONS),
-                fill=rng.choice(FILL_KINDS),
+                fill=f1,
                 count=1,
             )
-            step_fn = lambda s: cycle_fill(rotate_cw(s, 1), 1)
-            desc = "the shape rotates 90° clockwise AND its shading cycles one step"
+            alt_fill = lambda s, a=f1, b=f2: s.with_changes(fill=b if s.fill == a else a)
+            step_fn = lambda s: alt_fill(rotate_cw(s, 1))
+            desc = f"the shape rotates 90° clockwise AND the shading alternates between {f1} and {f2}"
             s2 = step_fn(step_fn(base))
             target_tmp = step_fn(s2)
             distractors = [
                 (rotate_cw(s2, 1), "partial_rule_match"),
-                (cycle_fill(s2, 1), "partial_rule_match"),
-                (cycle_fill(rotate_ccw(s2, 1), 1), "wrong_rotation_direction"),
-                (cycle_fill(target_tmp, 1), "wrong_fill_pattern"),
+                (alt_fill(s2), "partial_rule_match"),
+                (alt_fill(rotate_ccw(s2, 1)), "wrong_rotation_direction"),
+                (target_tmp.with_changes(fill=other_fills[0]), "wrong_fill_pattern"),
                 (cycle_shape(target_tmp, 1), "wrong_shape_kind"),
             ]
     else:
@@ -235,21 +240,24 @@ def gen_nvr_series_single(
                 (cycle_fill(target_tmp, 1), "wrong_fill_pattern"),
             ]
         else:
+            f1, f2 = rng.sample(list(FILL_KINDS), 2)
+            other_fills = [f for f in FILL_KINDS if f not in (f1, f2)]
             base = ShapeState(
                 kind=rng.choice(SHAPE_KINDS),
                 rotation_deg=0,
-                fill=rng.choice(FILL_KINDS),
+                fill=f1,
                 count=1,
             )
-            step_fn = lambda s: cycle_fill(cycle_count(s, 1), 1)
-            desc = "one extra shape is added AND the shading cycles one step each box"
+            alt_fill = lambda s, a=f1, b=f2: s.with_changes(fill=b if s.fill == a else a)
+            step_fn = lambda s: alt_fill(cycle_count(s, 1))
+            desc = f"one extra shape is added each box (1 → 2 → 3 → 4) AND the shading alternates between {f1} and {f2}"
             s2 = step_fn(step_fn(base))
             target_tmp = step_fn(s2)
             distractors = [
                 (cycle_count(s2, 1), "partial_rule_match"),
-                (cycle_fill(s2, 1), "partial_rule_match"),
-                (cycle_fill(target_tmp, 1), "wrong_fill_pattern"),
-                (target_tmp.with_changes(count=3), "wrong_shape_count"),
+                (alt_fill(s2), "partial_rule_match"),
+                (target_tmp.with_changes(fill=other_fills[0]), "wrong_fill_pattern"),
+                (target_tmp.with_changes(count=2), "wrong_shape_count"),
                 (cycle_shape(target_tmp, 1), "wrong_shape_kind"),
             ]
 
