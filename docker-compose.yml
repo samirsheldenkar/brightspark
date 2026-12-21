@@ -3,9 +3,10 @@ services:
     build: .
     container_name: brightspark-11plus
     ports:
-      # Only this computer can reach the app. To use it from a tablet on your home network,
-      # change to "8000:8000" deliberately; anyone on that network can then open it.
-      - "127.0.0.1:8000:8000"
+      # Defaults to loopback (127.0.0.1). On macOS Colima VMs where loopback-only binds
+      # aren't forwarded to the host, or to reach the app from a tablet on your home LAN,
+      # set BRIGHTSPARK_BIND_HOST=0.0.0.0 in .env.
+      - "${BRIGHTSPARK_BIND_HOST:-127.0.0.1}:8000:8000"
     env_file:
       - path: .env
         required: false
