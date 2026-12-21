@@ -24,6 +24,8 @@ distractors:
   plural_apostrophe_error: Added an apostrophe to a simple plural noun
   contraction_vs_possession: Confused a contraction with a possessive form (e.g. it's vs its)
   missing_speech_punctuation: Missed punctuation inside or around inverted commas
+  misplaced_comma: Left out a needed comma or put a comma or semicolon in the wrong place
+  detail_not_main_idea: Picked one small detail instead of the main idea
   literal_misread: Misread a detail from the wrong line of the passage
   over_inference: Guessed beyond what the passage clues actually support
   wrong_context_meaning: Chose a different dictionary meaning that does not fit this sentence
@@ -37,6 +39,7 @@ distractors:
   ignored_alternating_rule: Missed that the sequence alternates between two different steps
   constant_vs_doubling: Assumed a constant addition step instead of doubling or growing jumps
   tracked_only_one_letter: Tracked only the first letter in a letter-pair sequence
+  partial_odd_pair: Found only one of the two odd words out
 
   # Non-Verbal & Spatial Reasoning
   wrong_rotation_direction: Rotated anticlockwise instead of clockwise (or vice versa)

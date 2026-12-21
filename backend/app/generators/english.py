@@ -118,6 +118,7 @@ def gen_homophones(
         hints=hints,
         explanation=entry["explanation"],
         rule_summary=rule,
+        metadata={"stretch_year": entry["stretch_year"]} if entry.get("stretch_year") else {},
     )
     validate_question(q)
     return q
@@ -210,7 +211,7 @@ def gen_apostrophes_punctuation(
 
 def _gen_comprehension(
     skill_id: str,
-    skill_tag: str,
+    skill_tags: tuple[str, ...],
     rule: str,
     difficulty: int,
     seed: int,
@@ -225,14 +226,14 @@ def _gen_comprehension(
     candidates: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for p in passages:
         for q_item in p["questions"]:
-            if q_item["skill_tag"] == skill_tag and q_item["id"] not in exclude_q_ids:
+            if q_item["skill_tag"] in skill_tags and q_item["id"] not in exclude_q_ids:
                 candidates.append((p, q_item))
 
     # Fallback if all excluded
     if not candidates:
         for p in passages:
             for q_item in p["questions"]:
-                if q_item["skill_tag"] == skill_tag:
+                if q_item["skill_tag"] in skill_tags:
                     candidates.append((p, q_item))
 
     if preferred_passage_id:
@@ -280,7 +281,7 @@ def gen_comprehension_retrieval(
 ) -> Question:
     return _gen_comprehension(
         skill_id="english.comprehension_retrieval",
-        skill_tag="retrieval",
+        skill_tags=("retrieval",),
         rule="Scan the numbered paragraphs in the passage for exact key words and verify the fact directly in the text.",
         difficulty=difficulty,
         seed=seed,
@@ -294,8 +295,8 @@ def gen_comprehension_inference(
 ) -> Question:
     return _gen_comprehension(
         skill_id="english.comprehension_inference",
-        skill_tag="inference",
-        rule="Read between the lines—use clues from actions, dialogue, and surrounding words to work out feelings or word meanings.",
+        skill_tags=("inference", "vocab_in_context", "summary"),
+        rule="Read between the lines—use clues from actions, dialogue, and surrounding words to work out feelings, word meanings, or the main idea.",
         difficulty=difficulty,
         seed=seed,
         params=params,

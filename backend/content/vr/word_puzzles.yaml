@@ -45,6 +45,29 @@ compound_pairs:
   - {left: "ship", right: "wreck", word: "shipwreck", level: 3}
   - {left: "sun", right: "flower", word: "sunflower", level: 3}
 
+# Real compound words that can be formed from the halves above. Distractor grids are
+# checked against this list (plus compound_pairs) so only one pairing is ever valid.
+known_compounds: [
+  rainbow, raincoat, rainfall, sunshine, sunflower, sunlight, sunroom, sunbird, sunfish, sunbow,
+  football, footprint, footboard, footway, footfall, footlight, footwork, cupboard, cupcake,
+  starfish, starlight, starboard, playground, playroom, playhouse, playbook, playwork,
+  bookshelf, bookbag, bookwork, snowflake, snowball, snowfall, snowboard, snowshoe, snowbird,
+  butterfly, butterball, toothbrush, teapot, teabag, teacake, tearoom, teahouse, teaboard,
+  bedroom, classroom, classwork, firework, firefly, fireboat, firehouse, firelight, fireball,
+  handbag, handball, handbook, handwork, keyboard, keyring, keycard,
+  backpack, backboard, background, backroom, backfall, waterfall, watermill, waterway, waterbird,
+  lighthouse, lightship, sandcastle, sandpaper, sandbag, sandfly, notebook, notepaper, notecard,
+  moonlight, moonshine, moonbow, earring, earphone, headphone, headboard, headway, headroom,
+  headlight, pancake, railway, railcard, greenhouse, greenfly, greenroom, greenway,
+  windmill, windfall, windbag, strawberry, grasshopper, blackbird, blackboard, blackberry,
+  blackfly, dragonfly, earthquake, earthwork, horseshoe, horsefly, lifeboat, lifework,
+  matchstick, matchbook, matchboard, newspaper, newsroom, outdoors, outhouse, outfall,
+  outboard, outshine, outwork, overcoat, overboard, overshoe, overwork, overfall,
+  postcard, postbag, postroom, sailboat, sailfish, scarecrow, shipwreck, shipboard, shipway,
+  houseboat, boathouse, workroom, workhouse, cardboard, paperwork, paperback,
+  ballroom, fishbowl, bowstring, shoebox, coatroom, waybill, cakewalk
+]
+
 odd_one_out_groups:
   - category: "fruits"
     words: ["apple", "banana", "pear", "plum", "grape", "peach", "cherry"]
@@ -78,7 +101,7 @@ odd_one_out_groups:
     words: ["ferry", "kayak", "barge", "yacht", "canoe", "trawler"]
     outliers: ["glider", "tram", "lorry", "helicopter"]
     level: 2
-  - category: "birds of prey or UK wild birds"
+  - category: "birds"
     words: ["robin", "sparrow", "blackbird", "kestrel", "owl", "magpie"]
     outliers: ["bat", "squirrel", "hedgehog", "badger"]
     level: 2
@@ -91,34 +114,34 @@ odd_one_out_groups:
     outliers: ["minute", "tiny", "slender", "narrow"]
     level: 2
   - category: "words meaning very fast"
-    words: ["swift", "rapid", "brisk", "speedy", "nimble", "hasty"]
+    words: ["swift", "rapid", "brisk", "speedy", "quick", "hasty"]
     outliers: ["sluggish", "steady", "gentle", "drowsy"]
     level: 2
   - category: "kitchen utensils and tools"
     words: ["whisk", "ladle", "spatula", "grater", "colander", "peeler"]
     outliers: ["trowel", "spanner", "chisel", "mallet"]
     level: 2
-  - category: "UK capital or coastal cities"
-    words: ["London", "Cardiff", "Edinburgh", "Belfast", "Bristol", "Brighton"]
+  - category: "capital cities of the four UK nations"
+    words: ["London", "Cardiff", "Edinburgh", "Belfast"]
     outliers: ["Thames", "Severn", "Snowdon", "Ben Nevis"]
     level: 2
   - category: "words meaning brave"
     words: ["courageous", "fearless", "valiant", "bold", "daring", "heroic"]
     outliers: ["timid", "cautious", "anxious", "reluctant"]
     level: 3
-  - category: "types of weather precipitation"
+  - category: "kinds of precipitation (water falling from the sky)"
     words: ["drizzle", "sleet", "hail", "snow", "downpour"]
     outliers: ["breeze", "gale", "fog", "frost"]
     level: 3
   - category: "parts of a flowering plant"
     words: ["petal", "stem", "root", "sepal", "stamen", "leaf"]
-    outliers: ["acorn", "soil", "pebble", "compost"]
+    outliers: ["worm", "soil", "pebble", "compost"]
     level: 3
   - category: "words meaning happy or cheerful"
     words: ["jovial", "elated", "gleeful", "merry", "delighted", "jolly"]
     outliers: ["gloomy", "sombre", "weary", "grumpy"]
     level: 3
-  - category: "metal elements or alloys"
+  - category: "metals"
     words: ["copper", "bronze", "silver", "iron", "brass", "tin"]
     outliers: ["granite", "marble", "chalk", "slate"]
     level: 3

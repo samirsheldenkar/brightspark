@@ -3,9 +3,15 @@ import re
 import pytest
 
 from app.generators import get_generator, list_generators, validate_question
+from app.generators.base import get_distractor_labels
+from app.generators.english import _load_passages
 from app.generators.nvr.state import ShapeState
-from app.generators.vr import _load_hidden_words, verify_hidden_word_spans_boundary
-from app.schemas.question import MatrixBlock, SvgBlock
+from app.generators.vr import (
+    _load_hidden_words,
+    known_compound_words,
+    verify_hidden_word_spans_boundary,
+)
+from app.schemas.question import MatrixBlock, SvgBlock, TextBlock
 
 ALL_GENERATORS = list_generators()
 
@@ -128,3 +134,91 @@ def test_nvr_analogies_and_matrix_fill_rules_are_logically_deducible():
                     )
 
 
+def _option_texts(q):
+    return {o.id: o.content.content for o in q.options if isinstance(o.content, TextBlock)}
+
+
+def test_compound_grid_has_exactly_one_real_word_and_no_answer_leak():
+    valid = known_compound_words()
+    fn = get_generator("vr.compound_words")
+    for d in (1, 2, 3):
+        for seed in range(1, 301):
+            q = fn(d, seed, None)
+            stem = q.prompt[0].content
+            m = re.search(r"List 1: \( (.+?) \)\s+List 2: \( (.+?) \)", stem)
+            assert m, stem
+            lefts = m.group(1).split(", ")
+            rights = m.group(2).split(", ")
+            real = [(lf, rt) for lf in lefts for rt in rights if (lf + rt).lower() in valid]
+            assert len(real) == 1, f"L{d} seed={seed}: ambiguous grid {real}"
+            texts = _option_texts(q)
+            assert texts[q.answer] == f"{real[0][0]} + {real[0][1]}"
+            assert all("(" not in t for t in texts.values())
+
+
+def test_odd_one_out_level3_is_two_odd_ones_out():
+    fn = get_generator("vr.odd_one_out")
+    for seed in range(1, 201):
+        q = fn(3, seed, None)
+        words = q.prompt[0].content.split("\n\n", 1)[1].split(", ")
+        assert len(words) == 5
+        for text in _option_texts(q).values():
+            a, b = text.split(" and ")
+            assert a in words and b in words and a != b
+            assert words.index(a) < words.index(b)
+        tags = {o.distractor_tag for o in q.options if o.id != q.answer}
+        assert "partial_odd_pair" in tags
+
+
+def test_comprehension_passage_bank_covers_genres_and_question_types():
+    passages = _load_passages()
+    assert len(passages) >= 8
+    genres = [p["genre"] for p in passages]
+    assert genres.count("non-fiction") >= 2
+    assert genres.count("poetry") >= 1
+    all_tags = set()
+    for p in passages:
+        assert len(p["questions"]) >= 6, p["id"]
+        for qd in p["questions"]:
+            all_tags.add(qd["skill_tag"])
+            for line in qd.get("highlight_lines", []):
+                assert 1 <= line <= len(p["paragraphs"]), (p["id"], qd["id"])
+    assert {"retrieval", "inference", "vocab_in_context", "summary"} <= all_tags
+
+
+def test_stretch_year_only_at_level3_and_tagged_where_expected():
+    for key in ALL_GENERATORS:
+        fn = get_generator(key)
+        for d in (1, 2):
+            for seed in range(1, 101):
+                assert "stretch_year" not in fn(d, seed, None).metadata, (key, d, seed)
+    perim = get_generator("maths.perimeter_area")
+    for seed in range(1, 101):
+        assert perim(3, seed, None).metadata.get("stretch_year") == "Y5"
+    pv = get_generator("maths.place_value_rounding")
+    seen_five_digit = False
+    for seed in range(1, 201):
+        q = pv(3, seed, None)
+        if re.search(r"\d{2},\d{3}", q.prompt[0].content):
+            seen_five_digit = True
+            assert q.metadata.get("stretch_year") == "Y5"
+    assert seen_five_digit
+
+
+def test_validate_question_rejects_misplaced_stretch_year():
+    q = get_generator("maths.perimeter_area")(1, 1, None)
+    with pytest.raises(ValueError):
+        validate_question(q.model_copy(update={"metadata": {"stretch_year": "Y5"}}))
+    q3 = get_generator("maths.perimeter_area")(3, 1, None)
+    with pytest.raises(ValueError):
+        validate_question(q3.model_copy(update={"metadata": {"stretch_year": "Y4"}}))
+
+
+def test_fronted_adverbial_comma_errors_use_misplaced_comma_tag():
+    fn = get_generator("english.apostrophes_punctuation")
+    tags = set()
+    for d in (1, 2, 3):
+        for seed in range(1, 201):
+            tags.update(o.distractor_tag for o in fn(d, seed, None).options)
+    assert "misplaced_comma" in tags
+    assert "misplaced_comma" in get_distractor_labels()

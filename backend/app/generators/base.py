@@ -104,6 +104,14 @@ def validate_question(q: Question) -> None:
     if not q.prompt:
         raise ValueError(f"{q.skill_id}: prompt must contain at least one ContentBlock")
 
+    stretch = q.metadata.get("stretch_year")
+    if stretch is not None:
+        bands = ["Y4", "Y5", "Y6"]
+        if stretch not in bands or bands.index(stretch) <= bands.index(q.year_band):
+            raise ValueError(f"{q.skill_id}: stretch_year {stretch!r} must be a later band than {q.year_band}")
+        if q.difficulty != 3:
+            raise ValueError(f"{q.skill_id}: above-band (stretch_year) content is only allowed at difficulty 3")
+
     if q.interaction == "mcq":
         if len(q.options) not in (4, 5):
             raise ValueError(f"{q.skill_id}: MCQ must have 4 or 5 options, got {len(q.options)}")

@@ -59,24 +59,62 @@ def gen_vr_odd_one_out(
 ) -> Question:
     rng = random.Random(seed)
     skill_id = "vr.odd_one_out"
-    rule = "Look for the shared category or meaning that links four of the words together—the remaining word is the odd one out."
 
     groups = _load_word_puzzles()["odd_one_out_groups"]
     pool = [g for g in groups if g["level"] <= difficulty]
     group = rng.choice(pool)
 
-    in_words = rng.sample(group["words"], 4)
-    outlier = rng.choice(group["outliers"])
-    distractors = [(w, "surface_link_distractor") for w in in_words]
-    options, ans_id = build_text_mcq(rng, outlier, distractors, count=5)
+    if difficulty < 3:
+        rule = "Look for the shared category or meaning that links four of the words together—the remaining word is the odd one out."
+        in_words = rng.sample(group["words"], 4)
+        outlier = rng.choice(group["outliers"])
+        distractors = [(w, "surface_link_distractor") for w in in_words]
+        options, ans_id = build_text_mcq(rng, outlier, distractors, count=5)
+        prompt = [TextBlock(content="Four of the words below share a clear link. Which ONE word is the odd one out?")]
+        hints = [
+            "Try grouping four of the words under one shared category name.",
+            rule,
+            f"Four of these words are {group['category']}. Which one does not belong?",
+        ]
+        explanation = f"'{outlier}' is the odd one out because the other four words ({', '.join(in_words)}) are all {group['category']}."
+    else:
+        # GL "two odd ones out": five words, three share the link, two do not.
+        rule = "Find the link shared by three of the words—the two words that do not fit it are the odd ones out."
+        in_words = rng.sample(group["words"], 3)
+        odd_words = rng.sample(group["outliers"], 2)
+        display = in_words + odd_words
+        rng.shuffle(display)
+        pos = {w: i for i, w in enumerate(display)}
 
-    stem = "Four of the words below share a clear link. Which ONE word is the odd one out?"
-    hints = [
-        "Try grouping four of the words under one shared category name.",
-        rule,
-        f"Four of these words are {group['category']}. Which one does not belong?",
-    ]
-    explanation = f"'{outlier}' is the odd one out because the other four words ({', '.join(in_words)}) are all {group['category']}."
+        def pair_text(a: str, b: str) -> str:
+            first, second = sorted((a, b), key=pos.__getitem__)
+            return f"{first} and {second}"
+
+        correct = pair_text(*odd_words)
+        partial = [pair_text(o, w) for o in odd_words for w in in_words]
+        rng.shuffle(partial)
+        both_in = [pair_text(a, b) for i, a in enumerate(in_words) for b in in_words[i + 1:]]
+        rng.shuffle(both_in)
+        distractors = [(t, "partial_odd_pair") for t in partial[:3]]
+        distractors += [(t, "surface_link_distractor") for t in both_in + partial[3:]]
+        options, ans_id = build_text_mcq(rng, correct, distractors, count=5)
+        prompt = [
+            TextBlock(
+                content=(
+                    "Three of these words are linked. Which TWO words do not belong with the other three?\n\n"
+                    + ", ".join(display)
+                )
+            )
+        ]
+        hints = [
+            "Look for a group of three words that share one clear link.",
+            rule,
+            f"Three of these words are {group['category']}. Which two are left over?",
+        ]
+        explanation = (
+            f"'{odd_words[0]}' and '{odd_words[1]}' are the odd ones out because the other three words "
+            f"({', '.join(in_words)}) are all {group['category']}."
+        )
 
     q = Question(
         id=deterministic_id(skill_id, difficulty, seed),
@@ -86,7 +124,7 @@ def gen_vr_odd_one_out(
         difficulty=difficulty,
         seed=seed,
         interaction="mcq",
-        prompt=[TextBlock(content=stem)],
+        prompt=prompt,
         options=options,
         answer=ans_id,
         hints=hints,
@@ -95,6 +133,14 @@ def gen_vr_odd_one_out(
     )
     validate_question(q)
     return q
+
+
+@lru_cache(maxsize=1)
+def known_compound_words() -> frozenset[str]:
+    data = _load_word_puzzles()
+    words = {p["word"].lower() for p in data["compound_pairs"]}
+    words.update(w.lower() for w in data.get("known_compounds", []))
+    return frozenset(words)
 
 
 @register_generator("vr.compound_words")
@@ -106,25 +152,25 @@ def gen_vr_compound_words(
     rule = "Join one word from the first list directly onto one word from the second list (without changing spellings) to make one real word."
 
     all_pairs = _load_word_puzzles()["compound_pairs"]
-    valid_words = {p["word"].lower() for p in all_pairs}
+    valid_words = known_compound_words()
     pool = [p for p in all_pairs if p["level"] <= difficulty]
     target = rng.choice(pool)
 
-    # Pick 2 distractor left halves and 2 distractor right halves that do NOT form another valid compound
-    other_lefts = [p["left"] for p in all_pairs if p["left"] != target["left"]]
-    other_rights = [p["right"] for p in all_pairs if p["right"] != target["right"]]
+    # Every left x right pairing shown in the lists, other than the target, must not form a real word.
+    other_lefts = sorted({p["left"] for p in all_pairs} - {target["left"]})
+    other_rights = sorted({p["right"] for p in all_pairs} - {target["right"]})
     rng.shuffle(other_lefts)
     rng.shuffle(other_rights)
 
     chosen_lefts = [target["left"]]
     chosen_rights = [target["right"]]
     for w in other_lefts:
-        if w not in chosen_lefts and (w + target["right"]).lower() not in valid_words:
+        if (w + target["right"]).lower() not in valid_words:
             chosen_lefts.append(w)
         if len(chosen_lefts) == 3:
             break
     for w in other_rights:
-        if w not in chosen_rights and all((lf + w).lower() not in valid_words for lf in chosen_lefts):
+        if all((lf + w).lower() not in valid_words for lf in chosen_lefts):
             chosen_rights.append(w)
         if len(chosen_rights) == 3:
             break
@@ -134,14 +180,13 @@ def gen_vr_compound_words(
     rng.shuffle(left_display)
     rng.shuffle(right_display)
 
-    correct_text = f"{target['left']} + {target['right']} ({target['word']})"
-    distractors: list[tuple[str, str]] = [
-        (f"{target['right']} + {target['left']}", "invalid_compound_order"),
-    ]
-    for lf in chosen_lefts:
-        for rt in chosen_rights:
-            if (lf, rt) != (target["left"], target["right"]):
-                distractors.append((f"{lf} + {rt}", "surface_link_distractor"))
+    correct_text = f"{target['left']} + {target['right']}"
+    distractors: list[tuple[str, str]] = []
+    if (target["right"] + target["left"]).lower() not in valid_words:
+        distractors.append((f"{target['right']} + {target['left']}", "invalid_compound_order"))
+    grid = [(lf, rt) for lf in chosen_lefts for rt in chosen_rights if (lf, rt) != (target["left"], target["right"])]
+    rng.shuffle(grid)
+    distractors.extend((f"{lf} + {rt}", "surface_link_distractor") for lf, rt in grid)
 
     options, ans_id = build_text_mcq(rng, correct_text, distractors, count=5)
     stem = (

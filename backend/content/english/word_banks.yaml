@@ -33,10 +33,10 @@ homophones:
   - {sentence: "The brave knight rode swiftly into the misty ___.", answer: "night", level: 2, options: ["night", "knight", "knot", "neat"], hint: "One spelling has a silent 'k' for a medieval warrior; the other means darkness.", explanation: "'Night' is the dark part of the day; 'knight' is a warrior."}
   - {sentence: "Please write your address clearly on this ___ of paper.", answer: "piece", level: 2, options: ["piece", "peace", "peas", "pace"], hint: "Remember 'a piece of pie'—the correct spelling starts with 'pie'.", explanation: "'Piece' means a portion or sheet of something; 'peace' means calm."}
   - {sentence: "The baker kneaded smooth white ___ to make sourdough loaves.", answer: "flour", level: 2, options: ["flour", "flower", "floor", "flaw"], hint: "A baker uses grain powder, not a garden plant.", explanation: "'Flour' is ground grain used in baking; 'flower' is a blossom."}
-  - {sentence: "We must ___ our violin scales every evening before the concert.", answer: "practise", level: 3, options: ["practise", "practice", "practised", "practical"], hint: "In British English, remember 'ice' is a noun (practice) and 'ise' is a verb (practise).", explanation: "In British English, 'practise' (with an 's') is the verb meaning to rehearse."}
-  - {sentence: "The train remained completely ___ at the red signal for five minutes.", answer: "stationary", level: 3, options: ["stationary", "stationery", "station", "statuary"], hint: "'Stationery' with an 'e' is for envelopes; 'stationary' with an 'a' means standing still.", explanation: "'Stationary' means not moving; 'stationery' means pens and paper."}
+  - {sentence: "We must ___ our violin scales every evening before the concert.", answer: "practise", level: 3, stretch_year: "Y5", options: ["practise", "practice", "practised", "practical"], hint: "In British English, remember 'ice' is a noun (practice) and 'ise' is a verb (practise).", explanation: "In British English, 'practise' (with an 's') is the verb meaning to rehearse."}
+  - {sentence: "The train remained completely ___ at the red signal for five minutes.", answer: "stationary", level: 3, stretch_year: "Y5", options: ["stationary", "stationery", "station", "statuary"], hint: "'Stationery' with an 'e' is for envelopes; 'stationary' with an 'a' means standing still.", explanation: "'Stationary' means not moving; 'stationery' means pens and paper."}
   - {sentence: "The heavy autumn storm did not ___ the sturdy lighthouse.", answer: "affect", level: 3, options: ["affect", "effect", "effort", "affair"], hint: "We need a verb meaning 'to influence or change'.", explanation: "'Affect' is usually the verb meaning to influence; 'effect' is usually the noun meaning result."}
-  - {sentence: "The headteacher gave us helpful ___ before the swimming gala.", answer: "advice", level: 3, options: ["advice", "advise", "advised", "device"], hint: "In British English, 'advice' (with 'c') is a noun you can give, while 'advise' (with 's') is a verb.", explanation: "'Advice' is the noun form; 'advise' is the verb."}
+  - {sentence: "The headteacher gave us helpful ___ before the swimming gala.", answer: "advice", level: 3, stretch_year: "Y5", options: ["advice", "advise", "advised", "device"], hint: "In British English, 'advice' (with 'c') is a noun you can give, while 'advise' (with 's') is a verb.", explanation: "'Advice' is the noun form; 'advise' is the verb."}
 
 word_classes:
   - {sentence: "The **golden** retriever bounded across the park.", target: "golden", answer: "Adjective", level: 1, options: ["Adjective", "Noun", "Verb", "Adverb", "Preposition"], explanation: "'Golden' describes the noun 'retriever', so it is an adjective."}
@@ -90,10 +90,10 @@ apostrophes_punctuation:
     level: 2
     answer: "After the heavy rain, bright puddles sparkled on the lane."
     distractors:
-      - ["After the heavy rain bright puddles sparkled on the lane.", "missing_speech_punctuation"]
-      - ["After, the heavy rain bright puddles sparkled on the lane.", "missing_speech_punctuation"]
+      - ["After the heavy rain bright puddles sparkled on the lane.", "misplaced_comma"]
+      - ["After, the heavy rain bright puddles sparkled on the lane.", "misplaced_comma"]
       - ["After the heavy rain, bright puddle's sparkled on the lane.", "plural_apostrophe_error"]
-      - ["After the heavy rain; bright puddles, sparkled on the lane.", "missing_speech_punctuation"]
+      - ["After the heavy rain; bright puddles, sparkled on the lane.", "misplaced_comma"]
     hint: "A fronted adverbial at the start of a sentence is followed by a single comma."
     explanation: "'After the heavy rain,' is a fronted adverbial telling when, so it needs a comma directly after it."
   - prompt: "Which sentence punctuates direct speech correctly?"

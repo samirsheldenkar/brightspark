@@ -1,6 +1,7 @@
-# 5 original UK Year 4 curated passages (150-220 words each), 4 tagged questions per passage.
+# Original UK Year 4 curated passages (fiction, non-fiction and poetry), 6 tagged questions each.
 passages:
   - id: "lantern_harbour"
+    genre: "fiction"
     title: "The Lantern at Saltwick Harbour"
     year_band: "Y4"
     paragraphs:
@@ -57,7 +58,7 @@ passages:
           - "Because Arthur is normally careful, leaving the rope behind warned Grandad something was wrong."
         explanation: "Grandad notes that Arthur never leaves his spare rope behind, suggesting something unexpected happened."
       - id: "lh_q4"
-        skill_tag: "inference"
+        skill_tag: "vocab_in_context"
         level: 3
         highlight_lines: [3]
         stem: "In paragraph 3, what does the word 'frayed' tell us about the end of the rope?"
@@ -72,12 +73,45 @@ passages:
           - "Think about what rope fibres look like when they rub against sharp rocks and snap."
           - "'Frayed' means the strands at the end are unravelled and worn."
         explanation: "In context, 'frayed' describes rope strands that are worn and unravelling where it snapped."
+      - id: "lh_q5"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [3]
+        stem: "Why did Clara hurry back toward the harbourmaster's hut with the rope?"
+        answer: "To tell someone that Arthur's boat might be in trouble."
+        distractors:
+          - ["Because it had started to rain heavily.", "over_inference"]
+          - ["To return the wooden crate to its owner.", "literal_misread"]
+          - ["To fetch Grandad's pocket watch.", "literal_misread"]
+          - ["To light the harbour lantern by herself.", "over_inference"]
+        hints:
+          - "Think about what the cut rope might mean for Arthur's boat."
+          - "Grandad said Arthur never leaves his spare rope behind."
+          - "At the end, Arthur's trawler gets home safely, so Clara's news must have helped."
+        explanation: "The cut rope suggested something had gone wrong on the Kestrel, so Clara hurried to raise the alarm; at the end Arthur's trawler returns safely."
+      - id: "lh_q6"
+        skill_tag: "summary"
+        level: 3
+        highlight_lines: [1, 2, 3]
+        stem: "Which sentence best sums up the whole passage?"
+        answer: "Clara spots a clue on the jetty and helps make sure a fisherman gets home safely."
+        distractors:
+          - ["Clara wears a yellow jacket on a misty morning.", "detail_not_main_idea"]
+          - ["Grandad teaches Clara how to tie knots.", "over_inference"]
+          - ["A wooden crate is stamped with white letters.", "detail_not_main_idea"]
+          - ["The harbour lantern is no longer used by anyone.", "literal_misread"]
+        hints:
+          - "A summary covers the beginning, middle and end, not one small detail."
+          - "Ask what Clara finds and what happens because of it."
+          - "Clara finds the cut rope, raises the alarm, and Arthur's trawler returns safely."
+        explanation: "The passage is about Clara noticing the cut rope and helping Arthur return safely; the other options are small details or not in the text."
 
   - id: "clockwork_robin"
+    genre: "fiction"
     title: "The Clockwork Robin"
     year_band: "Y4"
     paragraphs:
-      - "Inside Mr Finch's dusty repair shop on Elm Street, shelves groaned beneath antique teapots, brass compasses, and ticking grandfather clocks. Ten-year-old Noah loved visiting after school because Mr Finch let him inspect the tiny gears through a jeweller's magnifying lens. Today, however, a curious velvet box sat alone on the velvet workbench."
+      - "Inside Mr Finch's dusty repair shop on Elm Street, shelves groaned beneath antique teapots, brass compasses, and ticking grandfather clocks. Ten-year-old Noah loved visiting after school because Mr Finch let him inspect the tiny gears through a jeweller's magnifying lens. Today, however, a curious velvet box sat alone on the oak workbench."
       - "Mr Finch lifted the lid to reveal a mechanical robin no larger than a plum. Its copper feathers had dulled to dark brown, and one miniature wing hung slightly crooked. 'A lady brought this in from her attic,' Mr Finch explained, turning a silver key underneath the bird's belly. Nothing happened except a faint metallic click."
       - "Noah squinted through the lens and noticed a speck of dried candle wax jammed tightly between two golden cogs. Using a wooden toothpick, Mr Finch gently nudged the crumb free and oiled the tiny axle. On the next turn of the silver key, the little robin puffed its chest, fluttered both wings, and sang three clear, bell-like notes."
     questions:
@@ -130,7 +164,7 @@ passages:
           - "The shelves were heavily loaded with many old items."
         explanation: "'Groaned beneath' shows the shelves were weighed down by lots of heavy antique items."
       - id: "cr_q4"
-        skill_tag: "inference"
+        skill_tag: "vocab_in_context"
         level: 3
         highlight_lines: [2]
         stem: "Which word is closest in meaning to 'miniature' as used in paragraph 2?"
@@ -145,8 +179,41 @@ passages:
           - "If the whole bird is plum-sized, how big would its 'miniature wing' be?"
           - "'Miniature' means very small or tiny."
         explanation: "'Miniature' means a very small version of something—closest in meaning to 'tiny'."
+      - id: "cr_q5"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [3]
+        stem: "What does paragraph 3 suggest about Noah?"
+        answer: "He is observant and notices small details."
+        distractors:
+          - ["He is impatient and wants to go home.", "over_inference"]
+          - ["He is frightened of old machines.", "over_inference"]
+          - ["He has repaired many robins before.", "over_inference"]
+          - ["He owns the repair shop.", "literal_misread"]
+        hints:
+          - "Look at what Noah does with the magnifying lens."
+          - "He spots a tiny speck of wax that stopped the robin working."
+          - "Spotting something so small shows he looks very carefully."
+        explanation: "Noah spots a tiny speck of candle wax between the cogs, which shows he is observant."
+      - id: "cr_q6"
+        skill_tag: "summary"
+        level: 2
+        highlight_lines: [3]
+        stem: "What is paragraph 3 mainly about?"
+        answer: "Finding and fixing the problem so the robin works again."
+        distractors:
+          - ["What the shop on Elm Street sells.", "detail_not_main_idea"]
+          - ["Where the lady found the robin.", "literal_misread"]
+          - ["How a silver key is made.", "over_inference"]
+          - ["Why the robin's feathers turned brown.", "detail_not_main_idea"]
+        hints:
+          - "Read paragraph 3 and ask what happens from start to finish."
+          - "It begins with Noah spotting wax and ends with the robin singing."
+          - "The paragraph is about finding the fault and mending it."
+        explanation: "Paragraph 3 describes finding the wax, removing it and the robin singing again."
 
   - id: "hedgerow_highway"
+    genre: "non-fiction"
     title: "The Hedgerow Highway"
     year_band: "Y4"
     paragraphs:
@@ -203,7 +270,7 @@ passages:
           - "The metaphor shows hedges are busy travel routes for wildlife."
         explanation: "Comparing a hedge to a 'bustling motorway' highlights that many creatures travel along it to move safely between habitats."
       - id: "hh_q4"
-        skill_tag: "inference"
+        skill_tag: "vocab_in_context"
         level: 3
         highlight_lines: [2]
         stem: "In paragraph 2, what time of day does 'twilight' describe?"
@@ -218,8 +285,41 @@ passages:
           - "They then travel 'in a single night', so twilight comes right between daytime and night."
           - "'Twilight' is the soft dusk light just after sunset."
         explanation: "Since hedgehogs sleep in daytime and hunt through the night, 'twilight' means dusk—just as evening turns to night."
+      - id: "hh_q5"
+        skill_tag: "inference"
+        level: 1
+        highlight_lines: [1]
+        stem: "Why would small mammals be in danger without hedgerows?"
+        answer: "Owls and foxes could easily spot them in open fields."
+        distractors:
+          - ["They would have nothing to drink.", "over_inference"]
+          - ["Farmers would trim their homes in summer.", "literal_misread"]
+          - ["They would get lost in the woods.", "over_inference"]
+          - ["Hedgehogs would chase them away.", "over_inference"]
+        hints:
+          - "Read the last sentence of paragraph 1."
+          - "Think about what is out in the open fields."
+          - "Without cover, small animals can be seen by hungry owls and foxes."
+        explanation: "Paragraph 1 says that without hedgerows small mammals would have to cross open fields where owls and foxes can easily spot them."
+      - id: "hh_q6"
+        skill_tag: "summary"
+        level: 3
+        highlight_lines: [1, 2, 3]
+        stem: "Which sentence best sums up the passage?"
+        answer: "Hedgerows are important routes and homes for wildlife, and people are helping to protect them."
+        distractors:
+          - ["Hedgehogs eat beetles, caterpillars and earthworms.", "detail_not_main_idea"]
+          - ["Farmers should stop growing crops in their fields.", "over_inference"]
+          - ["Garden fences are better than hedges for wildlife.", "over_inference"]
+          - ["A hurried walker cannot see a hedgerow properly.", "detail_not_main_idea"]
+        hints:
+          - "A summary should fit all three paragraphs, not just one."
+          - "Paragraphs 1 and 2 explain why hedges matter; paragraph 3 explains how people help."
+          - "Combine those two ideas into one sentence."
+        explanation: "The passage explains why hedgerows matter to wildlife and how farmers, volunteers and gardeners protect them."
 
   - id: "canal_narrowboat"
+    genre: "fiction"
     title: "Through the Seven Locks"
     year_band: "Y4"
     paragraphs:
@@ -276,7 +376,7 @@ passages:
           - "Zara held Pip tightly to stop the excited dog jumping toward the swans."
         explanation: "Because Pip was barking excitedly at swans on the canal, Zara held onto him tightly to keep him safe."
       - id: "cn_q4"
-        skill_tag: "inference"
+        skill_tag: "vocab_in_context"
         level: 3
         highlight_lines: [2]
         stem: "In paragraph 2, what does the verb 'surged' tell us about how the water entered the lock?"
@@ -291,8 +391,41 @@ passages:
           - "Does 'surged' suggest a gentle trickle or a sudden powerful rush?"
           - "'Surged' means rushed forward suddenly with great force."
         explanation: "'Surged' conveys a strong, rapid rush of water filling the lock chamber."
+      - id: "cn_q5"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [3]
+        stem: "What does Dad's comment 'Only three locks left before tea and jam scones' suggest?"
+        answer: "The family plan to stop for a treat after the last locks."
+        distractors:
+          - ["Dad is annoyed that the locks are taking too long.", "over_inference"]
+          - ["There are only three locks on the whole canal.", "literal_misread"]
+          - ["Mum has forgotten to pack any food.", "over_inference"]
+          - ["The kettle has stopped working.", "over_inference"]
+        hints:
+          - "Think about what 'before tea and jam scones' means."
+          - "They are at lock four of seven, and Dad calls out cheerfully."
+          - "Dad is looking forward to a treat once the locks are done."
+        explanation: "Dad is counting down the remaining locks to a planned treat of tea and jam scones."
+      - id: "cn_q6"
+        skill_tag: "summary"
+        level: 3
+        highlight_lines: [2]
+        stem: "Which title would best fit paragraph 2?"
+        answer: "Rising Up Through Lock Four"
+        distractors:
+          - ["Tea Time Below Deck", "detail_not_main_idea"]
+          - ["Swans Build a Nest", "over_inference"]
+          - ["Painting the Narrowboat", "detail_not_main_idea"]
+          - ["A Drift Past the Willows", "detail_not_main_idea"]
+        hints:
+          - "A good title sums up the main event of the paragraph."
+          - "Paragraph 2 is mostly about what happens inside lock number four."
+          - "The water lifts the boat three metres higher."
+        explanation: "Paragraph 2 is mainly about the water lifting the narrowboat through lock four."
 
   - id: "roman_mosaic"
+    genre: "fiction"
     title: "The Buried Mosaic"
     year_band: "Y4"
     paragraphs:
@@ -364,4 +497,362 @@ passages:
           - "Why would someone expect 'another' plain chunk of limestone?"
           - "Because finding ordinary limestone pieces in that soil was very common."
         explanation: "The word 'another' implies Ethan and his aunt frequently encountered ordinary chunks of limestone while gardening."
+      - id: "rm_q5"
+        skill_tag: "vocab_in_context"
+        level: 2
+        highlight_lines: [3]
+        stem: "In paragraph 3, what does 'grandest' mean in 'one of the grandest towns in Roman Britain'?"
+        answer: "Most impressive and important"
+        distractors:
+          - ["Oldest and smallest", "wrong_context_meaning"]
+          - ["Most crowded and noisy", "wrong_context_meaning"]
+          - ["Coldest and wettest", "wrong_context_meaning"]
+          - ["Belonging to a grandparent", "near_sound_word"]
+        hints:
+          - "Think about why an archaeologist would be excited about this town."
+          - "'Grand' can describe something splendid, like a grand palace."
+          - "'Grandest' means the most splendid or impressive."
+        explanation: "'Grandest' means the most impressive and important, showing Corinium was a major Roman town."
+      - id: "rm_q6"
+        skill_tag: "summary"
+        level: 3
+        highlight_lines: [1, 2, 3]
+        stem: "Which sentence best sums up the passage?"
+        answer: "While gardening, Ethan uncovers part of a Roman mosaic and learns about his town's history."
+        distractors:
+          - ["Ethan and his aunt grow vegetables in Cirencester.", "detail_not_main_idea"]
+          - ["An archaeologist measures Aunt Helen's courtyard.", "literal_misread"]
+          - ["Ethan finds a live dolphin in the garden.", "over_inference"]
+          - ["Aunt Helen buys a new paintbrush and watering can.", "detail_not_main_idea"]
+        hints:
+          - "A summary should cover the beginning, middle and end."
+          - "Ask what Ethan finds and what he learns about it."
+          - "He finds a mosaic and learns it was part of the Roman town of Corinium."
+        explanation: "The passage follows Ethan finding a Roman mosaic and learning about Corinium; the other options are details or not in the text."
 
+  - id: "skomer_puffins"
+    title: "Puffins of Skomer Island"
+    year_band: "Y4"
+    genre: "non-fiction"
+    paragraphs:
+      - "Every April, thousands of Atlantic puffins return from the open sea to Skomer, a small island off the coast of Pembrokeshire in Wales. They spend the winter far out on the waves, but in spring they need dry land to raise a single chick. With their black backs, white chests and bright orange beaks, puffins are sometimes called 'clowns of the sea'."
+      - "Instead of building nests in trees, puffins dig burrows in the soft clifftop soil, using their beaks to loosen the earth and their webbed feet to kick it away. Many pairs return to exactly the same burrow year after year. Inside, the female lays one egg, and both parents take turns to keep it warm for about six weeks."
+      - "Once the chick, known as a puffling, has hatched, the parents fly out to sea to catch sand eels. A busy puffin can carry more than ten small fish crosswise in its beak at once. By late July, the pufflings are ready to leave the burrow, usually slipping away to the sea under the cover of darkness."
+    questions:
+      - id: "sp_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [1]
+        stem: "In which month do the puffins return to Skomer?"
+        answer: "April"
+        distractors:
+          - ["July", "literal_misread"]
+          - ["March", "literal_misread"]
+          - ["June", "literal_misread"]
+          - ["October", "literal_misread"]
+        hints:
+          - "Look at the very first words of paragraph 1."
+          - "Find the month mentioned before 'thousands of Atlantic puffins'."
+          - "Paragraph 1 begins 'Every April'."
+        explanation: "Paragraph 1 says 'Every April, thousands of Atlantic puffins return'."
+      - id: "sp_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [2]
+        stem: "For how long do the parents take turns to keep the egg warm?"
+        answer: "About six weeks"
+        distractors:
+          - ["About ten days", "literal_misread"]
+          - ["About six months", "literal_misread"]
+          - ["All winter", "literal_misread"]
+          - ["Until late July", "literal_misread"]
+        hints:
+          - "Look at the last sentence of paragraph 2."
+          - "Find the words 'keep it warm'."
+          - "Paragraph 2 says they keep it warm 'for about six weeks'."
+        explanation: "Paragraph 2 states both parents keep the egg warm for about six weeks."
+      - id: "sp_q3"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [3]
+        stem: "Why do the pufflings probably leave 'under the cover of darkness'?"
+        answer: "So that hungry predators are less likely to see them."
+        distractors:
+          - ["Because they are afraid of sand eels.", "over_inference"]
+          - ["Because their parents have forgotten them.", "over_inference"]
+          - ["Because the sea is warmer at night.", "over_inference"]
+          - ["Because they cannot see in daylight.", "over_inference"]
+        hints:
+          - "Think about what darkness hides."
+          - "A young bird leaving its burrow for the first time is easy to catch."
+          - "In the dark, gulls and other predators find it harder to spot them."
+        explanation: "Leaving in the dark helps the young birds stay hidden from predators."
+      - id: "sp_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [1]
+        stem: "Why do you think puffins are called 'clowns of the sea'?"
+        answer: "Their bright, colourful markings make them look funny and cheerful."
+        distractors:
+          - ["They perform tricks for visitors on Skomer.", "over_inference"]
+          - ["They live in a circus in Wales.", "over_inference"]
+          - ["They are clumsy and cannot fly.", "over_inference"]
+          - ["They only come out at night.", "literal_misread"]
+        hints:
+          - "Read the sentence just before 'clowns of the sea'."
+          - "It describes their black backs, white chests and bright orange beaks."
+          - "Clowns wear bright, colourful costumes and face paint."
+        explanation: "Their bold colours and bright orange beaks look like a clown's costume, so the nickname fits their appearance."
+      - id: "sp_q5"
+        skill_tag: "vocab_in_context"
+        level: 2
+        highlight_lines: [2]
+        stem: "In paragraph 2, what does 'burrows' mean?"
+        answer: "Holes or tunnels dug in the ground"
+        distractors:
+          - ["Nests made of twigs high in trees", "wrong_context_meaning"]
+          - ["Things that are borrowed", "near_sound_word"]
+          - ["Rocky caves under the sea", "wrong_context_meaning"]
+          - ["Piles of soft feathers", "wrong_context_meaning"]
+        hints:
+          - "Read how the puffins make them."
+          - "They loosen earth with their beaks and kick it away with their feet."
+          - "Digging into soil makes a hole or tunnel."
+        explanation: "Puffins dig into the clifftop soil, so their burrows are holes or tunnels in the ground."
+      - id: "sp_q6"
+        skill_tag: "summary"
+        level: 3
+        highlight_lines: [1, 2, 3]
+        stem: "Which sentence best sums up the passage?"
+        answer: "It explains how puffins come to Skomer each spring to raise their young."
+        distractors:
+          - ["It describes how sand eels swim in the sea.", "detail_not_main_idea"]
+          - ["It tells the story of one puffin named Puffling.", "literal_misread"]
+          - ["It explains why puffins dislike the sea.", "over_inference"]
+          - ["It lists all the birds that live in Wales.", "over_inference"]
+        hints:
+          - "A summary should fit all three paragraphs."
+          - "Paragraph 1 is about arriving, paragraph 2 about the egg, and paragraph 3 about the chick."
+          - "Together they describe the puffins' breeding season."
+        explanation: "The whole passage follows the puffins arriving in spring, laying an egg and raising a chick."
+
+  - id: "night_train_poem"
+    title: "The Night Train"
+    year_band: "Y4"
+    genre: "poetry"
+    paragraphs:
+      - "The night train hums along the track,"
+      - "Its windows glowing gold;"
+      - "It hurries past the sleeping farms,"
+      - "Through valleys dark and cold."
+      - "It whistles to the silver moon,"
+      - "It rattles over streams,"
+      - "And all the people tucked inside"
+      - "Are travelling through their dreams."
+      - "At dawn it slows beside the sea,"
+      - "Where gulls begin to cry;"
+      - "It sighs a cloud of misty steam"
+      - "And whispers its goodbye."
+    questions:
+      - id: "nt_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [2]
+        stem: "What colour are the train's windows glowing?"
+        answer: "Gold"
+        distractors:
+          - ["Silver", "literal_misread"]
+          - ["White", "literal_misread"]
+          - ["Orange", "literal_misread"]
+          - ["Yellow", "literal_misread"]
+        hints:
+          - "Look at line 2."
+          - "Find the word straight after 'glowing'."
+          - "Line 2 says 'Its windows glowing gold'."
+        explanation: "Line 2 says the windows are 'glowing gold'."
+      - id: "nt_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [9]
+        stem: "Where does the train slow down at dawn?"
+        answer: "Beside the sea"
+        distractors:
+          - ["Past the sleeping farms", "literal_misread"]
+          - ["Over the streams", "literal_misread"]
+          - ["In the cold valleys", "literal_misread"]
+          - ["Under the silver moon", "literal_misread"]
+        hints:
+          - "Find the line that mentions 'dawn'."
+          - "Look at line 9."
+          - "Line 9 says 'At dawn it slows beside the sea'."
+        explanation: "Line 9 says the train slows 'beside the sea' at dawn."
+      - id: "nt_q3"
+        skill_tag: "inference"
+        level: 2
+        highlight_lines: [7, 8]
+        stem: "What do lines 7 and 8 suggest about the passengers?"
+        answer: "They are asleep during the journey."
+        distractors:
+          - ["They are reading books about holidays.", "over_inference"]
+          - ["They are wide awake and excited.", "over_inference"]
+          - ["They are driving the train.", "literal_misread"]
+          - ["They are dreaming of becoming train drivers.", "over_inference"]
+        hints:
+          - "Read lines 7 and 8 together."
+          - "The people are 'tucked inside' and 'travelling through their dreams'."
+          - "You dream when you are asleep."
+        explanation: "Being 'tucked inside' and 'travelling through their dreams' shows the passengers are sleeping."
+      - id: "nt_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [11, 12]
+        stem: "How does the poet make the train seem alive in the last two lines?"
+        answer: "By describing it doing things people do, like sighing and whispering."
+        distractors:
+          - ["By telling us the train's name.", "literal_misread"]
+          - ["By listing the stations it stops at.", "over_inference"]
+          - ["By saying the train is made of gold.", "literal_misread"]
+          - ["By describing the driver's uniform.", "over_inference"]
+        hints:
+          - "Look at the verbs in lines 11 and 12."
+          - "The train 'sighs' and 'whispers'."
+          - "Machines do not really sigh or whisper; people do."
+        explanation: "The train 'sighs' and 'whispers its goodbye', which are things a person does, so it seems alive."
+      - id: "nt_q5"
+        skill_tag: "vocab_in_context"
+        level: 2
+        highlight_lines: [1]
+        stem: "In line 1, what does 'hums' suggest about the sound of the train?"
+        answer: "A low, steady sound"
+        distractors:
+          - ["A loud, sudden crash", "wrong_context_meaning"]
+          - ["A song with words", "wrong_context_meaning"]
+          - ["Complete silence", "wrong_context_meaning"]
+          - ["A high, sharp squeak", "wrong_context_meaning"]
+        hints:
+          - "Think about how you sound when you hum a tune."
+          - "Humming is soft and continuous."
+          - "'Hums' describes a low, steady noise."
+        explanation: "To hum is to make a low, steady sound, so the train is running smoothly and quietly."
+      - id: "nt_q6"
+        skill_tag: "summary"
+        level: 3
+        highlight_lines: [1, 5, 9]
+        stem: "What is the poem mainly about?"
+        answer: "A train's peaceful journey through the night until morning."
+        distractors:
+          - ["Gulls crying beside the sea.", "detail_not_main_idea"]
+          - ["A farmer who cannot get to sleep.", "over_inference"]
+          - ["A train that breaks down in a valley.", "over_inference"]
+          - ["The moon shining over the streams.", "detail_not_main_idea"]
+        hints:
+          - "Look at how each verse begins."
+          - "Verse 1 is at night, verse 2 is during the journey, verse 3 is at dawn."
+          - "The poem follows the whole journey."
+        explanation: "The three verses follow the train from night through the journey to dawn by the sea."
+
+  - id: "lost_library_book"
+    title: "The Book in the Bread Bin"
+    year_band: "Y4"
+    genre: "fiction"
+    paragraphs:
+      - "On Monday morning, Priya emptied her school bag onto the kitchen table for the third time. Her library book, 'The Secret of Thornbury Woods', was due back that afternoon, and Mrs Okafor, the school librarian, had reminded everyone that late books meant no new borrowing for a week. Priya's stomach twisted like a wet towel."
+      - "She retraced her steps from the weekend. On Saturday she had read in the garden hammock; on Sunday she had taken the book to Gran's flat on the bus. Her little brother, Dev, peered over the top of his cereal bowl. 'Did you look in the bread bin?' he asked. Priya rolled her eyes. Why would a book be in the bread bin?"
+      - "Then she remembered: on Sunday evening she had been reading while eating toast. She lifted the bread bin lid, and there, resting on a half-eaten loaf, was 'The Secret of Thornbury Woods', with only a few crumbs between its pages. Priya laughed, gave Dev a grateful hug and promised him the next turn on the hammock."
+    questions:
+      - id: "lb_q1"
+        skill_tag: "retrieval"
+        level: 1
+        highlight_lines: [1]
+        stem: "What was the name of the school librarian?"
+        answer: "Mrs Okafor"
+        distractors:
+          - ["Mrs Thornbury", "literal_misread"]
+          - ["Mrs Patel", "literal_misread"]
+          - ["Gran", "literal_misread"]
+          - ["Miss Woods", "literal_misread"]
+        hints:
+          - "Look in paragraph 1."
+          - "Find the words 'the school librarian'."
+          - "The name comes just before 'the school librarian'."
+        explanation: "Paragraph 1 names the librarian as Mrs Okafor."
+      - id: "lb_q2"
+        skill_tag: "retrieval"
+        level: 2
+        highlight_lines: [2]
+        stem: "Where did Priya take the book on Sunday?"
+        answer: "To Gran's flat on the bus"
+        distractors:
+          - ["To the school library", "literal_misread"]
+          - ["Into the garden hammock", "literal_misread"]
+          - ["To Thornbury Woods", "literal_misread"]
+          - ["To the bakery", "over_inference"]
+        hints:
+          - "Look in paragraph 2 where Priya retraces her steps."
+          - "Be careful: Saturday and Sunday are different."
+          - "On Sunday she took the book to Gran's flat on the bus."
+        explanation: "Paragraph 2 says that on Sunday she took the book to Gran's flat on the bus; the hammock was on Saturday."
+      - id: "lb_q3"
+        skill_tag: "inference"
+        level: 1
+        highlight_lines: [2]
+        stem: "What does 'Priya rolled her eyes' show about what she thought of Dev's idea?"
+        answer: "She thought his idea was silly."
+        distractors:
+          - ["She was very grateful for it.", "over_inference"]
+          - ["She was too sleepy to listen.", "over_inference"]
+          - ["She was frightened of the bread bin.", "over_inference"]
+          - ["She agreed with him straight away.", "over_inference"]
+        hints:
+          - "Think about when people roll their eyes."
+          - "Read the question Priya asks herself straight afterwards."
+          - "She wonders why a book would ever be in a bread bin."
+        explanation: "Rolling her eyes and asking 'Why would a book be in the bread bin?' shows she thought the idea was silly."
+      - id: "lb_q4"
+        skill_tag: "inference"
+        level: 3
+        highlight_lines: [3]
+        stem: "Why did Priya give Dev a grateful hug at the end?"
+        answer: "His idea about the bread bin turned out to be right."
+        distractors:
+          - ["He had read the book for her.", "over_inference"]
+          - ["He had made her some toast.", "over_inference"]
+          - ["He had returned the book to Mrs Okafor.", "over_inference"]
+          - ["He had given her his turn on the hammock.", "literal_misread"]
+        hints:
+          - "Where did Priya finally find the book?"
+          - "Who first mentioned that place?"
+          - "Dev suggested the bread bin, and that is where the book was."
+        explanation: "Dev suggested looking in the bread bin, and the book was there, so Priya was grateful."
+      - id: "lb_q5"
+        skill_tag: "vocab_in_context"
+        level: 3
+        highlight_lines: [1]
+        stem: "What does 'Priya's stomach twisted like a wet towel' tell us?"
+        answer: "She felt very worried and tense."
+        distractors:
+          - ["She was hungry for breakfast.", "wrong_context_meaning"]
+          - ["She had spilled water on a towel.", "wrong_context_meaning"]
+          - ["She felt sick from eating toast.", "over_inference"]
+          - ["She was excited about the weekend.", "wrong_context_meaning"]
+        hints:
+          - "This is not meant literally; think about the feeling it describes."
+          - "Her book is due back and she cannot find it."
+          - "A twisting feeling in your stomach is a sign of worry."
+        explanation: "The comparison describes the tight, twisting feeling of worry about the lost book."
+      - id: "lb_q6"
+        skill_tag: "summary"
+        level: 2
+        highlight_lines: [1, 2, 3]
+        stem: "Which title would best fit this story?"
+        answer: "Hunting for the Missing Book"
+        distractors:
+          - ["The Secret of Thornbury Woods", "literal_misread"]
+          - ["A Visit to Gran's Flat", "detail_not_main_idea"]
+          - ["The Broken Hammock", "over_inference"]
+          - ["Dev's Breakfast", "detail_not_main_idea"]
+        hints:
+          - "A good title sums up the whole story."
+          - "What is Priya trying to do from start to finish?"
+          - "She is searching for her lost library book."
+        explanation: "The story is about Priya searching for her missing library book until she finds it."

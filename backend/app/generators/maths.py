@@ -145,6 +145,7 @@ def gen_place_value_rounding(
     rng = random.Random(seed)
     skill_id = "maths.place_value_rounding"
     rule = "Look one digit to the right of the place you are rounding to—5 or more rounds up, 4 or less rounds down."
+    metadata: dict[str, Any] = {}
 
     if difficulty == 1:
         place = rng.choice([10, 100])
@@ -173,7 +174,13 @@ def gen_place_value_rounding(
             rule,
             f"Look at the digit just to the right of the {place}s column to decide whether to round up or down.",
         ]
-        explanation = f"{num:,} lies between {lower:,} and {upper:,}. Because the remainder is {rem}, it rounds to {ans:,}."
+        digit_name = "ones" if place == 10 else "tens"
+        check_digit = rem // (place // 10)
+        direction = "up" if ans == upper else "down"
+        explanation = (
+            f"{num:,} lies between {lower:,} and {upper:,}. The {digit_name} digit is {check_digit}, "
+            f"so it rounds {direction} to {ans:,}."
+        )
         options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
     elif difficulty == 2:
         if rng.random() < 0.45:
@@ -245,6 +252,8 @@ def gen_place_value_rounding(
             explanation = f"{start} − {drop} = {ans}°C (drop {start}°C to 0°C, then {drop - start}°C below zero)."
             options, ans_id = build_text_mcq(rng, f"{ans}°C", distractors, count=5)
         else:
+            # 5-digit place value is Year 5 content.
+            metadata["stretch_year"] = "Y5"
             digits = rng.sample(range(1, 10), 5)
             num = int("".join(str(d) for d in digits))
             idx = rng.choice([0, 1, 2])
@@ -284,6 +293,7 @@ def gen_place_value_rounding(
         hints=hints,
         explanation=explanation,
         rule_summary=rule,
+        metadata=metadata,
     )
     validate_question(q)
     return q
@@ -517,20 +527,41 @@ def _l_shape_svg(w_top: int, w_total: int, h_left: int, h_right: int) -> SvgBloc
     )
 
 
+def _grid_area_svg(width: int, height: int, cut_w: int, cut_h: int) -> SvgBlock:
+    """Rectilinear shape drawn as 1 cm squares; an optional top-right cut_w x cut_h block is removed."""
+    cell = 22
+    ox, oy = 20, 16
+    squares: list[str] = []
+    for row in range(height):
+        for col in range(width):
+            if cut_w and col >= width - cut_w and row < cut_h:
+                continue
+            squares.append(
+                f'<rect x="{ox + col * cell}" y="{oy + row * cell}" width="{cell}" height="{cell}" '
+                'fill="#e0f2fe" stroke="#1e293b" stroke-width="1.5"/>'
+            )
+    vb_w = ox * 2 + width * cell
+    vb_h = oy * 2 + height * cell
+    view_box = f"0 0 {vb_w} {vb_h}"
+    markup = f'<svg viewBox="{view_box}" xmlns="http://www.w3.org/2000/svg">' + "".join(squares) + "</svg>"
+    return SvgBlock(view_box=view_box, markup=markup, alt_text="Shape made of 1 cm squares on a grid")
+
+
 @register_generator("maths.perimeter_area")
 def gen_perimeter_area(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
 ) -> Question:
     rng = random.Random(seed)
     skill_id = "maths.perimeter_area"
-    rule = "Perimeter is the total distance around the outside; area is the space inside (length × width for rectangles)."
+    rule = "Perimeter is the total distance around the outside; area is the space inside, measured in squares."
+    metadata: dict[str, Any] = {}
 
     if difficulty == 1:
-        length = rng.randint(5, 14)
-        width = rng.randint(2, length - 1)
-        ask = rng.choice(["perimeter", "area"])
-        svg = _rect_svg(f"{length} cm", f"{width} cm")
+        ask = rng.choice(["perimeter", "count_squares"])
         if ask == "perimeter":
+            length = rng.randint(5, 14)
+            width = rng.randint(2, length - 1)
+            svg = _rect_svg(f"{length} cm", f"{width} cm")
             ans = 2 * (length + width)
             unit = "cm"
             stem = "Calculate the perimeter of this rectangle (diagram not to scale)."
@@ -539,8 +570,66 @@ def gen_perimeter_area(
                 rule,
                 f"Add all four sides: {length} + {width} + {length} + {width}.",
             ]
-            explanation = f"Perimeter = 2 × ({length} + {width}) = {ans} cm."
+            explanation = f"Perimeter = {length} + {width} + {length} + {width} = {ans} cm."
         else:
+            width = rng.randint(3, 8)
+            height = rng.randint(2, 5)
+            cut = rng.random() < 0.5 and width >= 4 and height >= 3
+            cut_w = rng.randint(1, width - 2) if cut else 0
+            cut_h = rng.randint(1, height - 1) if cut else 0
+            svg = _grid_area_svg(width, height, cut_w, cut_h)
+            ans = width * height - cut_w * cut_h
+            unit = "cm²"
+            stem = "Each small square is 1 cm². What is the area of this shape?"
+            hints = [
+                "Area is the number of squares that cover the shape.",
+                rule,
+                "Count the squares in each row, then add the rows together.",
+            ]
+            explanation = f"The shape covers {ans} squares, so its area is {ans} cm²."
+    elif difficulty == 2:
+        ask = rng.choice(["missing_from_perimeter", "l_perimeter"])
+        if ask == "missing_from_perimeter":
+            length = rng.randint(6, 15)
+            width = rng.randint(3, 10)
+            svg = _rect_svg(f"{length} cm", "? cm")
+            unit = "cm"
+            perim = 2 * (length + width)
+            ans = width
+            stem = f"This rectangle has a perimeter of {perim} cm and length {length} cm. What is the missing width?"
+            hints = [
+                "Half of the perimeter equals one length plus one width.",
+                rule,
+                f"Half of {perim} cm is {perim // 2} cm. Now subtract {length} cm.",
+            ]
+            explanation = f"Half perimeter = {perim // 2} cm; width = {perim // 2} − {length} = {ans} cm."
+        else:
+            w_top = rng.randint(3, 7)
+            w_right = rng.randint(3, 7)
+            w_total = w_top + w_right
+            h_right = rng.randint(3, 6)
+            h_upper = rng.randint(3, 6)
+            h_left = h_right + h_upper
+            svg = _l_shape_svg(w_top, w_total, h_left, h_right)
+            ans = 2 * (w_total + h_left)
+            unit = "cm"
+            stem = "Calculate the total perimeter of this L-shaped figure (diagram not to scale)."
+            hints = [
+                "First find the two unlabelled inner edges before adding all six sides.",
+                "Notice the horizontal steps add up to the bottom length, and the vertical steps add up to the left height!",
+                f"Inner vertical edge = {h_left} − {h_right} = {h_upper} cm; inner horizontal edge = {w_total} − {w_top} = {w_right} cm.",
+            ]
+            explanation = (
+                f"All six sides: {w_top} + {h_upper} + {w_right} + {h_right} + {w_total} + {h_left} = {ans} cm."
+            )
+    else:
+        # Area by formula (length × width) is Year 5 content.
+        metadata["stretch_year"] = "Y5"
+        ask = rng.choice(["rect_area", "missing_from_area", "l_area"])
+        if ask == "rect_area":
+            length = rng.randint(5, 14)
+            width = rng.randint(2, length - 1)
+            svg = _rect_svg(f"{length} cm", f"{width} cm")
             ans = length * width
             unit = "cm²"
             stem = "Calculate the area of this rectangle (diagram not to scale)."
@@ -550,13 +639,11 @@ def gen_perimeter_area(
                 f"Multiply length by width: {length} × {width}.",
             ]
             explanation = f"Area = {length} × {width} = {ans} cm²."
-    elif difficulty == 2:
-        length = rng.randint(6, 15)
-        width = rng.randint(3, 10)
-        ask = rng.choice(["missing_from_area", "missing_from_perimeter"])
-        svg = _rect_svg(f"{length} cm", "? cm")
-        unit = "cm"
-        if ask == "missing_from_area":
+        elif ask == "missing_from_area":
+            length = rng.randint(6, 15)
+            width = rng.randint(3, 10)
+            svg = _rect_svg(f"{length} cm", "? cm")
+            unit = "cm"
             area = length * width
             ans = width
             stem = f"This rectangle has an area of {area} cm² and length {length} cm. What is the missing width?"
@@ -567,25 +654,13 @@ def gen_perimeter_area(
             ]
             explanation = f"Width = area ÷ length = {area} ÷ {length} = {ans} cm."
         else:
-            perim = 2 * (length + width)
-            ans = width
-            stem = f"This rectangle has a perimeter of {perim} cm and length {length} cm. What is the missing width?"
-            hints = [
-                "Half of the perimeter equals one length plus one width.",
-                rule,
-                f"Half of {perim} cm is {perim // 2} cm. Now subtract {length} cm.",
-            ]
-            explanation = f"Half perimeter = {perim // 2} cm; width = {perim // 2} − {length} = {ans} cm."
-    else:
-        w_top = rng.randint(3, 7)
-        w_right = rng.randint(3, 7)
-        w_total = w_top + w_right
-        h_right = rng.randint(3, 6)
-        h_upper = rng.randint(3, 6)
-        h_left = h_right + h_upper
-        svg = _l_shape_svg(w_top, w_total, h_left, h_right)
-        ask = rng.choice(["l_area", "l_perimeter"])
-        if ask == "l_area":
+            w_top = rng.randint(3, 7)
+            w_right = rng.randint(3, 7)
+            w_total = w_top + w_right
+            h_right = rng.randint(3, 6)
+            h_upper = rng.randint(3, 6)
+            h_left = h_right + h_upper
+            svg = _l_shape_svg(w_top, w_total, h_left, h_right)
             ans = w_top * h_left + w_right * h_right
             unit = "cm²"
             stem = "Calculate the total area of this L-shaped figure (diagram not to scale)."
@@ -598,18 +673,6 @@ def gen_perimeter_area(
                 f"Left part = {w_top} × {h_left} = {w_top * h_left} cm². "
                 f"Right part = {w_right} × {h_right} = {w_right * h_right} cm². "
                 f"Total area = {ans} cm²."
-            )
-        else:
-            ans = 2 * (w_total + h_left)
-            unit = "cm"
-            stem = "Calculate the total perimeter of this L-shaped figure (diagram not to scale)."
-            hints = [
-                "First find the two unlabelled inner edges before adding all six sides.",
-                "Notice the horizontal steps add up to the bottom length, and the vertical steps add up to the left height!",
-                f"Inner vertical edge = {h_left} − {h_right} = {h_upper} cm; inner horizontal edge = {w_total} − {w_top} = {w_right} cm.",
-            ]
-            explanation = (
-                f"All six sides: {w_top} + {h_upper} + {w_right} + {h_right} + {w_total} + {h_left} = {ans} cm."
             )
 
     q = Question(
@@ -626,6 +689,7 @@ def gen_perimeter_area(
         hints=hints,
         explanation=explanation,
         rule_summary=rule,
+        metadata=metadata,
     )
     validate_question(q)
     return q
