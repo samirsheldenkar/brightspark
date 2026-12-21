@@ -58,6 +58,7 @@ export interface Question {
   prompt: ContentBlock[];
   options: Option[];
   answer?: string;
+  hints_given?: number;
   unit_label?: string | null;
   hints: string[];
   explanation?: string;
@@ -147,6 +148,7 @@ export interface GradeResponse {
   explanation?: string | null;
   distractor_tag?: string | null;
   distractor_label?: string | null;
+  can_retry: boolean;
   updated_mastery: UpdatedMasteryDTO;
 }
 
@@ -156,6 +158,12 @@ export interface ChatRequest {
   action: "hint" | "explain_mistake" | "freeform" | "generate_english";
   hint_level?: number;
   message?: string;
+}
+
+export interface ParentVerifyResponse {
+  verified: boolean;
+  token: string;
+  expires_in: number;
 }
 
 export interface RecurringMistakeDTO {

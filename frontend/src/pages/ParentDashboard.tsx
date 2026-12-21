@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { BlockRenderer } from "../components/blocks/BlockRenderer";
 import { SvgBlockView } from "../components/blocks/SvgBlockView";
-import { api } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import type {
   AttemptReplayResponse,
   ExamBoard,
@@ -22,7 +22,8 @@ import type {
   Subject,
 } from "../types/api";
 
-const PIN_STORAGE_KEY = "brightspark_parent_pin";
+const TOKEN_STORAGE_KEY = "brightspark_parent_token";
+const LEGACY_PIN_STORAGE_KEY = "brightspark_parent_pin";
 
 const SUBJECT_TITLES: Record<Subject, string> = {
   maths: "Maths",
@@ -41,8 +42,16 @@ function formatDate(iso: string): string {
   }
 }
 
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
 export function ParentDashboard() {
-  const [pin, setPin] = useState<string>(() => sessionStorage.getItem(PIN_STORAGE_KEY) ?? "");
+  const [token, setToken] = useState<string>(() => {
+    // Older builds stored the raw PIN; never keep it around.
+    sessionStorage.removeItem(LEGACY_PIN_STORAGE_KEY);
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY) ?? "";
+  });
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -50,6 +59,7 @@ export function ParentDashboard() {
   const [overview, setOverview] = useState<ParentOverviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Native <dialog> refs for Replay and Reset Confirmation
   const replayDialogRef = useRef<HTMLDialogElement>(null);
@@ -57,51 +67,80 @@ export function ParentDashboard() {
   const [replay, setReplay] = useState<AttemptReplayResponse | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
 
-  const loadOverview = useCallback(async (activePin: string) => {
-    setLoading(true);
-    try {
-      const data = await api.parentOverview(activePin);
-      setOverview(data);
-    } catch {
-      sessionStorage.removeItem(PIN_STORAGE_KEY);
-      setPin("");
-      setPinError("Session locked—please re-enter your Parent PIN.");
-    } finally {
-      setLoading(false);
-    }
+  const lock = useCallback((message: string | null) => {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    setToken("");
+    setOverview(null);
+    setPinError(message);
   }, []);
+
+  const handleActionError = useCallback(
+    (err: unknown, fallback: string) => {
+      if (err instanceof ApiError && err.status === 401) {
+        lock("Your parent session expired. Please enter your PIN again.");
+        return;
+      }
+      setErrorMsg(errorText(err, fallback));
+      window.setTimeout(() => setErrorMsg(null), 5000);
+    },
+    [lock]
+  );
+
+  const loadOverview = useCallback(
+    async (activeToken: string) => {
+      setLoading(true);
+      try {
+        const data = await api.parentOverview(activeToken);
+        setOverview(data);
+      } catch (err) {
+        handleActionError(err, "Could not load the dashboard.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [handleActionError]
+  );
 
   useEffect(() => {
     document.title = "Parent Dashboard | BrightSpark 11+";
-    if (pin) {
-      void loadOverview(pin);
+    if (token) {
+      void loadOverview(token);
     }
-  }, [pin, loadOverview]);
+  }, [token, loadOverview]);
 
   const handlePinSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setVerifying(true);
     setPinError(null);
     try {
-      await api.verifyPin(pinInput.trim());
-      sessionStorage.setItem(PIN_STORAGE_KEY, pinInput.trim());
-      setPin(pinInput.trim());
+      const res = await api.verifyPin(pinInput.trim());
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, res.token);
+      setToken(res.token);
       setPinInput("");
-    } catch {
-      setPinError("Incorrect PIN. Default PIN in .env.example is 1234.");
+    } catch (err) {
+      setPinError(errorText(err, "Could not check the PIN. Please try again."));
     } finally {
       setVerifying(false);
     }
   };
 
+  const handleLock = () => {
+    const current = token;
+    lock(null);
+    if (current) void api.logout(current).catch(() => undefined);
+  };
+
   const handleOpenReplay = async (attemptId: string) => {
-    if (!pin) return;
+    if (!token) return;
     setReplay(null);
     setReplayLoading(true);
     replayDialogRef.current?.showModal();
     try {
-      const data = await api.replayAttempt(pin, attemptId);
+      const data = await api.replayAttempt(token, attemptId);
       setReplay(data);
+    } catch (err) {
+      replayDialogRef.current?.close();
+      handleActionError(err, "Could not load that attempt.");
     } finally {
       setReplayLoading(false);
     }
@@ -110,24 +149,33 @@ export function ParentDashboard() {
   const handleUpdateSetting = async (
     patch: Partial<{ exam_board_focus: ExamBoard; difficulty_cap: number; daily_target: number }>
   ) => {
-    if (!pin) return;
-    const updated = await api.updateSettings(pin, patch);
-    setOverview((prev) => (prev ? { ...prev, settings: updated } : prev));
-    setStatusMsg("Settings saved.");
-    window.setTimeout(() => setStatusMsg(null), 2500);
+    if (!token) return;
+    try {
+      const updated = await api.updateSettings(token, patch);
+      setOverview((prev) => (prev ? { ...prev, settings: updated } : prev));
+      setStatusMsg("Settings saved.");
+      window.setTimeout(() => setStatusMsg(null), 2500);
+    } catch (err) {
+      handleActionError(err, "Could not save settings.");
+    }
   };
 
   const handleConfirmResetAll = async () => {
-    if (!pin) return;
-    await api.resetMastery(pin, "all");
-    resetDialogRef.current?.close();
-    await loadOverview(pin);
-    setStatusMsg("All skill mastery scores reset to baseline.");
-    window.setTimeout(() => setStatusMsg(null), 3000);
+    if (!token) return;
+    try {
+      await api.resetMastery(token, "all");
+      resetDialogRef.current?.close();
+      await loadOverview(token);
+      setStatusMsg("All skill mastery scores reset to baseline.");
+      window.setTimeout(() => setStatusMsg(null), 3000);
+    } catch (err) {
+      resetDialogRef.current?.close();
+      handleActionError(err, "Could not reset mastery.");
+    }
   };
 
   // ---------------- PIN GATE ----------------
-  if (!pin) {
+  if (!token) {
     return (
       <div className="min-h-screen bg-stone-50 flex flex-col">
         <header className="border-b border-stone-200 bg-white">
@@ -154,7 +202,7 @@ export function ParentDashboard() {
               </div>
               <h1 className="text-2xl font-extrabold text-slate-900">Parent Dashboard</h1>
               <p className="text-sm text-slate-600">
-                Enter your 4-digit Parent PIN to view mastery analytics and replay mistakes.
+                Enter your Parent PIN to view mastery analytics and replay mistakes.
               </p>
             </div>
 
@@ -213,11 +261,7 @@ export function ParentDashboard() {
 
           <button
             type="button"
-            onClick={() => {
-              sessionStorage.removeItem(PIN_STORAGE_KEY);
-              setPin("");
-              setOverview(null);
-            }}
+            onClick={handleLock}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-stone-200 px-4 text-sm font-bold text-slate-700 hover:bg-stone-100"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -234,6 +278,14 @@ export function ParentDashboard() {
             className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900"
           >
             {statusMsg}
+          </div>
+        )}
+        {errorMsg && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-900"
+          >
+            {errorMsg}
           </div>
         )}
 

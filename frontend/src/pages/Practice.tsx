@@ -4,8 +4,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
-  Pause,
-  Play,
   RotateCcw,
   Sparkles,
   Trophy,
@@ -15,7 +13,7 @@ import { QuestionStage } from "../components/QuestionStage";
 import { TutorDrawer, type TutorMessage } from "../components/TutorDrawer";
 import { BlockRenderer } from "../components/blocks/BlockRenderer";
 import { SvgBlockView } from "../components/blocks/SvgBlockView";
-import { api } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { streamTutorChat } from "../lib/sse";
 import type { AttemptSummary, GradeResponse, Question, SessionResponse } from "../types/api";
 
@@ -40,9 +38,8 @@ export function Practice() {
   const [hintCount, setHintCount] = useState(0);
   const questionStartRef = useRef<number>(Date.now());
 
-  // Sprint timer
+  // Sprint timer (the server enforces the deadline; this is only the on-screen countdown)
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [paused, setPaused] = useState(false);
 
   // Tutor drawer & SSE
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -70,6 +67,8 @@ export function Practice() {
       setDrawerOpen(false);
       const q = await api.nextQuestion(sid);
       setQuestion(q);
+      // A re-served question keeps the hints already given before a page refresh.
+      setHintCount(q.hints_given ?? 0);
       questionStartRef.current = Date.now();
     },
     [abortStream]
@@ -100,7 +99,11 @@ export function Practice() {
           setSecondsLeft(s.remaining_seconds);
         }
         if (s.ended_at === null) {
-          await loadNextQuestion(sessionId);
+          if (s.completed_count >= s.target_count) {
+            await finishSession(sessionId);
+          } else {
+            await loadNextQuestion(sessionId);
+          }
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load session");
@@ -113,11 +116,11 @@ export function Practice() {
       active = false;
       abortStream();
     };
-  }, [sessionId, loadNextQuestion, abortStream]);
+  }, [sessionId, loadNextQuestion, finishSession, abortStream]);
 
   // Sprint countdown timer
   useEffect(() => {
-    if (!session || session.mode !== "sprint" || session.ended_at !== null || paused) return;
+    if (!session || session.mode !== "sprint" || session.ended_at !== null) return;
     if (secondsLeft === null) return;
     if (secondsLeft <= 0) {
       if (sessionId) void finishSession(sessionId);
@@ -127,7 +130,7 @@ export function Practice() {
       setSecondsLeft((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [session, paused, secondsLeft, sessionId, finishSession]);
+  }, [session, secondsLeft, sessionId, finishSession]);
 
   const sendTutorAction = useCallback(
     async (
@@ -170,6 +173,8 @@ export function Practice() {
               setQuestion(newQ);
               setSelectedValue("");
               setGradeResult(null);
+              setHintCount(newQ.hints_given ?? 0);
+              questionStartRef.current = Date.now();
             },
             onToken: (delta) => {
               setMessages((prev) =>
@@ -188,12 +193,12 @@ export function Practice() {
         );
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
+          const note =
+            err instanceof ApiError
+              ? err.message
+              : "Oops, the tutor hiccupped. Try tapping Hint again!";
           setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMsgId && !m.content
-                ? { ...m, content: "Oops, the tutor hiccupped. Try tapping Hint again!" }
-                : m
-            )
+            prev.map((m) => (m.id === assistantMsgId && !m.content ? { ...m, content: note } : m))
           );
         }
       } finally {
@@ -234,7 +239,12 @@ export function Practice() {
         void sendTutorAction("hint", { hintLevel: nextHint });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not grade answer");
+      if (err instanceof ApiError && err.status === 409 && session.mode === "sprint") {
+        // Time ran out on the server; show the summary instead of an error.
+        await finishSession(sessionId).catch(() => undefined);
+      } else {
+        setError(err instanceof Error ? err.message : "Could not grade answer");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -242,10 +252,19 @@ export function Practice() {
 
   const handleNext = async () => {
     if (!sessionId || !session) return;
-    if (answeredCount >= session.target_count) {
-      await finishSession(sessionId);
-    } else {
-      await loadNextQuestion(sessionId);
+    try {
+      if (answeredCount >= session.target_count) {
+        await finishSession(sessionId);
+      } else {
+        await loadNextQuestion(sessionId);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        // Time is up or the target is reached: the server has closed the session.
+        await finishSession(sessionId).catch(() => undefined);
+      } else {
+        setError(err instanceof Error ? err.message : "Could not load the next question");
+      }
     }
   };
 
@@ -546,14 +565,6 @@ export function Practice() {
               <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-2 text-sm font-extrabold text-amber-950">
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 <span>{formatClock(secondsLeft)}</span>
-                <button
-                  type="button"
-                  onClick={() => setPaused((p) => !p)}
-                  aria-label={paused ? "Resume timer" : "Pause timer"}
-                  className="ml-1 rounded-lg bg-white/80 p-1 hover:bg-white"
-                >
-                  {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-                </button>
               </div>
             )}
 
@@ -585,21 +596,7 @@ export function Practice() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-        {paused ? (
-          <div className="mx-auto max-w-md rounded-3xl border border-stone-200 bg-white p-8 text-center space-y-4">
-            <h1 className="text-2xl font-extrabold text-slate-900">Sprint Paused</h1>
-            <p className="text-slate-600">Take a breather! Tap Resume whenever you&apos;re ready.</p>
-            <button
-              type="button"
-              onClick={() => setPaused(false)}
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-sky-600 px-6 font-bold text-white"
-            >
-              <Play className="h-5 w-5" aria-hidden="true" />
-              Resume Sprint
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className={drawerOpen ? "lg:col-span-8" : "lg:col-span-10 lg:col-start-2"}>
               {question && (
                 <QuestionStage
@@ -638,7 +635,6 @@ export function Practice() {
               </div>
             )}
           </div>
-        )}
       </main>
     </div>
   );

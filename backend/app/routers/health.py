@@ -1,6 +1,9 @@
 import json
+import logging
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
 from app.config import settings
@@ -10,16 +13,23 @@ from app.schemas.api import HealthResponse, LearnerSettingsDTO, SkillWithMastery
 from app.services.selector import eligible_year_bands
 
 router = APIRouter(prefix="/api", tags=["health"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/health", response_model=HealthResponse)
 def health_check(db: Session = Depends(get_session)) -> HealthResponse:
-    skills = list(db.exec(select(Skill)).all())
+    try:
+        db.exec(text("SELECT 1"))
+        skills_count = db.exec(select(func.count()).select_from(Skill)).one()
+        db_ok = True
+    except SQLAlchemyError:
+        logger.exception("Health check database probe failed")
+        skills_count, db_ok = 0, False
     return HealthResponse(
-        status="ok",
-        db_ok=True,
+        status="ok" if db_ok else "degraded",
+        db_ok=db_ok,
         llm_configured=settings.llm_configured,
-        skills_count=len(skills),
+        skills_count=skills_count,
     )
 
 
@@ -62,7 +72,7 @@ def list_skills(
 @router.get("/settings", response_model=LearnerSettingsDTO)
 def get_settings(db: Session = Depends(get_session)) -> LearnerSettingsDTO:
     row = db.get(LearnerSettings, 1)
-    seeded_bands = sorted({s.year_band for s in db.exec(select(Skill)).all()}) or ["Y4"]
+    seeded_bands = sorted(set(db.exec(select(Skill.year_band).distinct()).all())) or ["Y4"]
     if row is None:
         return LearnerSettingsDTO(
             active_year_band="Y4",

@@ -1,22 +1,33 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
 from app.config import settings
-from app.db.database import engine, init_db
+from app.db.database import engine, run_migrations
 from app.db.seed import seed_database
 from app.generators import list_generators  # ensures all generators are registered
 from app.routers import chat, health, parent, sessions
+from app.security import PinGuard, SlidingWindowLimiter, TokenStore
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+# Swagger UI loads its assets from a CDN, so it is exempt from the strict policy.
+CSP_EXEMPT_PREFIXES = ("/docs", "/redoc", "/openapi.json")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db(engine)
+    problem = settings.parent_pin_problem()
+    if problem:
+        raise RuntimeError(f"Refusing to start: {problem}")
+    run_migrations()
     _ = list_generators()
     with Session(engine) as db:
         seed_database(db)
@@ -29,14 +40,24 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
-
-    application.add_middleware(
-        CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8000"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+    application.state.chat_limiter = SlidingWindowLimiter(
+        limit=settings.chat_rate_limit_per_minute, window_seconds=60
     )
+    application.state.pin_guard = PinGuard(
+        max_failures=settings.parent_pin_max_failures,
+        lockout_seconds=settings.parent_pin_lockout_seconds,
+    )
+    application.state.parent_tokens = TokenStore(ttl_seconds=settings.parent_token_ttl_seconds)
+
+    @application.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        if not request.url.path.startswith(CSP_EXEMPT_PREFIXES):
+            response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        return response
 
     application.include_router(health.router)
     application.include_router(sessions.router)

@@ -1,11 +1,15 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.question import SessionMode, Subject, YearBand
 
 SubjectFilter = Literal["all", "maths", "english", "vr", "nvr"]
+MAX_RESPONSE_CHARS = 200
+MAX_CHAT_MESSAGE_CHARS = 500
+MAX_ID_CHARS = 64
+MAX_TIME_MS = 60 * 60 * 1000
 ExamBoard = Literal["GL", "ISEB", "mixed"]
 
 
@@ -91,10 +95,16 @@ class SessionResponse(BaseModel):
 
 
 class GradeRequest(BaseModel):
-    question_id: str
-    response: str
+    question_id: str = Field(max_length=MAX_ID_CHARS)
+    response: str = Field(max_length=MAX_RESPONSE_CHARS)
     hints_used: int = Field(default=0, ge=0, le=10)
     time_ms: int = Field(default=0, ge=0)
+
+    @field_validator("time_ms")
+    @classmethod
+    def _cap_time(cls, v: int) -> int:
+        # Tabs left open for hours should not skew pacing stats or overflow SQLite integers.
+        return min(v, MAX_TIME_MS)
 
 
 class UpdatedMasteryDTO(BaseModel):
@@ -113,15 +123,16 @@ class GradeResponse(BaseModel):
     explanation: str | None = None
     distractor_tag: str | None = None
     distractor_label: str | None = None
+    can_retry: bool = False
     updated_mastery: UpdatedMasteryDTO
 
 
 class ChatRequest(BaseModel):
-    session_id: str
-    question_id: str | None = None
+    session_id: str = Field(max_length=MAX_ID_CHARS)
+    question_id: str | None = Field(default=None, max_length=MAX_ID_CHARS)
     action: Literal["hint", "explain_mistake", "freeform", "generate_english"] = "hint"
     hint_level: int = Field(default=1, ge=1, le=3)
-    message: str | None = None
+    message: str | None = Field(default=None, max_length=MAX_CHAT_MESSAGE_CHARS)
 
 
 class RecurringMistakeDTO(BaseModel):
@@ -164,6 +175,12 @@ class AttemptReplayResponse(BaseModel):
     time_ms: int
     created_at: datetime
     question: dict[str, Any]
+
+
+class ParentVerifyResponse(BaseModel):
+    verified: bool
+    token: str
+    expires_in: int
 
 
 class ResetMasteryRequest(BaseModel):

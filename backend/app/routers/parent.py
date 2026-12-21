@@ -1,8 +1,8 @@
 import json
-from collections import Counter, defaultdict
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from sqlalchemy import case, func
 from sqlmodel import Session, select
 
 from app.config import settings
@@ -23,116 +23,154 @@ from app.schemas.api import (
     AttemptSummary,
     LearnerSettingsDTO,
     ParentOverviewResponse,
+    ParentVerifyResponse,
     RecurringMistakeDTO,
     ResetMasteryRequest,
     SubjectPacingDTO,
     UpdateSettingsRequest,
 )
+from app.security import client_key, pin_matches, raise_too_many
 
 router = APIRouter(prefix="/api/parent", tags=["parent"])
 
-
-def require_parent_pin(x_parent_pin: str | None = Header(default=None)) -> None:
-    if not x_parent_pin or x_parent_pin != settings.parent_pin:
-        raise HTTPException(status_code=401, detail="Invalid or missing parent PIN")
+SUBJECTS = ("maths", "english", "vr", "nvr")
 
 
-@router.post("/verify")
-def verify_pin(_: None = Depends(require_parent_pin)) -> dict:
-    return {"verified": True}
+def _bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return None
+    return token.strip()
+
+
+def require_parent_token(
+    request: Request, authorization: str | None = Header(default=None)
+) -> str:
+    token = _bearer_token(authorization)
+    if token is None or not request.app.state.parent_tokens.is_valid(token):
+        raise HTTPException(status_code=401, detail="Parent session expired. Enter your PIN again.")
+    return token
+
+
+@router.post("/verify", response_model=ParentVerifyResponse)
+def verify_pin(
+    request: Request, x_parent_pin: str | None = Header(default=None)
+) -> ParentVerifyResponse:
+    guard = request.app.state.pin_guard
+    key = client_key(request)
+    wait = guard.retry_after(key)
+    if wait is not None:
+        raise_too_many(wait, f"Too many wrong PINs. Try again in {int(wait // 60) + 1} minute(s).")
+    if not x_parent_pin or not pin_matches(x_parent_pin.strip(), settings.parent_pin.strip()):
+        guard.record_failure(key)
+        raise HTTPException(status_code=401, detail="Incorrect PIN.")
+    guard.record_success(key)
+    token = request.app.state.parent_tokens.issue()
+    return ParentVerifyResponse(
+        verified=True, token=token, expires_in=settings.parent_token_ttl_seconds
+    )
+
+
+@router.post("/logout")
+def logout(request: Request, token: str = Depends(require_parent_token)) -> dict:
+    request.app.state.parent_tokens.revoke(token)
+    return {"logged_out": True}
+
+
+def _attempt_summary(a: Attempt, skill_map: dict[str, Skill]) -> AttemptSummary:
+    sk = skill_map.get(a.skill_id)
+    snap = json.loads(a.question_snapshot_json)
+    return AttemptSummary(
+        id=a.id,
+        question_id=a.question_id,
+        skill_id=a.skill_id,
+        skill_title=sk.title if sk else a.skill_id,
+        subject=sk.subject if sk else "maths",
+        difficulty=a.difficulty,
+        learner_response=a.learner_response,
+        correct_answer=snap.get("answer"),
+        is_correct=a.is_correct,
+        is_retry=a.is_retry,
+        distractor_tag=a.distractor_tag,
+        distractor_label=get_distractor_label(a.distractor_tag),
+        hints_used=a.hints_used,
+        time_ms=a.time_ms,
+        created_at=a.created_at,
+    )
 
 
 @router.get("/overview", response_model=ParentOverviewResponse)
 def parent_overview(
-    _: None = Depends(require_parent_pin),
+    _: str = Depends(require_parent_token),
     db: Session = Depends(get_session),
 ) -> ParentOverviewResponse:
     learner_settings = get_settings(db)
     skills = list_skills(year_band=None, subject=None, db=db)
-    skill_map = {s.id: s for s in skills}
+    skill_rows = {s.id: s for s in db.exec(select(Skill)).all()}
+    primary = Attempt.is_retry == False
 
     cutoff = utc_now() - timedelta(days=14)
-    all_primary = list(
-        db.exec(
-            select(Attempt)
-            .where(Attempt.is_retry == False)
-            .order_by(Attempt.created_at.desc())
-        ).all()
-    )
-
-    # Top 5 recurring mistakes in the last 14 days
-    mistake_counts: Counter[str] = Counter()
-    mistake_subject: dict[str, str] = {}
-    for a in all_primary:
-        created = a.created_at.replace(tzinfo=cutoff.tzinfo) if a.created_at.tzinfo is None else a.created_at
-        if created >= cutoff and not a.is_correct and a.distractor_tag:
-            mistake_counts[a.distractor_tag] += 1
-            if a.distractor_tag not in mistake_subject and a.skill_id in skill_map:
-                mistake_subject[a.distractor_tag] = skill_map[a.skill_id].subject
-
+    mistake_rows = db.exec(
+        select(Attempt.distractor_tag, func.count(), func.min(Skill.subject))
+        .join(Skill, Skill.id == Attempt.skill_id, isouter=True)
+        .where(
+            primary,
+            Attempt.is_correct == False,
+            Attempt.distractor_tag.is_not(None),
+            Attempt.created_at >= cutoff,
+        )
+        .group_by(Attempt.distractor_tag)
+        .order_by(func.count().desc(), Attempt.distractor_tag)
+        .limit(5)
+    ).all()
     top_mistakes = [
         RecurringMistakeDTO(
             distractor_tag=tag,
             label=get_distractor_label(tag) or tag,
             count=cnt,
-            subject=mistake_subject.get(tag),
+            subject=subj,
         )
-        for tag, cnt in mistake_counts.most_common(5)
+        for tag, cnt, subj in mistake_rows
     ]
 
-    # Pacing & accuracy per subject
-    by_subject: dict[str, list[Attempt]] = defaultdict(list)
-    for a in all_primary:
-        sk = skill_map.get(a.skill_id)
-        if sk:
-            by_subject[sk.subject].append(a)
-
+    pacing_rows = db.exec(
+        select(
+            Skill.subject,
+            func.count(),
+            func.avg(Attempt.time_ms),
+            func.sum(case((Attempt.is_correct == True, 1), else_=0)),
+        )
+        .join(Skill, Skill.id == Attempt.skill_id)
+        .where(primary)
+        .group_by(Skill.subject)
+    ).all()
+    pacing = {subj: (cnt, avg_ms, correct) for subj, cnt, avg_ms, correct in pacing_rows}
     subject_pacing: list[SubjectPacingDTO] = []
-    for subj in ("maths", "english", "vr", "nvr"):
-        items = by_subject.get(subj, [])
-        if items:
-            avg_ms = int(sum(x.time_ms for x in items) / len(items))
-            acc = round(100.0 * sum(1 for x in items if x.is_correct) / len(items), 1)
-        else:
-            avg_ms = 0
-            acc = 0.0
+    for subj in SUBJECTS:
+        cnt, avg_ms, correct = pacing.get(subj, (0, 0, 0))
         subject_pacing.append(
             SubjectPacingDTO(
                 subject=subj,
-                avg_time_ms=avg_ms,
-                attempts_count=len(items),
-                accuracy_pct=acc,
+                avg_time_ms=int(avg_ms or 0),
+                attempts_count=cnt,
+                accuracy_pct=round(100.0 * (correct or 0) / cnt, 1) if cnt else 0.0,
             )
         )
 
     sessions_rows = list(
         db.exec(select(PracticeSession).order_by(PracticeSession.started_at.desc()).limit(10)).all()
     )
-    recent_sessions = [build_session_response(db, s, include_snapshots=False) for s in sessions_rows]
+    recent_sessions = [
+        build_session_response(db, s, include_snapshots=False, skill_map=skill_rows)
+        for s in sessions_rows
+    ]
 
-    recent_attempts: list[AttemptSummary] = []
-    for a in all_primary[:25]:
-        sk = skill_map.get(a.skill_id)
-        snap = json.loads(a.question_snapshot_json)
-        recent_attempts.append(
-            AttemptSummary(
-                id=a.id,
-                question_id=a.question_id,
-                skill_id=a.skill_id,
-                skill_title=sk.title if sk else a.skill_id,
-                subject=sk.subject if sk else "maths",
-                difficulty=a.difficulty,
-                learner_response=a.learner_response,
-                correct_answer=snap.get("answer"),
-                is_correct=a.is_correct,
-                is_retry=a.is_retry,
-                distractor_tag=a.distractor_tag,
-                distractor_label=get_distractor_label(a.distractor_tag),
-                hints_used=a.hints_used,
-                time_ms=a.time_ms,
-                created_at=a.created_at,
-            )
-        )
+    recent_rows = db.exec(
+        select(Attempt).where(primary).order_by(Attempt.created_at.desc()).limit(25)
+    ).all()
+    recent_attempts = [_attempt_summary(a, skill_rows) for a in recent_rows]
 
     return ParentOverviewResponse(
         settings=learner_settings,
@@ -147,7 +185,7 @@ def parent_overview(
 @router.get("/attempts/{attempt_id}", response_model=AttemptReplayResponse)
 def replay_attempt(
     attempt_id: str,
-    _: None = Depends(require_parent_pin),
+    _: str = Depends(require_parent_token),
     db: Session = Depends(get_session),
 ) -> AttemptReplayResponse:
     attempt = db.get(Attempt, attempt_id)
@@ -178,10 +216,10 @@ def replay_attempt(
 @router.patch("/settings", response_model=LearnerSettingsDTO)
 def update_settings(
     req: UpdateSettingsRequest,
-    _: None = Depends(require_parent_pin),
+    _: str = Depends(require_parent_token),
     db: Session = Depends(get_session),
 ) -> LearnerSettingsDTO:
-    seeded_bands = {s.year_band for s in db.exec(select(Skill)).all()}
+    seeded_bands = set(db.exec(select(Skill.year_band).distinct()).all())
     if req.active_year_band is not None and req.active_year_band not in seeded_bands:
         raise HTTPException(
             status_code=400,
@@ -210,7 +248,7 @@ def update_settings(
 @router.post("/reset")
 def reset_mastery(
     req: ResetMasteryRequest,
-    _: None = Depends(require_parent_pin),
+    _: str = Depends(require_parent_token),
     db: Session = Depends(get_session),
 ) -> dict:
     now = utc_now()
@@ -237,4 +275,3 @@ def reset_mastery(
         m.updated_at = now
     db.commit()
     return {"reset": "all", "count": len(rows)}
-

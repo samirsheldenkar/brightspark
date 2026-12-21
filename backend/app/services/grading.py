@@ -12,6 +12,14 @@ def _normalize_short_text(value: str) -> str:
 
 
 def _parse_numeric_value(raw: str, is_money: bool = False) -> Decimal | None:
+    value = _parse_numeric_value_unchecked(raw, is_money)
+    # Decimal accepts "NaN"/"sNaN"/"Infinity"; NaN comparisons raise InvalidOperation.
+    if value is None or not value.is_finite():
+        return None
+    return value
+
+
+def _parse_numeric_value_unchecked(raw: str, is_money: bool) -> Decimal | None:
     s = raw.strip().lower().replace(",", "")
     if not s:
         return None

@@ -138,6 +138,7 @@ export function TutorDrawer({
             id="tutor-chat-input"
             type="text"
             value={draft}
+            maxLength={500}
             disabled={streaming || disabled}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Ask why or how..."

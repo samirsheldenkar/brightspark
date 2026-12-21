@@ -39,7 +39,7 @@ const MODES: {
   {
     id: "sprint",
     title: "Sprint 5m",
-    desc: "Optional 5-minute pausable fluency burst",
+    desc: "5-minute timed fluency burst",
     icon: Timer,
   },
   {

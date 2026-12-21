@@ -56,6 +56,7 @@ class PendingQuestion(SQLModel, table=True):
     question_json: str
     created_at: datetime = Field(default_factory=utc_now)
     graded_at: datetime | None = Field(default=None)
+    hints_given: int = Field(default=0)
 
 
 class Attempt(SQLModel, table=True):

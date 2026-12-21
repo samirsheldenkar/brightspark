@@ -49,7 +49,7 @@ export function QuestionStage({
   isLastQuestion,
 }: QuestionStageProps) {
   const locked = Boolean(gradeResult) || submitting;
-  const canRetry = Boolean(gradeResult && !gradeResult.is_correct && mode === "learn");
+  const canRetry = Boolean(gradeResult && !gradeResult.is_correct && gradeResult.can_retry);
 
   return (
     <section
@@ -113,10 +113,15 @@ export function QuestionStage({
                 : "Not quite yet—let's check the clue together."}
             </p>
           </div>
-          {gradeResult.explanation && (gradeResult.is_correct || mode !== "learn") && (
+          {!gradeResult.is_correct && !canRetry && mode === "learn" && gradeResult.correct_answer && (
+            <p className="text-sm font-semibold">
+              That was your last try, so here is the answer: {gradeResult.correct_answer}.
+            </p>
+          )}
+          {gradeResult.explanation && (
             <p className="text-sm sm:text-base leading-relaxed">{gradeResult.explanation}</p>
           )}
-          {!gradeResult.is_correct && mode === "learn" && gradeResult.distractor_label && (
+          {!gradeResult.is_correct && canRetry && gradeResult.distractor_label && (
             <p className="text-sm text-rose-900">
               <strong>Clue:</strong> {gradeResult.distractor_label}.
             </p>

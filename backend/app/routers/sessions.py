@@ -1,9 +1,10 @@
 import json
 import random
 import uuid
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, update
 from sqlmodel import Session, select
 
 from app.db.database import get_session
@@ -28,9 +29,12 @@ from app.schemas.api import (
 from app.schemas.question import Question
 from app.services.grading import grade_response
 from app.services.mastery import update_skill_mastery
+from app.services.reveal import answer_revealed
 from app.services.selector import select_next_skill
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
+
+TIMER_GRACE_SECONDS = 5
 
 
 def _default_timer_seconds(mode: str, year_band: str, target_count: int) -> int | None:
@@ -41,12 +45,66 @@ def _default_timer_seconds(mode: str, year_band: str, target_count: int) -> int 
     return None
 
 
-def _ensure_utc(dt):
+def _ensure_utc(dt: datetime) -> datetime:
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
 
 
+def expire_if_timed_out(db: Session, ps: PracticeSession) -> bool:
+    """End a timed session whose clock has run out. Returns True if the session is now over."""
+    if ps.ended_at is not None:
+        return True
+    if ps.timer_seconds is None:
+        return False
+    started = _ensure_utc(ps.started_at)
+    if (utc_now() - started).total_seconds() <= ps.timer_seconds + TIMER_GRACE_SECONDS:
+        return False
+    ps.ended_at = started + timedelta(seconds=ps.timer_seconds)
+    db.commit()
+    db.refresh(ps)
+    return True
+
+
+def primary_attempt_count(db: Session, session_id: str) -> int:
+    return db.exec(
+        select(func.count())
+        .select_from(Attempt)
+        .where(Attempt.session_id == session_id, Attempt.is_retry == False)
+    ).one()
+
+
+def question_attempts(db: Session, session_id: str, question_id: str) -> list[Attempt]:
+    return list(
+        db.exec(
+            select(Attempt)
+            .where(Attempt.session_id == session_id, Attempt.question_id == question_id)
+            .order_by(Attempt.created_at.asc())
+        ).all()
+    )
+
+
+def claim_first_grade(db: Session, question_id: str, now: datetime) -> bool:
+    """Atomically mark a question graded. True only for the first caller."""
+    result = db.execute(
+        update(PendingQuestion)
+        .where(PendingQuestion.question_id == question_id, PendingQuestion.graded_at.is_(None))
+        .values(graded_at=now)
+    )
+    return result.rowcount == 1
+
+
+def client_question(q: Question, skill_title: str | None, hints_given: int) -> dict:
+    data = q.sanitize_for_client()
+    if skill_title:
+        data["skill_title"] = skill_title
+    data["hints_given"] = hints_given
+    return data
+
+
 def build_session_response(
-    db: Session, ps: PracticeSession, include_snapshots: bool = False
+    db: Session,
+    ps: PracticeSession,
+    include_snapshots: bool = False,
+    skill_map: dict[str, Skill] | None = None,
 ) -> SessionResponse:
     attempts_rows = list(
         db.exec(
@@ -55,7 +113,12 @@ def build_session_response(
             .order_by(Attempt.created_at.asc())
         ).all()
     )
-    skill_map = {s.id: s for s in db.exec(select(Skill)).all()}
+    if skill_map is None:
+        skill_map = {s.id: s for s in db.exec(select(Skill)).all()}
+    by_question: dict[str, list[Attempt]] = {}
+    for a in attempts_rows:
+        by_question.setdefault(a.question_id, []).append(a)
+
     primary_attempts = [a for a in attempts_rows if not a.is_retry]
     correct_count = sum(1 for a in primary_attempts if a.is_correct)
     avg_time = (
@@ -75,12 +138,8 @@ def build_session_response(
     summaries: list[AttemptSummary] = []
     for a in primary_attempts:
         sk = skill_map.get(a.skill_id)
-        snap_dict = json.loads(a.question_snapshot_json) if include_snapshots else None
-        correct_ans = (
-            json.loads(a.question_snapshot_json).get("answer")
-            if (ps.mode != "mock" or ps.ended_at is not None)
-            else None
-        )
+        snap = json.loads(a.question_snapshot_json)
+        revealed = answer_revealed(ps, by_question.get(a.question_id, [a]))
         summaries.append(
             AttemptSummary(
                 id=a.id,
@@ -90,7 +149,7 @@ def build_session_response(
                 subject=sk.subject if sk else "maths",
                 difficulty=a.difficulty,
                 learner_response=a.learner_response,
-                correct_answer=correct_ans,
+                correct_answer=snap.get("answer") if revealed else None,
                 is_correct=a.is_correct,
                 is_retry=a.is_retry,
                 distractor_tag=a.distractor_tag,
@@ -98,7 +157,7 @@ def build_session_response(
                 hints_used=a.hints_used,
                 time_ms=a.time_ms,
                 created_at=a.created_at,
-                question_snapshot=snap_dict,
+                question_snapshot=snap if include_snapshots else None,
             )
         )
 
@@ -118,6 +177,13 @@ def build_session_response(
         remaining_seconds=remaining,
         attempts=summaries,
     )
+
+
+def _get_session_or_404(db: Session, session_id: str) -> PracticeSession:
+    ps = db.get(PracticeSession, session_id)
+    if ps is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return ps
 
 
 @router.post("", response_model=SessionResponse)
@@ -154,56 +220,66 @@ def create_session(
 
 @router.get("/{session_id}", response_model=SessionResponse)
 def get_session_state(session_id: str, db: Session = Depends(get_session)) -> SessionResponse:
-    ps = db.get(PracticeSession, session_id)
-    if ps is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+    ps = _get_session_or_404(db, session_id)
+    expire_if_timed_out(db, ps)
     return build_session_response(db, ps, include_snapshots=ps.ended_at is not None)
 
 
 @router.get("/{session_id}/next")
 def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
-    ps = db.get(PracticeSession, session_id)
-    if ps is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+    ps = _get_session_or_404(db, session_id)
     if ps.ended_at is not None:
         raise HTTPException(status_code=400, detail="Session has already ended")
+    if expire_if_timed_out(db, ps):
+        raise HTTPException(status_code=409, detail="Time is up for this session.")
+    if primary_attempt_count(db, session_id) >= ps.target_count:
+        raise HTTPException(status_code=409, detail="Session target reached. Finish to see your summary.")
+
+    latest = db.exec(
+        select(PendingQuestion)
+        .where(PendingQuestion.session_id == session_id)
+        .order_by(PendingQuestion.created_at.desc())
+        .limit(1)
+    ).first()
+
+    # Re-serve an unanswered question so reloading the page cannot skip it.
+    if latest is not None and latest.graded_at is None:
+        q = Question.model_validate_json(latest.question_json)
+        skill = db.get(Skill, latest.skill_id)
+        return client_question(q, skill.title if skill else None, latest.hints_given)
 
     settings_row = db.get(LearnerSettings, 1)
     difficulty_cap = settings_row.difficulty_cap if settings_row else 3
-
-    # Inspect prior pending questions in this session to avoid immediate skill repeats & comprehension dupes
-    prior_pending = list(
-        db.exec(
-            select(PendingQuestion)
-            .where(PendingQuestion.session_id == session_id)
-            .order_by(PendingQuestion.created_at.desc())
-        ).all()
-    )
-    last_skill_id = prior_pending[0].skill_id if prior_pending else None
-
-    used_passage_q_ids: list[str] = []
-    last_passage_id: str | None = None
-    for pq in prior_pending:
-        try:
-            q_data = json.loads(pq.question_json)
-            meta = q_data.get("metadata") or {}
-            if "passage_question_id" in meta:
-                used_passage_q_ids.append(meta["passage_question_id"])
-            if last_passage_id is None and "passage_id" in meta:
-                last_passage_id = meta["passage_id"]
-        except json.JSONDecodeError:
-            continue
 
     skill, difficulty = select_next_skill(
         db,
         year_band=ps.year_band,
         subject_filter=ps.subject_filter,
         difficulty_cap=difficulty_cap,
-        exclude_skill_id=last_skill_id,
+        exclude_skill_id=latest.skill_id if latest else None,
     )
 
     gen_params = json.loads(skill.generator_params_json or "{}")
     if skill.id.startswith("english.comprehension"):
+        used_passage_q_ids: list[str] = []
+        last_passage_id: str | None = None
+        prior_json = db.exec(
+            select(PendingQuestion.question_json)
+            .where(
+                PendingQuestion.session_id == session_id,
+                PendingQuestion.skill_id.startswith("english.comprehension"),
+            )
+            .order_by(PendingQuestion.created_at.desc())
+        ).all()
+        for raw in prior_json:
+            try:
+                meta = json.loads(raw).get("metadata") or {}
+            except json.JSONDecodeError:
+                continue
+            if "passage_question_id" in meta:
+                used_passage_q_ids.append(meta["passage_question_id"])
+            if last_passage_id is None and "passage_id" in meta:
+                last_passage_id = meta["passage_id"]
         gen_params["exclude_question_ids"] = used_passage_q_ids
         if ps.subject_filter == "english" and last_passage_id:
             gen_params["passage_id"] = last_passage_id
@@ -224,35 +300,41 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
         )
     )
     db.commit()
-
-    sanitized = q.sanitize_for_client()
-    sanitized["skill_title"] = skill.title
-    return sanitized
+    return client_question(q, skill.title, 0)
 
 
 @router.post("/{session_id}/grade", response_model=GradeResponse)
 def grade_attempt(
     session_id: str, req: GradeRequest, db: Session = Depends(get_session)
 ) -> GradeResponse:
-    ps = db.get(PracticeSession, session_id)
-    if ps is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+    ps = _get_session_or_404(db, session_id)
+    if ps.ended_at is not None:
+        raise HTTPException(status_code=409, detail="Session has already ended.")
+    if expire_if_timed_out(db, ps):
+        raise HTTPException(status_code=409, detail="Time is up for this session.")
 
     pending = db.get(PendingQuestion, req.question_id)
     if pending is None or pending.session_id != session_id:
         raise HTTPException(status_code=404, detail="Question not found for this session")
 
     question = Question.model_validate_json(pending.question_json)
-    is_retry = pending.graded_at is not None
+    now = utc_now()
+    is_retry = not claim_first_grade(db, req.question_id, now)
+    prior = question_attempts(db, session_id, req.question_id)
 
     if is_retry and ps.mode != "learn":
+        db.rollback()
         raise HTTPException(
             status_code=409,
             detail="Question already graded in this mode; retries are only allowed in Learn mode.",
         )
+    if is_retry and answer_revealed(ps, prior):
+        db.rollback()
+        raise HTTPException(status_code=409, detail="No more tries left on this question.")
 
     is_correct, distractor_tag = grade_response(question, req.response)
-    now = utc_now()
+    # The client's count can only raise the figure; the server's count of hints served is the floor.
+    hints_used = max(req.hints_used, pending.hints_given)
 
     attempt = Attempt(
         id=str(uuid.uuid4()),
@@ -267,7 +349,7 @@ def grade_attempt(
         is_correct=is_correct,
         is_retry=is_retry,
         distractor_tag=distractor_tag,
-        hints_used=req.hints_used,
+        hints_used=hints_used,
         time_ms=req.time_ms,
         created_at=now,
     )
@@ -286,23 +368,21 @@ def grade_attempt(
         db.add(mastery)
 
     if not is_retry:
-        pending.graded_at = now
-        update_skill_mastery(mastery, is_correct=is_correct, hints_used=req.hints_used, now=now)
+        update_skill_mastery(mastery, is_correct=is_correct, hints_used=hints_used, now=now)
 
     db.commit()
     db.refresh(mastery)
 
-    withhold = (ps.mode == "mock" and ps.ended_at is None) or (
-        ps.mode == "learn" and not is_correct
-    )
+    revealed = answer_revealed(ps, [*prior, attempt])
     return GradeResponse(
         attempt_id=attempt.id,
         is_correct=is_correct,
         is_retry=is_retry,
-        correct_answer=None if withhold else question.answer,
-        explanation=None if withhold else question.explanation,
+        correct_answer=question.answer if revealed else None,
+        explanation=question.explanation if revealed else None,
         distractor_tag=distractor_tag,
         distractor_label=get_distractor_label(distractor_tag),
+        can_retry=ps.mode == "learn" and not revealed,
         updated_mastery=UpdatedMasteryDTO(
             skill_id=mastery.skill_id,
             mastery_score=mastery.mastery_score,
@@ -315,12 +395,9 @@ def grade_attempt(
 
 @router.post("/{session_id}/end", response_model=SessionResponse)
 def end_session(session_id: str, db: Session = Depends(get_session)) -> SessionResponse:
-    ps = db.get(PracticeSession, session_id)
-    if ps is None:
-        raise HTTPException(status_code=404, detail="Session not found")
-    if ps.ended_at is None:
+    ps = _get_session_or_404(db, session_id)
+    if not expire_if_timed_out(db, ps):
         ps.ended_at = utc_now()
         db.commit()
         db.refresh(ps)
     return build_session_response(db, ps, include_snapshots=True)
-

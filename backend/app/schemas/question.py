@@ -1,6 +1,37 @@
+import xml.etree.ElementTree as ET
 from typing import Any, Literal, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+SVG_NS = "{http://www.w3.org/2000/svg}"
+ALLOWED_SVG_TAGS = frozenset(
+    {"svg", "defs", "pattern", "g", "rect", "line", "circle", "ellipse", "polygon",
+     "polyline", "path", "text", "tspan"}
+)
+
+
+def validate_svg_markup(markup: str) -> str:
+    """Allow-list check: SVG is injected into the DOM as raw HTML by the frontend."""
+    try:
+        root = ET.fromstring(markup)
+    except ET.ParseError as exc:
+        raise ValueError(f"SVG markup is not well-formed: {exc}") from exc
+    for el in root.iter():
+        tag = el.tag
+        if not isinstance(tag, str) or not tag.startswith(SVG_NS):
+            raise ValueError(f"SVG element outside the SVG namespace: {tag!r}")
+        local = tag[len(SVG_NS):]
+        if local not in ALLOWED_SVG_TAGS:
+            raise ValueError(f"SVG element <{local}> is not allowed")
+        for name, value in el.attrib.items():
+            attr = name.rsplit("}", 1)[-1].lower()
+            if attr.startswith("on") or attr in ("href", "style"):
+                raise ValueError(f"SVG attribute '{attr}' is not allowed")
+            if "javascript:" in value.lower() or ("url(" in value and "url(#" not in value):
+                raise ValueError(f"SVG attribute '{attr}' has a disallowed value")
+    if root.tag != f"{SVG_NS}svg":
+        raise ValueError("SVG markup must have an <svg> root element")
+    return markup
 
 YearBand = Literal["Y4", "Y5", "Y6"]
 Subject = Literal["maths", "english", "vr", "nvr"]
@@ -26,6 +57,11 @@ class SvgBlock(BaseModel):
     view_box: str = "0 0 120 120"
     markup: str
     alt_text: str = ""
+
+    @field_validator("markup")
+    @classmethod
+    def _safe_markup(cls, v: str) -> str:
+        return validate_svg_markup(v)
 
 
 class MatrixCell(BaseModel):

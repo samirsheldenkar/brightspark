@@ -3,14 +3,15 @@ services:
     build: .
     container_name: brightspark-11plus
     ports:
-      - "8000:8000"
+      # Only this computer can reach the app. To use it from a tablet on your home network,
+      # change to "8000:8000" deliberately; anyone on that network can then open it.
+      - "127.0.0.1:8000:8000"
     env_file:
       - path: .env
         required: false
     environment:
       DATABASE_URL: sqlite:////data/brightspark.db
-      PARENT_PIN: ${PARENT_PIN:-1234}
+      PARENT_PIN: ${PARENT_PIN:?Set PARENT_PIN in .env to a private PIN (not 1234)}
     volumes:
       - ./data:/data
     restart: unless-stopped
-

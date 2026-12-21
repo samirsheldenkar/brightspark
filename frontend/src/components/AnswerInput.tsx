@@ -117,6 +117,7 @@ export function AnswerInput({
             type="text"
             inputMode={question.interaction === "numeric" ? "decimal" : "text"}
             autoComplete="off"
+            maxLength={200}
             disabled={disabled}
             value={selectedValue}
             onFocus={() => setFocused(true)}

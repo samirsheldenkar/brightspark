@@ -5,6 +5,7 @@ import type {
   HealthResponse,
   LearnerSettingsDTO,
   ParentOverviewResponse,
+  ParentVerifyResponse,
   Question,
   SessionMode,
   SessionResponse,
@@ -13,26 +14,40 @@ import type {
   YearBand,
 } from "../types/api";
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export async function errorFromResponse(res: Response): Promise<ApiError> {
+  let detail = `Request failed (${res.status})`;
+  try {
+    const body = await res.json();
+    if (typeof body?.detail === "string") detail = body.detail;
+  } catch {
+    // ignore JSON parse failure
+  }
+  return new ApiError(detail, res.status);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  });
+  const headers = new Headers(init?.headers);
+  if (init?.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const res = await fetch(path, { ...init, headers });
   if (!res.ok) {
-    let detail = `Request failed (${res.status})`;
-    try {
-      const body = await res.json();
-      if (body?.detail) detail = String(body.detail);
-    } catch {
-      // ignore JSON parse failure
-    }
-    throw new Error(detail);
+    throw await errorFromResponse(res);
   }
   return (await res.json()) as T;
 }
+
+const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export const api = {
   health: () => request<HealthResponse>("/api/health"),
@@ -52,40 +67,48 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  getSession: (sessionId: string) => request<SessionResponse>(`/api/sessions/${sessionId}`),
+  getSession: (sessionId: string) =>
+    request<SessionResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`),
 
-  nextQuestion: (sessionId: string) => request<Question>(`/api/sessions/${sessionId}/next`),
+  nextQuestion: (sessionId: string) =>
+    request<Question>(`/api/sessions/${encodeURIComponent(sessionId)}/next`),
 
   gradeAttempt: (
     sessionId: string,
     payload: { question_id: string; response: string; hints_used: number; time_ms: number }
   ) =>
-    request<GradeResponse>(`/api/sessions/${sessionId}/grade`, {
+    request<GradeResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/grade`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
 
   endSession: (sessionId: string) =>
-    request<SessionResponse>(`/api/sessions/${sessionId}/end`, { method: "POST" }),
+    request<SessionResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/end`, {
+      method: "POST",
+    }),
 
   verifyPin: (pin: string) =>
-    request<{ verified: boolean }>("/api/parent/verify", {
+    request<ParentVerifyResponse>("/api/parent/verify", {
       method: "POST",
       headers: { "X-Parent-Pin": pin },
     }),
 
-  parentOverview: (pin: string) =>
-    request<ParentOverviewResponse>("/api/parent/overview", {
-      headers: { "X-Parent-Pin": pin },
+  logout: (token: string) =>
+    request<{ logged_out: boolean }>("/api/parent/logout", {
+      method: "POST",
+      headers: bearer(token),
     }),
 
-  replayAttempt: (pin: string, attemptId: string) =>
-    request<AttemptReplayResponse>(`/api/parent/attempts/${attemptId}`, {
-      headers: { "X-Parent-Pin": pin },
+  parentOverview: (token: string) =>
+    request<ParentOverviewResponse>("/api/parent/overview", { headers: bearer(token) }),
+
+  replayAttempt: (token: string, attemptId: string) =>
+    request<AttemptReplayResponse>(`/api/parent/attempts/${encodeURIComponent(attemptId)}`, {
+      headers: bearer(token),
     }),
 
   updateSettings: (
-    pin: string,
+    token: string,
     payload: Partial<{
       active_year_band: YearBand;
       exam_board_focus: ExamBoard;
@@ -95,15 +118,14 @@ export const api = {
   ) =>
     request<LearnerSettingsDTO>("/api/parent/settings", {
       method: "PATCH",
-      headers: { "X-Parent-Pin": pin },
+      headers: bearer(token),
       body: JSON.stringify(payload),
     }),
 
-  resetMastery: (pin: string, scope: "all" | "skill", skillId?: string) =>
+  resetMastery: (token: string, scope: "all" | "skill", skillId?: string) =>
     request<{ reset: string }>("/api/parent/reset", {
       method: "POST",
-      headers: { "X-Parent-Pin": pin },
+      headers: bearer(token),
       body: JSON.stringify({ scope, skill_id: skillId }),
     }),
 };
-

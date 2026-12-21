@@ -1,4 +1,5 @@
 import type { ChatRequest, Question } from "../types/api";
+import { errorFromResponse } from "./api";
 
 export interface SseCallbacks {
   onQuestion?: (q: Question) => void;
@@ -23,8 +24,11 @@ export async function streamTutorChat(
     signal,
   });
 
-  if (!response.ok || !response.body) {
-    throw new Error(`Tutor stream failed (${response.status})`);
+  if (!response.ok) {
+    throw await errorFromResponse(response);
+  }
+  if (!response.body) {
+    throw new Error("The tutor did not send a reply.");
   }
 
   const reader = response.body.getReader();
