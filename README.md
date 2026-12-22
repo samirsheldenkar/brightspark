@@ -2,6 +2,11 @@
 
 Local-first UK 11+ exam preparation app (Python 3.12 + FastAPI + SQLite + React 19 + Tailwind CSS v4).
 
+## Documentation
+
+- **[Architectural & Technical Documentation](docs/architecture.md)** — system architecture, database schema & Alembic migrations, security/auth model, adaptive mastery engine, complete REST/SSE API reference, keyboard UX, and CI/CD pipeline.
+- **[Year 4 Curriculum Alignment & Item-by-Item Question Guide](docs/curriculum-and-question-guide.md)** — detailed breakdown of all 32 Year 4 skills (12 Maths + MTC check, 8 English, 6 Verbal Reasoning, 6 Non-Verbal & Spatial Reasoning), Level 1–3 progression, 68 diagnostic misconception tags, and external DfE KS2, GL Assessment 11+, and ISEB Common Pre-Tests references.
+
 ## Local Development (Build from Source)
 
 1. Copy `.env.example` to `.env` and set a private `PARENT_PIN` (at least 4 characters, not `1234`):
