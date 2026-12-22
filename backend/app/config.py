@@ -51,8 +51,8 @@ class Settings(BaseSettings):
             return None
         if raw.lower() in INSECURE_APP_PASSWORDS:
             return "APP_PASSWORD uses a well-known default. Choose a private password in .env."
-        if len(raw) < 4:
-            return "APP_PASSWORD must be at least 4 characters."
+        if len(raw) < 3:
+            return "APP_PASSWORD must be at least 3 characters."
         return None
 
 
