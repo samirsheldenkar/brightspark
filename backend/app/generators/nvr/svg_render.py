@@ -69,14 +69,15 @@ def _shape_primitive(kind: str, radius: float, fill_attr: str) -> str:
         )
         return f'<polygon points="{pts}" fill="{fill_attr}" stroke="{STROKE}" stroke-width="2.6" stroke-linejoin="round"/>'
     if kind == "l_shape":
-        # Asymmetric L-shape: vertical stem on left, horizontal foot extending right at bottom
+        # Clearly asymmetric L-shape (~1.8:1 long vertical stem vs short horizontal foot)
+        # so 90° rotations are visually unmistakable from horizontal/vertical mirror reflections.
         pts = (
-            f"{-r * 0.72:.1f},{-r * 0.85:.1f} "
-            f"{-r * 0.12:.1f},{-r * 0.85:.1f} "
-            f"{-r * 0.12:.1f},{r * 0.25:.1f} "
-            f"{r * 0.82:.1f},{r * 0.25:.1f} "
-            f"{r * 0.82:.1f},{r * 0.85:.1f} "
-            f"{-r * 0.72:.1f},{r * 0.85:.1f}"
+            f"{-r * 0.52:.1f},{-r * 0.95:.1f} "
+            f"{-r * 0.02:.1f},{-r * 0.95:.1f} "
+            f"{-r * 0.02:.1f},{r * 0.45:.1f} "
+            f"{r * 0.52:.1f},{r * 0.45:.1f} "
+            f"{r * 0.52:.1f},{r * 0.95:.1f} "
+            f"{-r * 0.52:.1f},{r * 0.95:.1f}"
         )
         return f'<polygon points="{pts}" fill="{fill_attr}" stroke="{STROKE}" stroke-width="2.6" stroke-linejoin="round"/>'
     raise ValueError(f"Unsupported shape kind: {kind}")

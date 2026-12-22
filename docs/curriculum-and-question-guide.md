@@ -300,7 +300,7 @@ Non-Verbal Reasoning (NVR) and Spatial Reasoning are core components of **GL Ass
 ### 5.4 `nvr.analogies` — Shape Analogies (`A → B :: C → ?`)
 - **Interaction:** `mcq` (5 SVG options) | **Prompt:** `2 × 3` `MatrixBlock` (`A → B` over `C → ?`)
 - **Level Progression:**
-  - **L1:** Single unambiguous transform (`empty ↔ solid` inversion, identical `f1 → f2` shading change, or `180°` half-turn).
+  - **L1:** Single unambiguous transform (`empty ↔ solid` inversion, identical `f1 → f2` shading change, or `90° CW` quarter-turn).
   - **L2:** Two simultaneous transforms (`count +1` + unambiguous shading inversion or `f1 → f2` change).
   - **L3:** Three simultaneous transforms (`90° CW rotation` + `empty ↔ solid` inversion + opposite-corner dot jump).
 - **Diagnostic Tags:** `partial_rule_match`, `wrong_fill_pattern`, `wrong_rotation_angle`, `wrong_rotation_direction`, `wrong_shape_count`, `wrong_dot_corner`, `wrong_shape_kind`.

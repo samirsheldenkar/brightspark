@@ -227,10 +227,12 @@ export function Practice() {
           ? `Hint ${opts?.hintLevel ?? 1}, please!`
           : "Can you explain my mistake?");
 
-      const assistantMsgId = `asst-${Date.now()}`;
+      const stamp = Date.now();
+      const userMsgId = `usr-${stamp}`;
+      const assistantMsgId = `asst-${stamp}`;
       setMessages((prev) => [
         ...prev,
-        { id: `usr-${Date.now()}`, role: "user", content: userLabel },
+        { id: userMsgId, role: "user", content: userLabel },
         { id: assistantMsgId, role: "assistant", content: "" },
       ]);
 
@@ -268,7 +270,15 @@ export function Practice() {
           controller.signal
         );
       } catch (err) {
-        if ((err as Error).name !== "AbortError") {
+        if ((err as Error).name === "AbortError") {
+          setMessages((prev) => {
+            const asst = prev.find((m) => m.id === assistantMsgId);
+            if (asst && !asst.content.trim()) {
+              return prev.filter((m) => m.id !== assistantMsgId && m.id !== userMsgId);
+            }
+            return prev;
+          });
+        } else {
           const note =
             err instanceof ApiError
               ? err.message

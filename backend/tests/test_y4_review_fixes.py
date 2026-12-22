@@ -297,3 +297,17 @@ def test_learn_retries_track_attempt_number_and_eliminated_options(client: TestC
     assert g3["max_attempts"] == 3
     assert g3["can_retry"] is False
     assert g3["eliminated_options"] == [wrong_ids[0], wrong_ids[1]]
+
+
+def test_l_shape_is_clearly_asymmetric_so_rotation_never_looks_like_reflection():
+    from app.generators.nvr.state import ShapeState
+    from app.generators.nvr.svg_render import render_shape_svg
+
+    svg = render_shape_svg(ShapeState(kind="l_shape", rotation_deg=0, fill="empty"), "test-l")
+    m = re.search(r'points="([^"]+)"', svg.markup)
+    assert m
+    coords = [tuple(map(float, pair.split(","))) for pair in m.group(1).split()]
+    width = max(x for x, _ in coords) - min(x for x, _ in coords)
+    height = max(y for _, y in coords) - min(y for _, y in coords)
+    # Height must be at least 1.6x width so a 90° turn (tall <-> wide) cannot look like a mirror flip.
+    assert height / width >= 1.6, (width, height)

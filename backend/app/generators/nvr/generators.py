@@ -541,11 +541,13 @@ def gen_nvr_analogies(
         else:
             a = ShapeState(kind=k1, rotation_deg=r1, fill=f1, count=1)
             c = ShapeState(kind=k2, rotation_deg=r2, fill=f2, count=1)
-            b, d = rotate_cw(a, 2), rotate_cw(c, 2)
-            desc = "rotates the shape by 180° (half a turn)"
+            # 90° CW is never visually identical to a horizontal/vertical reflection for any
+            # shape in ROTATABLE_SHAPES (unlike a 180° turn on symmetric triangles or arrows).
+            b, d = rotate_cw(a, 1), rotate_cw(c, 1)
+            desc = "rotates the shape 90° clockwise (a quarter turn)"
             distractors = [
-                (rotate_cw(c, 1), "wrong_rotation_angle"),
-                (rotate_ccw(c, 1), "wrong_rotation_angle"),
+                (rotate_ccw(c, 1), "wrong_rotation_direction"),
+                (rotate_cw(c, 2), "wrong_rotation_angle"),
                 (c, "wrong_rotation_angle"),
                 (invert_fill(d), "wrong_fill_pattern"),
                 (b, "wrong_shape_kind"),
