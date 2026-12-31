@@ -41,22 +41,22 @@ All 12 skills map onto the **DfE Year 4 Mathematics Programme of Study** (Number
 ---
 
 ### 2.1 `maths.times_tables_inverse` — Times Tables & Inverse Division
-- **Interaction:** `numeric` | **Exam Boards:** GL, ISEB
+- **Interaction:** `numeric` (plus fixed 3-option `<`, `=`, `>` `mcq` for relational comparisons) | **Exam Boards:** GL, ISEB
 - **Level Progression:**
   - **L1:** Core tables (`2, 3, 4, 5, 10 × 2..10`) — direct multiplication and exact inverse division.
-  - **L2:** Full upper tables (`6..12 × 3..12`) — multiplication, exact division, and missing-factor equations (`? × a = c`).
-  - **L3:** Mental 2-digit × 1-digit partitioning (`12..39 × 3..8`) and missing-divisor equations (`c ÷ ? = a`).
-- **Diagnostic Tags:** `off_by_one_table`, `wrong_operation_add_sub`, `mtc_time_out` (in MTC mode), `numeric_calculation_error`.
-- **Curriculum & 11+ Link:** DfE Y4 *Multiplication & Division* ("recall multiplication and division facts for multiplication tables up to 12 × 12"; "use place value, known and derived facts to multiply and divide mentally"). Rapid inverse-fact fluency underpins GL/ISEB multi-step arithmetic, ratios, and fractions under time pressure.
+  - **L2:** Full upper tables (`6..12 × 3..12`) — multiplication, exact division, missing-factor equations (`? × a = c`), and **relational `<, =, >` expression comparisons** without calculating (repeated addition vs. near-multiples like `8+8+8+8+8 □ 8×6−8`, `× 0`, `× 1`, and distributive splits).
+  - **L3:** Mental 2-digit × 1-digit partitioning (`12..39 × 3..8`), **multiplying three numbers together** via associative pairing (`4 × 7 × 5`), **2-digit ÷ 1-digit exact division** (`84 ÷ 4`), relational `<, =, >` comparisons, and missing-divisor equations (`c ÷ ? = a`).
+- **Diagnostic Tags:** `off_by_one_table`, `wrong_operation_add_sub`, `multiply_by_zero_error`, `relational_comparison_error`, `mtc_time_out` (in MTC mode), `numeric_calculation_error`.
+- **Curriculum & 11+ Link:** DfE Y4 *Multiplication & Division* ("recall multiplication and division facts for multiplication tables up to 12 × 12"; "use place value, known and derived facts to multiply and divide mentally, including: multiplying by 0 and 1; dividing by 1; multiplying together three numbers").
 
 ### 2.2 `maths.place_value_rounding` — Place Value & Rounding
-- **Interaction:** `mcq` (5 options) | **Exam Boards:** GL, ISEB
+- **Interaction:** `mcq` (5 options) | **Visuals:** **Number Line SVG** with evenly spaced tick pointers, two anchor values, and point `P` | **Exam Boards:** GL, ISEB
 - **Level Progression:**
-  - **L1:** Rounding 3- and 4-digit numbers (`120–4,890`) to the nearest `10` or `100`.
-  - **L2:** Rounding 4-digit numbers (`1,200–9,499`) to the nearest `1,000`, plus **Roman numerals up to 100** (`I` to `C`, including subtractive pairs `IV, IX, XL, XC`).
-  - **L3:** Counting backwards through zero with **negative temperature contexts** (e.g., Edinburgh midday to midnight drop) and **5-digit place value** (`10,000–99,999`, tagged **`Year 5 Stretch`**).
-- **Diagnostic Tags:** `rounded_wrong_direction`, `rounded_wrong_place`, `roman_numeral_order`, `wrong_operation_add_sub`.
-- **Curriculum & 11+ Link:** DfE Y4 *Number & Place Value* ("round any number to the nearest 10, 100 or 1,000"; "read Roman numerals to 100 (I to C)"; "count backwards through zero to include negative numbers"). Roman numerals and negative temperature jumps are recurring GL and ISEB question staples.
+  - **L1:** Rounding 3- and 4-digit numbers (`120–4,890`) to the nearest `10` or `100`, **number lines** (deducing step sizes of `10, 50, 100`), and **1,000 more / less**.
+  - **L2:** Rounding 4-digit numbers (`1,200–9,499`) to the nearest `1,000`, **number lines to 10,000** (unlabelled intervals of `250, 500, 1,000`, e.g., `3,500 ... P ... 9,500`), **flexible partitioning** (`4,320 = 3,000 + ? + 20`), and **Roman numerals up to 100** (`I` to `C`, including subtractive pairs `IV, IX, XL, XC`).
+  - **L3:** Counting backwards through zero with **negative temperature contexts**, **negative-crossing number lines**, and **5-digit place value** (`10,000–99,999`, tagged **`Year 5 Stretch`**).
+- **Diagnostic Tags:** `rounded_wrong_direction`, `rounded_wrong_place`, `number_line_interval_error`, `roman_numeral_order`, `wrong_operation_add_sub`, `column_regrouping_error`.
+- **Curriculum & 11+ Link:** DfE Y4 *Number & Place Value* ("find 1,000 more or less than a given number"; "identify, represent and estimate numbers using different representations"; "round any number to the nearest 10, 100 or 1,000"; "read Roman numerals to 100 (I to C)"; "count backwards through zero to include negative numbers").
 
 ### 2.3 `maths.fractions_of_amounts` — Fractions of Amounts
 - **Interaction:** `numeric` | **Exam Boards:** GL, ISEB
@@ -68,13 +68,13 @@ All 12 skills map onto the **DfE Year 4 Mathematics Programme of Study** (Number
 - **Curriculum & 11+ Link:** DfE Y4 *Fractions* ("solve problems involving increasingly harder fractions to calculate quantities, and fractions to divide quantities, including non-unit fractions where the answer is a whole number"). Two-step remainder fraction problems appear regularly on GL Maths papers.
 
 ### 2.4 `maths.elapsed_time` — Elapsed Time & Clocks
-- **Interaction:** `mcq` (5 options) | **Exam Boards:** GL, ISEB
+- **Interaction:** `mcq` (5 options) | **Visuals:** **Analogue Clock Face SVG** (hour & minute hands) | **Exam Boards:** GL, ISEB
 - **Level Progression:**
-  - **L1:** 12-hour clock forward duration in 5–15 minute steps (e.g., violin lesson start + 35 minutes).
-  - **L2:** Multi-hour journeys crossing the hour boundary and **am/pm midday transitions**.
+  - **L1:** **Reading analogue clocks** to the nearest 5 minutes (with morning/afternoon `am`/`pm` conversion) and 12-hour forward duration in 5–15 minute steps.
+  - **L2:** **Converting analogue clocks to 24-hour digital time** (afternoon/evening) and multi-hour journeys crossing the hour boundary and **am/pm midday transitions**.
   - **L3:** **24-hour timetable** multi-leg journeys (`leg 1 + stop + leg 2`).
-- **Diagnostic Tags:** `base_100_time_error` (treating 1 hour as 100 minutes), `elapsed_time_direction`, `am_pm_confusion`, `forgot_second_step`.
-- **Curriculum & 11+ Link:** DfE Y4 *Measurement* ("read, write and convert time between analogue and digital 12- and 24-hour clocks"; "solve problems involving converting from hours to minutes"). Timetable/journey-duration questions are among the highest-frequency 11+ Maths word problems.
+- **Diagnostic Tags:** `analogue_clock_hand_error`, `base_100_time_error` (treating 1 hour as 100 minutes), `elapsed_time_direction`, `am_pm_confusion`, `forgot_second_step`.
+- **Curriculum & 11+ Link:** DfE Y4 *Measurement* ("read, write and convert time between analogue and digital 12- and 24-hour clocks"; "solve problems involving converting from hours to minutes"). Timetable and clock-conversion questions are among the highest-frequency 11+ Maths items.
 
 ### 2.5 `maths.perimeter_area` — Perimeter & Area
 - **Interaction:** `numeric` (`cm` / `cm²` unit badge) | **Visuals:** Programmatic rectangle, 1 cm² rectilinear grid, and L-shape SVGs | **Exam Boards:** GL, ISEB
@@ -95,22 +95,22 @@ All 12 skills map onto the **DfE Year 4 Mathematics Programme of Study** (Number
 - **Curriculum & 11+ Link:** DfE Y4 *Measurement* ("estimate, compare and calculate different measures, including money in pounds and pence"). Multi-buy value comparisons are classic GL & ISEB 11+ worded problems.
 
 ### 2.7 `maths.four_operations` — Four Operations & Correspondence
-- **Interaction:** `numeric` | **Exam Boards:** GL, ISEB
+- **Interaction:** `numeric` (plus 5-option `mcq` for reversed-`=` missing-number facts) | **Visuals:** White Rose / Atom style **Bar Model SVG** (part–whole, equal-parts & three-part) | **Exam Boards:** GL, ISEB
 - **Level Progression:**
-  - **L1:** Formal **4-digit column addition**, **4-digit column subtraction** (with regrouping/exchanging), and **factor pairs** (`f1 × ? = n`).
-  - **L2:** **3-digit × 1-digit short multiplication**, **inverse-operation checks** (`if A + B = C, what is C − A?`), and **missing-digit column puzzles** (`□` in tens column).
-  - **L3:** **Correspondence / combination problems** (e.g., *"5 hats × 4 scarves = 20 outfits"*) and two-step hall-seating problems (`rows × per_row ± extra`).
-- **Diagnostic Tags:** `column_regrouping_error`, `forgot_second_step`, `wrong_operation_add_sub`, `numeric_calculation_error`.
-- **Curriculum & 11+ Link:** DfE Y4 *Addition & Subtraction* (up to 4 digits, inverse checks, two-step problems) and *Multiplication & Division* ("recognise and use factor pairs", "multiply two-digit and three-digit numbers by a one-digit number using formal written layout", "solve integer scaling problems and harder correspondence problems such as *n* objects are connected to *m* objects").
+  - **L1:** Formal **4-digit column addition/subtraction**, **mental & 1-step contextual subtraction** of multiples of 10 (`178 − 50`, `626 − 50`), **reversed-equals missing-number facts** (`30 = 90 − ?`, `80 = ? + 30`), **part–whole bar models**, and **factor pairs** (`f1 × ? = n`).
+  - **L2:** **3-digit × 1-digit short multiplication**, **mental addition/subtraction using rounding & compensation** (`347 + 199`, `512 − 99`), **equal-parts multiplicative bar models**, **3-digit reversed-equals equations** (`240 = 610 − ?`), **inverse-operation checks**, and **missing-digit column puzzles** (`□`).
+  - **L3:** **Correspondence / combination problems** (e.g., *"5 hats × 4 scarves = 20 outfits"*), **three-part two-step bar models**, and two-step hall-seating problems (`rows × per_row ± extra`).
+- **Diagnostic Tags:** `column_regrouping_error`, `reversed_equals_error`, `bar_model_part_whole_error`, `compensation_adjustment_error`, `forgot_second_step`, `wrong_operation_add_sub`, `numeric_calculation_error`.
+- **Curriculum & 11+ Link:** DfE Y4 *Addition & Subtraction* (up to 4 digits, inverse checks, two-step problems) and *Multiplication & Division* ("recognise and use factor pairs", "multiply two-digit and three-digit numbers by a one-digit number using formal written layout", "solve integer scaling problems and harder correspondence problems").
 
 ### 2.8 `maths.fractions_decimals` — Fractions & Decimals
 - **Interaction:** `mcq` (5 options) | **Visuals:** Two-row **Fraction Wall SVG** | **Exam Boards:** GL, ISEB
 - **Level Progression:**
   - **L1:** Equivalent fractions using a fraction-wall SVG (`a/b = ?/d`), plus **bidirectional fraction ↔ decimal conversion** for tenths (`1/10–9/10`), hundredths (`1/100–99/100`), and key Year 4 facts (`1/4 = 0.25`, `1/2 = 0.5`, `3/4 = 0.75`) with plausible simple-fraction & place-value distractors.
-  - **L2:** Adding & subtracting **same-denominator fractions** (including > 1 improper results) and **dividing 1- or 2-digit numbers by 10 and 100** into tenths/hundredths.
-  - **L3:** Comparing 2-decimal-place numbers (targeting the classic Year 4 misconception `3.39 > 3.4`), rounding 1-decimal-place numbers to the nearest whole number, and **decimal money addition & change** with regrouping across `£1.00`.
-- **Diagnostic Tags:** `equivalent_fraction_error`, `decimal_place_value_error`, `column_regrouping_error`, `money_pounds_pence_error`, `wrong_change_subtraction`, `wrong_operation_add_sub`.
-- **Curriculum & 11+ Link:** DfE Y4 *Fractions (including Decimals)* — covers every statutory Year 4 bullet (equivalent fraction families, add/subtract same denominator, tenths/hundredths, ÷10 and ÷100, decimal equivalents of ¼, ½, ¾, round 1dp, compare up to 2dp, solve simple measure and money problems involving fractions and decimals to 2dp).
+  - **L2:** Adding & subtracting **same-denominator fractions**, **subtracting a fraction from 1 whole** (`1 − 3/8 = 5/8`), and **dividing 1- or 2-digit numbers by 10 and 100** into tenths/hundredths.
+  - **L3:** Comparing 2-decimal-place numbers (targeting `3.39 > 3.4`), **making 1 whole with hundredths** (`0.63 + ? = 1`, targeting `0.47`), rounding 1-decimal-place numbers to the nearest whole number, and **decimal money addition & change** with regrouping across `£1.00`.
+- **Diagnostic Tags:** `equivalent_fraction_error`, `decimal_place_value_error`, `decimal_bond_to_one_error`, `column_regrouping_error`, `money_pounds_pence_error`, `wrong_change_subtraction`, `wrong_operation_add_sub`.
+- **Curriculum & 11+ Link:** DfE Y4 *Fractions (including Decimals)* — covers every statutory Year 4 bullet (equivalent fraction families, add/subtract same denominator, tenths/hundredths, ÷10 and ÷100, decimal equivalents of ¼, ½, ¾, bonds to 1 whole, round 1dp, compare up to 2dp, solve simple measure and money problems involving fractions and decimals to 2dp).
 
 ### 2.9 `maths.measures_conversion` — Measures & Unit Conversion
 - **Interaction:** `numeric` (unit-tolerant grading) | **Visuals:** **Measuring Jug Scale SVG** | **Exam Boards:** GL, ISEB
@@ -327,8 +327,8 @@ Non-Verbal Reasoning (NVR) and Spatial Reasoning are core components of **GL Ass
 
 ## 6. Diagnostic Distractor Taxonomy
 
-Every wrong option across all 32 skills maps to one of **68 registered misconception tags** in `backend/content/distractors.yaml`. The Parent Dashboard aggregates the top 5 recurring tags over the past 14 days (primary attempts only) so parents see actionable learning gaps rather than raw percentages — for example:
-- **Maths (28 tags):** `base_100_time_error`, `swapped_xy_coordinates`, `column_regrouping_error`, `decimal_place_value_error`, `angle_size_order_error`, `translated_not_reflected`, `mtc_time_out`, `perimeter_area_confusion`, `unit_fraction_only`, etc.
+Every wrong option across all 32 skills maps to one of **76 registered misconception tags** in `backend/content/distractors.yaml`. The Parent Dashboard aggregates the top 5 recurring tags over the past 14 days (primary attempts only) so parents see actionable learning gaps rather than raw percentages — for example:
+- **Maths (36 tags):** `number_line_interval_error`, `reversed_equals_error`, `multiply_by_zero_error`, `relational_comparison_error`, `bar_model_part_whole_error`, `compensation_adjustment_error`, `analogue_clock_hand_error`, `decimal_bond_to_one_error`, `base_100_time_error`, `swapped_xy_coordinates`, `column_regrouping_error`, `decimal_place_value_error`, `angle_size_order_error`, `translated_not_reflected`, `mtc_time_out`, `perimeter_area_confusion`, `unit_fraction_only`, etc.
 - **English (19 tags):** `opposite_meaning_trap`, `homophone_confusion`, `plural_apostrophe_error`, `contraction_vs_possession`, `missed_spelling_mistake`, `non_standard_verb_form`, `a_an_sound_rule`, `ambiguous_pronoun`, `over_inference`, `detail_not_main_idea`, etc.
 - **Verbal Reasoning (9 tags):** `wrong_shift_direction`, `off_by_one_shift`, `ignored_alternating_rule`, `constant_vs_doubling`, `tracked_only_one_letter`, `partial_odd_pair`, `invalid_compound_order`, `partial_word_match`, `surface_link_distractor`.
 - **Non-Verbal & Spatial (12 tags):** `mirror_flip_decoy`, `partial_rule_match`, `wrong_rotation_direction`, `wrong_mirror_axis`, `rotation_instead_of_reflection`, `wrong_fill_pattern`, `wrong_dot_corner`, etc.

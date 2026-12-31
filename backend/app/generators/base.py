@@ -87,10 +87,10 @@ def build_text_mcq(
 
 
 def build_fixed_mcq(entries: list[tuple[str, str | None]]) -> tuple[list[Option], str]:
-    """Build options in the given order (for formats such as GL Spot the Mistake, where
-    option letters must match the labelled segments). Exactly one entry has tag None."""
-    if len(entries) not in (4, 5) or sum(1 for _, tag in entries if tag is None) != 1:
-        raise ValueError("Fixed-order MCQ needs 4-5 entries with exactly one correct answer")
+    """Build options in the given order (for formats such as GL Spot the Mistake or
+    relational < / = / > comparisons). Exactly one entry has tag None."""
+    if len(entries) not in (3, 4, 5) or sum(1 for _, tag in entries if tag is None) != 1:
+        raise ValueError("Fixed-order MCQ needs 3-5 entries with exactly one correct answer")
     labels = ["A", "B", "C", "D", "E"]
     options = [
         Option(id=label, content=TextBlock(content=text), distractor_tag=tag)
@@ -141,7 +141,13 @@ def validate_question(q: Question) -> None:
             raise ValueError(f"{q.skill_id}: above-band (stretch_year) content is only allowed at difficulty 3")
 
     if q.interaction == "mcq":
-        if len(q.options) not in (4, 5):
+        is_relational_3 = (
+            len(q.options) == 3
+            and all(isinstance(o.content, TextBlock) for o in q.options)
+            and {o.content.content.strip() for o in q.options if isinstance(o.content, TextBlock)}
+            == {"<", "=", ">"}
+        )
+        if len(q.options) not in (4, 5) and not is_relational_3:
             raise ValueError(f"{q.skill_id}: MCQ must have 4 or 5 options, got {len(q.options)}")
         expected_ids = ["A", "B", "C", "D", "E"][: len(q.options)]
         actual_ids = [o.id for o in q.options]

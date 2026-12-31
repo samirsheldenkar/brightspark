@@ -1,7 +1,9 @@
+import math
 import random
 from typing import Any
 
 from app.generators.base import (
+    build_fixed_mcq,
     build_text_mcq,
     deterministic_id,
     register_generator,
@@ -61,6 +63,91 @@ def _gen_mtc_item(
     return q
 
 
+def _gen_relational_comparison(
+    rng: random.Random, skill_id: str, difficulty: int, seed: int, rule: str
+) -> Question:
+    """Compare two arithmetic expressions with <, =, or > without full calculation."""
+    n = rng.randint(3, 12)
+    kind = rng.choice(["repeated_add_near_mult", "zero_mult", "one_mult", "distributive"])
+    if kind == "repeated_add_near_mult":
+        k = rng.randint(3, 6)
+        delta = rng.choice([-1, 0, 1])  # left has k copies; right has (k + 1)*n - n + delta*n
+        lhs_expr = " + ".join([str(n)] * k)
+        if delta == 0:
+            rhs_expr = f"{n} × {k + 1} − {n}"
+            lhs_val, rhs_val = k * n, k * n
+            why = f"both sides equal {k} lots of {n} ({k} × {n} = {lhs_val})"
+        elif delta == 1:
+            rhs_expr = f"{n} × {k} + {n}"
+            lhs_val, rhs_val = k * n, (k + 1) * n
+            why = f"the left side is {k} lots of {n}, while the right side is {k + 1} lots of {n}"
+        else:
+            rhs_expr = f"{n} × {k + 1} − {2 * n}"
+            lhs_val, rhs_val = k * n, (k - 1) * n
+            why = f"the left side is {k} lots of {n}, while the right side is {k - 1} lots of {n}"
+        tag_wrong = "relational_comparison_error"
+    elif kind == "zero_mult":
+        k = rng.randint(2, 4)
+        rhs_k = rng.choice([k - 1, k, k + 1])
+        lhs_expr = " + ".join([str(n)] * k) + f" + ({n} × 0)"
+        rhs_expr = f"{rhs_k} × {n}"
+        lhs_val, rhs_val = k * n, rhs_k * n
+        why = f"{n} × 0 = 0, so the left side is just {k} lots of {n} ({lhs_val}), compared with {rhs_k} lots of {n} ({rhs_val})"
+        tag_wrong = "multiply_by_zero_error"
+    elif kind == "one_mult":
+        k = rng.randint(2, 5)
+        rhs_k = rng.choice([k - 1, k, k + 1])
+        lhs_expr = f"{k} × {n} × 1"
+        rhs_expr = f"{rhs_k} × {n} + ({n} × 0)"
+        lhs_val, rhs_val = k * n, rhs_k * n
+        why = f"multiplying by 1 keeps the value unchanged and {n} × 0 = 0, so we compare {k} × {n} with {rhs_k} × {n}"
+        tag_wrong = "multiply_by_zero_error"
+    else:
+        a = rng.randint(2, 6)
+        b = rng.randint(2, 5)
+        shift = rng.choice([-1, 0, 1])
+        lhs_expr = f"({a} × {n}) + ({b} × {n})"
+        rhs_expr = f"{a + b + shift} × {n}"
+        lhs_val, rhs_val = (a + b) * n, (a + b + shift) * n
+        why = f"{a} lots of {n} plus {b} lots of {n} makes {a + b} lots of {n}, compared with {a + b + shift} lots of {n}"
+        tag_wrong = "relational_comparison_error"
+
+    if rng.random() < 0.5:
+        lhs_expr, rhs_expr = rhs_expr, lhs_expr
+        lhs_val, rhs_val = rhs_val, lhs_val
+
+    sym = "<" if lhs_val < rhs_val else (">" if lhs_val > rhs_val else "=")
+    entries = [(s, None if s == sym else tag_wrong) for s in ("<", "=", ">")]
+    options, ans_id = build_fixed_mcq(entries)
+    stem = (
+        "Complete the statement below using <, = or >. You do not need to calculate each side:\n\n"
+        f"{lhs_expr}   □   {rhs_expr}"
+    )
+    hints = [
+        f"Count how many lots of {n} are on each side instead of multiplying everything out.",
+        "Remember: any number multiplied by 0 equals 0, and any number multiplied by 1 stays the same.",
+        f"Compare the number of {n}s on the left ({lhs_val // n}) with the right ({rhs_val // n}).",
+    ]
+    explanation = f"The correct symbol is '{sym}' because {why}."
+    q = Question(
+        id=deterministic_id(skill_id, difficulty, seed),
+        skill_id=skill_id,
+        subject="maths",
+        year_band="Y4",
+        difficulty=difficulty,
+        seed=seed,
+        interaction="mcq",
+        prompt=[TextBlock(content=stem)],
+        options=options,
+        answer=ans_id,
+        hints=hints,
+        explanation=explanation,
+        rule_summary=rule,
+    )
+    validate_question(q)
+    return q
+
+
 @register_generator("maths.times_tables_inverse")
 def gen_times_tables_inverse(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -95,10 +182,12 @@ def gen_times_tables_inverse(
             ]
             explanation = f"Since {a} × {b} = {product}, {product} ÷ {a} = {b}."
     elif difficulty == 2:
+        variant = rng.choice(["div", "missing_factor", "mul", "relational"])
+        if variant == "relational":
+            return _gen_relational_comparison(rng, skill_id, difficulty, seed, rule)
         a = rng.randint(6, 12)
         b = rng.randint(3, 12)
         product = a * b
-        variant = rng.choice(["div", "missing_factor", "mul"])
         if variant == "div":
             stem = f"Calculate: {product} ÷ {a} ="
             ans = b
@@ -127,7 +216,9 @@ def gen_times_tables_inverse(
             ]
             explanation = f"{a} × {b} = {product}."
     else:
-        variant = rng.choice(["two_digit_mul", "missing_div"])
+        variant = rng.choice(["two_digit_mul", "missing_div", "three_numbers", "div_2digit", "relational"])
+        if variant == "relational":
+            return _gen_relational_comparison(rng, skill_id, difficulty, seed, rule)
         if variant == "two_digit_mul":
             tens = rng.randint(1, 3) * 10
             ones = rng.randint(2, 9)
@@ -141,6 +232,34 @@ def gen_times_tables_inverse(
                 f"First work out {tens} × {m} = {tens * m}, then add {ones} × {m}.",
             ]
             explanation = f"{tens} × {m} = {tens * m} and {ones} × {m} = {ones * m}; {tens * m} + {ones * m} = {ans}."
+        elif variant == "three_numbers":
+            # DfE Y4: multiply together three numbers using convenient associative pairs
+            p1, p2 = rng.choice([(2, 5), (4, 5), (5, 6), (5, 8), (2, 15)])
+            third = rng.randint(3, 9)
+            factors = [p1, third, p2]
+            rng.shuffle(factors)
+            ans = p1 * p2 * third
+            stem = f"Multiply these three numbers together:  {factors[0]} × {factors[1]} × {factors[2]} ="
+            hints = [
+                "Multiplication can be done in any order—pair two numbers that make a tidy multiple of 10 first.",
+                f"Notice that {p1} × {p2} = {p1 * p2}.",
+                f"Now multiply {p1 * p2} × {third}.",
+            ]
+            explanation = f"Reordering gives ({p1} × {p2}) × {third} = {p1 * p2} × {third} = {ans}."
+        elif variant == "div_2digit":
+            divisor = rng.choice([3, 4, 5, 6, 7, 8])
+            quotient = rng.randint(13, 24)
+            dividend = divisor * quotient
+            ans = quotient
+            stem = f"Divide using partitioning or short division:  {dividend} ÷ {divisor} ="
+            ten_part = divisor * 10
+            rem = dividend - ten_part
+            hints = [
+                f"Partition {dividend} into an easy multiple of {divisor} plus the remainder.",
+                f"Try splitting {dividend} = {ten_part} + {rem}.",
+                f"{ten_part} ÷ {divisor} = 10, and {rem} ÷ {divisor} = {rem // divisor}.",
+            ]
+            explanation = f"{dividend} ÷ {divisor} = ({ten_part} ÷ {divisor}) + ({rem} ÷ {divisor}) = 10 + {rem // divisor} = {ans}."
         else:
             a = rng.randint(6, 12)
             b = rng.randint(6, 12)
@@ -172,6 +291,42 @@ def gen_times_tables_inverse(
     return q
 
 
+def _number_line_svg(
+    num_ticks: int, anchor1: tuple[int, str], anchor2: tuple[int, str], p_idx: int
+) -> SvgBlock:
+    """Horizontal number line with evenly spaced tick pointers, two anchor labels, and point P."""
+    w, h = 360.0, 92.0
+    x_start, x_end = 26.0, 334.0
+    y_line = 36.0
+    step_x = (x_end - x_start) / (num_ticks - 1)
+    elems = [
+        f'<svg viewBox="0 0 {w:.0f} {h:.0f}" xmlns="http://www.w3.org/2000/svg">',
+        f'<rect x="2" y="2" width="{w - 4:.0f}" height="{h - 4:.0f}" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>',
+        f'<line x1="{x_start - 10:.1f}" y1="{y_line:.1f}" x2="{x_end + 10:.1f}" y2="{y_line:.1f}" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/>',
+    ]
+    labels_by_idx = {anchor1[0]: anchor1[1], anchor2[0]: anchor2[1]}
+    for i in range(num_ticks):
+        x = x_start + i * step_x
+        fill = "#0284c7" if i == p_idx else "#38bdf8"
+        elems.append(
+            f'<polygon points="{x - 5:.1f},{y_line - 6:.1f} {x + 5:.1f},{y_line - 6:.1f} {x:.1f},{y_line + 6:.1f}" fill="{fill}"/>'
+        )
+        if i in labels_by_idx:
+            elems.append(
+                f'<text x="{x:.1f}" y="{y_line + 28:.1f}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">{labels_by_idx[i]}</text>'
+            )
+        if i == p_idx:
+            elems.append(
+                f'<text x="{x:.1f}" y="{y_line + 28:.1f}" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">P</text>'
+            )
+    elems.append("</svg>")
+    alt = (
+        f"Number line with {num_ticks} evenly spaced marks: {anchor1[1]} at mark {anchor1[0] + 1}, "
+        f"{anchor2[1]} at mark {anchor2[0] + 1}, and P at mark {p_idx + 1}"
+    )
+    return SvgBlock(view_box=f"0 0 {w:.0f} {h:.0f}", markup="".join(elems), alt_text=alt)
+
+
 @register_generator("maths.place_value_rounding")
 def gen_place_value_rounding(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -180,44 +335,96 @@ def gen_place_value_rounding(
     skill_id = "maths.place_value_rounding"
     rule = "Look one digit to the right of the place you are rounding to—5 or more rounds up, 4 or less rounds down."
     metadata: dict[str, Any] = {}
+    prompt_blocks: list[Any] = []
 
     if difficulty == 1:
-        place = rng.choice([10, 100])
-        num = rng.randint(120, 4890)
-        while num % place == 0:
-            num += 3
-        lower = (num // place) * place
-        upper = lower + place
-        rem = num % place
-        ans = upper if rem >= place // 2 else lower
-        wrong_dir = lower if ans == upper else upper
-        other_place = 100 if place == 10 else 10
-        wrong_place = ((num + other_place // 2) // other_place) * other_place
-        stem = f"Round {num:,} to the nearest {place}."
-        distractors = [
-            (f"{wrong_dir:,}", "rounded_wrong_direction"),
-            (f"{wrong_place:,}", "rounded_wrong_place"),
-            (f"{ans + place:,}", "rounded_wrong_direction"),
-            (f"{max(0, ans - place):,}", "rounded_wrong_direction"),
-            (f"{ans + 2 * place:,}", "rounded_wrong_place"),
-            (f"{ans + 3 * place:,}", "rounded_wrong_place"),
-            (f"{max(0, ans - 2 * place):,}", "rounded_wrong_direction"),
-        ]
-        hints = [
-            f"Find the two multiples of {place} that {num:,} sits between: {lower:,} and {upper:,}.",
-            rule,
-            f"Look at the digit just to the right of the {place}s column to decide whether to round up or down.",
-        ]
-        digit_name = "ones" if place == 10 else "tens"
-        check_digit = rem // (place // 10)
-        direction = "up" if ans == upper else "down"
-        explanation = (
-            f"{num:,} lies between {lower:,} and {upper:,}. The {digit_name} digit is {check_digit}, "
-            f"so it rounds {direction} to {ans:,}."
-        )
-        options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
+        variant = rng.choice(["round_10_100", "round_10_100", "number_line", "thousand_more_less"])
+        if variant == "number_line":
+            step = rng.choice([10, 50, 100])
+            num_ticks = 9
+            i1, i2 = 1, 7  # 6 intervals
+            base_val = rng.randint(1, 8) * step * 10 if step < 100 else rng.randint(2, 15) * 100
+            v1 = base_val
+            v2 = base_val + (i2 - i1) * step
+            p_idx = rng.choice([2, 3, 4, 5, 6])
+            ans = v1 + (p_idx - i1) * step
+            steps_from_v1 = p_idx - i1
+            svg = _number_line_svg(num_ticks, (i1, f"{v1:,}"), (i2, f"{v2:,}"), p_idx)
+            stem = "What number does point P represent on this number line?"
+            prompt_blocks = [TextBlock(content=stem), svg]
+            distractors = [
+                (f"{v1 + steps_from_v1:,}", "number_line_interval_error"),
+                (f"{v1 + steps_from_v1 * 10:,}", "number_line_interval_error"),
+                (f"{ans + step:,}", "number_line_interval_error"),
+                (f"{max(0, ans - step):,}", "number_line_interval_error"),
+                (f"{ans + 2 * step:,}", "number_line_interval_error"),
+                (f"{v1 + steps_from_v1 * (step // 2 if step >= 20 else 5):,}", "number_line_interval_error"),
+            ]
+            hints = [
+                f"Count the equal gaps between {v1:,} and {v2:,}—there are {i2 - i1} gaps.",
+                f"Divide the difference ({v2 - v1:,}) by {i2 - i1} to find what each gap is worth ({step:,}).",
+                f"Count forward {steps_from_v1} step{'s' if steps_from_v1 != 1 else ''} of {step:,} from {v1:,}.",
+            ]
+            explanation = f"There are {i2 - i1} equal intervals across {v2 - v1:,}, so each step is {step:,}. Point P is {steps_from_v1} steps past {v1:,}: {ans:,}."
+            options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
+        elif variant == "thousand_more_less":
+            num = rng.randint(1500, 8450)
+            is_more = rng.random() < 0.5
+            ans = num + 1000 if is_more else num - 1000
+            word = "more" if is_more else "less"
+            stem = f"What number is 1,000 {word} than {num:,}?"
+            distractors = [
+                (f"{num - 1000 if is_more else num + 1000:,}", "wrong_operation_add_sub"),
+                (f"{num + 100 if is_more else num - 100:,}", "rounded_wrong_place"),
+                (f"{num + 10 if is_more else num - 10:,}", "rounded_wrong_place"),
+                (f"{ans + 100:,}", "rounded_wrong_place"),
+                (f"{max(0, ans - 100):,}", "rounded_wrong_place"),
+            ]
+            hints = [
+                "Only the thousands digit changes when finding 1,000 more or less.",
+                f"Find the thousands digit in {num:,} ({num // 1000}).",
+                f"{'Add 1 to' if is_more else 'Subtract 1 from'} the thousands digit while keeping the hundreds, tens, and ones the same.",
+            ]
+            explanation = f"1,000 {word} than {num:,} is {ans:,}."
+            options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
+        else:
+            place = rng.choice([10, 100])
+            num = rng.randint(120, 4890)
+            while num % place == 0:
+                num += 3
+            lower = (num // place) * place
+            upper = lower + place
+            rem = num % place
+            ans = upper if rem >= place // 2 else lower
+            wrong_dir = lower if ans == upper else upper
+            other_place = 100 if place == 10 else 10
+            wrong_place = ((num + other_place // 2) // other_place) * other_place
+            stem = f"Round {num:,} to the nearest {place}."
+            distractors = [
+                (f"{wrong_dir:,}", "rounded_wrong_direction"),
+                (f"{wrong_place:,}", "rounded_wrong_place"),
+                (f"{ans + place:,}", "rounded_wrong_direction"),
+                (f"{max(0, ans - place):,}", "rounded_wrong_direction"),
+                (f"{ans + 2 * place:,}", "rounded_wrong_place"),
+                (f"{ans + 3 * place:,}", "rounded_wrong_place"),
+                (f"{max(0, ans - 2 * place):,}", "rounded_wrong_direction"),
+            ]
+            hints = [
+                f"Find the two multiples of {place} that {num:,} sits between: {lower:,} and {upper:,}.",
+                rule,
+                f"Look at the digit just to the right of the {place}s column to decide whether to round up or down.",
+            ]
+            digit_name = "ones" if place == 10 else "tens"
+            check_digit = rem // (place // 10)
+            direction = "up" if ans == upper else "down"
+            explanation = (
+                f"{num:,} lies between {lower:,} and {upper:,}. The {digit_name} digit is {check_digit}, "
+                f"so it rounds {direction} to {ans:,}."
+            )
+            options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
     elif difficulty == 2:
-        if rng.random() < 0.45:
+        variant = rng.choice(["roman", "round_1000", "number_line_large", "flex_partition"])
+        if variant == "roman":
             # Roman numerals (Year 4 NC: up to 100)
             val = rng.choice([14, 19, 24, 29, 34, 39, 44, 49, 54, 59, 64, 69, 74, 79, 84, 89, 94, 99])
             roman = _int_to_roman(val)
@@ -236,6 +443,65 @@ def gen_place_value_rounding(
             ]
             explanation = f"The Roman numeral {roman} equals {val}."
             options, ans_id = build_text_mcq(rng, str(val), distractors, count=5)
+        elif variant == "number_line_large":
+            step = rng.choice([250, 500, 1000])
+            num_ticks = 11
+            i1, i2 = 2, 8  # 6 intervals
+            if step == 1000:
+                v1 = rng.choice([1500, 2500, 3500, 1200, 2200, 3100])
+            elif step == 500:
+                v1 = rng.randint(2, 10) * 500
+            else:
+                v1 = rng.randint(4, 20) * 250
+            v2 = v1 + (i2 - i1) * step  # strictly < 10,000
+            p_idx = rng.choice([3, 4, 5, 6, 7])
+            steps_from_v1 = p_idx - i1
+            ans = v1 + steps_from_v1 * step
+            svg = _number_line_svg(num_ticks, (i1, f"{v1:,}"), (i2, f"{v2:,}"), p_idx)
+            stem = "What number does point P represent on this number line?"
+            prompt_blocks = [TextBlock(content=stem), svg]
+            distractors = [
+                (f"{v1 + steps_from_v1:,}", "number_line_interval_error"),
+                (f"{v1 + steps_from_v1 * 10:,}", "number_line_interval_error"),
+                (f"{v1 + steps_from_v1 * 100:,}", "number_line_interval_error"),
+                (f"{ans - step:,}", "number_line_interval_error"),
+                (f"{ans + step:,}", "number_line_interval_error"),
+                (f"{v1 + steps_from_v1 * (step // 2):,}", "number_line_interval_error"),
+            ]
+            hints = [
+                f"Count the equal intervals between {v1:,} and {v2:,} ({i2 - i1} intervals).",
+                f"Work out ({v2:,} − {v1:,}) ÷ {i2 - i1} to find the value of one interval ({step:,}).",
+                f"Point P is {steps_from_v1} intervals past {v1:,}, so add {steps_from_v1} × {step:,}.",
+            ]
+            explanation = (
+                f"From {v1:,} to {v2:,} is {v2 - v1:,} across {i2 - i1} equal intervals, so each interval is {step:,}. "
+                f"Point P is {steps_from_v1} intervals after {v1:,}: {v1:,} + {steps_from_v1 * step:,} = {ans:,}."
+            )
+            options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
+        elif variant == "flex_partition":
+            # White Rose Y4 flexible partitioning, e.g. 4,320 = 3,000 + ? + 20
+            th = rng.randint(2, 8)
+            h = rng.randint(1, 8)
+            t = rng.randint(1, 9)
+            num = th * 1000 + h * 100 + t * 10
+            given_th = (th - 1) * 1000
+            given_t = t * 10
+            ans = 1000 + h * 100
+            stem = f"Complete the flexible partitioning:  {num:,} = {given_th:,} + ? + {given_t}"
+            distractors = [
+                (f"{h * 100:,}", "rounded_wrong_place"),
+                (f"{ans + 1000:,}", "rounded_wrong_place"),
+                (f"{ans + 100:,}", "column_regrouping_error"),
+                (f"{ans - 100:,}", "column_regrouping_error"),
+                (f"{1000 + h * 10:,}", "rounded_wrong_place"),
+            ]
+            hints = [
+                f"Add the parts you already have: {given_th:,} + {given_t} = {given_th + given_t:,}.",
+                f"Subtract {given_th + given_t:,} from {num:,} to find the missing part.",
+                f"Notice {given_th:,} is 1,000 less than {th * 1000:,}, so that extra 1,000 joins the {h * 100} hundreds!",
+            ]
+            explanation = f"{given_th:,} + {ans:,} + {given_t} = {num:,} (1,000 was regrouped into {ans:,})."
+            options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
         else:
             place = 1000
             num = rng.randint(1200, 9499)
@@ -265,7 +531,7 @@ def gen_place_value_rounding(
             explanation = f"The hundreds digit of {num:,} is {(num // 100) % 10}, so rounding to the nearest 1,000 gives {ans:,}."
             options, ans_id = build_text_mcq(rng, f"{ans:,}", distractors, count=5)
     else:
-        variant = rng.choice(["negatives", "place_value_100k"])
+        variant = rng.choice(["negatives", "negative_number_line", "place_value_100k"])
         if variant == "negatives":
             start = rng.randint(2, 9)
             drop = rng.randint(start + 2, start + 11)
@@ -285,6 +551,35 @@ def gen_place_value_rounding(
             ]
             explanation = f"{start} − {drop} = {ans}°C (drop {start}°C to 0°C, then {drop - start}°C below zero)."
             options, ans_id = build_text_mcq(rng, f"{ans}°C", distractors, count=5)
+        elif variant == "negative_number_line":
+            step = rng.choice([2, 3, 4, 5])
+            num_ticks = 9
+            i1, i2 = 1, 7  # 6 intervals
+            v1 = -rng.choice([2, 3, 4]) * step
+            v2 = v1 + (i2 - i1) * step  # strictly positive!
+            p_idx = rng.choice([0, 2, 3, 4, 5, 6])
+            ans = v1 + (p_idx - i1) * step
+            while ans == 0:
+                p_idx = (p_idx + 1) % 6 + 1
+                ans = v1 + (p_idx - i1) * step
+            svg = _number_line_svg(num_ticks, (i1, str(v1)), (i2, str(v2)), p_idx)
+            stem = "What number does point P represent on this number line?"
+            prompt_blocks = [TextBlock(content=stem), svg]
+            distractors = [
+                (str(ans + step), "number_line_interval_error"),
+                (str(ans - step), "number_line_interval_error"),
+                (str(-ans), "rounded_wrong_direction"),
+                (str(ans + 1), "number_line_interval_error"),
+                (str(ans - 1), "number_line_interval_error"),
+                (str(ans + 2 * step), "number_line_interval_error"),
+            ]
+            hints = [
+                f"Find the total jump from {v1} up to {v2}: {v2 - v1} across {i2 - i1} equal gaps.",
+                f"Each gap is worth {v2 - v1} ÷ {i2 - i1} = {step}.",
+                f"Count in {step}s from {v1} (remembering to pass through 0!).",
+            ]
+            explanation = f"Each interval on the number line is {step}. Counting from {v1} to P lands on {ans}."
+            options, ans_id = build_text_mcq(rng, str(ans), distractors, count=5)
         else:
             # 5-digit place value is Year 5 content.
             metadata["stretch_year"] = "Y5"
@@ -321,7 +616,7 @@ def gen_place_value_rounding(
         difficulty=difficulty,
         seed=seed,
         interaction="mcq",
-        prompt=[TextBlock(content=stem)],
+        prompt=prompt_blocks or [TextBlock(content=stem)],
         options=options,
         answer=ans_id,
         hints=hints,
@@ -420,6 +715,45 @@ def _fmt_24h(total_mins: int) -> str:
     return f"{h24:02d}:{m:02d}"
 
 
+def _analogue_clock_svg(hour_12: int, minute: int) -> SvgBlock:
+    """Clean analogue clock face with numbered hours, minute ticks, and accurate hands."""
+    cx, cy, r = 80.0, 80.0, 68.0
+    elems = [
+        '<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">',
+        f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="{r:.0f}" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>',
+    ]
+    for m in range(60):
+        ang = math.radians(m * 6 - 90)
+        is_hr = m % 5 == 0
+        r_in = r - (8 if is_hr else 4)
+        x1, y1 = cx + r_in * math.cos(ang), cy + r_in * math.sin(ang)
+        x2, y2 = cx + (r - 1.5) * math.cos(ang), cy + (r - 1.5) * math.sin(ang)
+        sw = "2" if is_hr else "1"
+        col = "#1e293b" if is_hr else "#94a3b8"
+        elems.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{col}" stroke-width="{sw}"/>')
+    for hr in range(1, 13):
+        ang = math.radians(hr * 30 - 90)
+        tx = cx + (r - 18) * math.cos(ang)
+        ty = cy + (r - 18) * math.sin(ang) + 4
+        elems.append(
+            f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">{hr}</text>'
+        )
+    # Hour hand (short, thick) and minute hand (long, thinner)
+    hr_ang = math.radians(((hour_12 % 12) + minute / 60.0) * 30 - 90)
+    min_ang = math.radians(minute * 6 - 90)
+    hx, hy = cx + 34 * math.cos(hr_ang), cy + 34 * math.sin(hr_ang)
+    mx, my = cx + 50 * math.cos(min_ang), cy + 50 * math.sin(min_ang)
+    elems.append(f'<line x1="{cx:.0f}" y1="{cy:.0f}" x2="{hx:.1f}" y2="{hy:.1f}" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>')
+    elems.append(f'<line x1="{cx:.0f}" y1="{cy:.0f}" x2="{mx:.1f}" y2="{my:.1f}" stroke="#0284c7" stroke-width="2.8" stroke-linecap="round"/>')
+    elems.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="4" fill="#1e293b"/>')
+    elems.append("</svg>")
+    return SvgBlock(
+        view_box="0 0 160 160",
+        markup="".join(elems),
+        alt_text=f"Analogue clock showing hour hand past {hour_12} and minute hand at {minute:02d} minutes",
+    )
+
+
 @register_generator("maths.elapsed_time")
 def gen_elapsed_time(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -427,55 +761,104 @@ def gen_elapsed_time(
     rng = random.Random(seed)
     skill_id = "maths.elapsed_time"
     rule = "Remember there are 60 minutes in an hour—jump to the next full hour first, then add the leftover minutes."
+    prompt_blocks: list[Any] = []
 
     if difficulty == 1:
-        start_h = rng.randint(8, 11)
-        start_m = rng.choice([0, 5, 10, 15, 20, 25, 30])
-        dur = rng.choice([15, 20, 25, 30, 35, 40, 45])
-        start_total = start_h * 60 + start_m
-        end_total = start_total + dur
-        ans_str = _fmt_12h(end_total)
-        stem = f"A violin lesson starts at {_fmt_12h(start_total)} and lasts {dur} minutes. What time does it finish?"
-        distractors = [
-            (_fmt_12h(start_total - dur), "elapsed_time_direction"),
-            (_fmt_12h(end_total + 10), "base_100_time_error"),
-            (_fmt_12h(end_total - 10), "base_100_time_error"),
-            (_fmt_12h(end_total + 60), "base_100_time_error"),
-            (_fmt_12h(end_total + 15), "base_100_time_error"),
-        ]
-        hints = [
-            f"Start at {_fmt_12h(start_total)} and count forward {dur} minutes.",
-            rule,
-            f"Add {min(dur, 60 - start_m)} minutes first to reach the next hour if needed.",
-        ]
-        explanation = f"Adding {dur} minutes to {_fmt_12h(start_total)} reaches {ans_str}."
+        if rng.random() < 0.4:
+            hr = rng.randint(1, 11)
+            minute = rng.choice([5, 10, 15, 20, 25, 35, 40, 45, 50, 55])
+            period = rng.choice(["morning", "afternoon"])
+            h24 = hr if period == "morning" else hr + 12
+            total_m = h24 * 60 + minute
+            ans_str = _fmt_12h(total_m)
+            svg = _analogue_clock_svg(hr, minute)
+            stem = f"This clock shows a time in the {period}. What time is shown on a 12-hour digital clock?"
+            prompt_blocks = [TextBlock(content=stem), svg]
+            distractors = [
+                (_fmt_12h(total_m + 12 * 60), "am_pm_confusion"),
+                (_fmt_12h((h24 + 1) * 60 + minute), "analogue_clock_hand_error"),
+                (_fmt_12h(h24 * 60 + ((minute + 5) % 60)), "analogue_clock_hand_error"),
+                (_fmt_12h(h24 * 60 + (60 - minute)), "analogue_clock_hand_error"),
+                (_fmt_12h(max(0, h24 - 1) * 60 + minute), "analogue_clock_hand_error"),
+            ]
+            hints = [
+                "The shorter dark hand shows the hour; the longer blue hand shows the minutes.",
+                "Count in 5s around the clock from 12 to read the blue minute hand.",
+                f"Since it is the {period}, use {'am' if period == 'morning' else 'pm'}.",
+            ]
+            explanation = f"The hour hand is past {hr} and the minute hand points to {minute} minutes past, giving {ans_str}."
+        else:
+            start_h = rng.randint(8, 11)
+            start_m = rng.choice([0, 5, 10, 15, 20, 25, 30])
+            dur = rng.choice([15, 20, 25, 30, 35, 40, 45])
+            start_total = start_h * 60 + start_m
+            end_total = start_total + dur
+            ans_str = _fmt_12h(end_total)
+            stem = f"A violin lesson starts at {_fmt_12h(start_total)} and lasts {dur} minutes. What time does it finish?"
+            distractors = [
+                (_fmt_12h(start_total - dur), "elapsed_time_direction"),
+                (_fmt_12h(end_total + 10), "base_100_time_error"),
+                (_fmt_12h(end_total - 10), "base_100_time_error"),
+                (_fmt_12h(end_total + 60), "base_100_time_error"),
+                (_fmt_12h(end_total + 15), "base_100_time_error"),
+            ]
+            hints = [
+                f"Start at {_fmt_12h(start_total)} and count forward {dur} minutes.",
+                rule,
+                f"Add {min(dur, 60 - start_m)} minutes first to reach the next hour if needed.",
+            ]
+            explanation = f"Adding {dur} minutes to {_fmt_12h(start_total)} reaches {ans_str}."
     elif difficulty == 2:
-        start_h = rng.choice([10, 11, 13, 14])
-        start_m = rng.choice([25, 35, 40, 45, 50])
-        dur_h = rng.choice([1, 2])
-        dur_m = rng.choice([20, 25, 30, 35, 45])
-        dur = dur_h * 60 + dur_m
-        start_total = start_h * 60 + start_m
-        end_total = start_total + dur
-        ans_str = _fmt_12h(end_total)
-        wrong_ampm = _fmt_12h(end_total + 12 * 60)
-        stem = (
-            f"A coach leaves at {_fmt_12h(start_total)} and the journey takes "
-            f"{dur_h} hour{'s' if dur_h > 1 else ''} and {dur_m} minutes. What time does it arrive?"
-        )
-        distractors = [
-            (wrong_ampm, "am_pm_confusion"),
-            (_fmt_12h(end_total - 40), "base_100_time_error"),
-            (_fmt_12h(end_total + 15), "base_100_time_error"),
-            (_fmt_12h(start_total - dur), "elapsed_time_direction"),
-            (_fmt_12h(end_total - 15), "base_100_time_error"),
-        ]
-        hints = [
-            f"First add {dur_h} hour{'s' if dur_h > 1 else ''} to {_fmt_12h(start_total)} (watch for am switching to pm at 12:00).",
-            rule,
-            f"After adding the hour(s), add {60 - start_m} minutes to reach the next o'clock, then the rest.",
-        ]
-        explanation = f"{_fmt_12h(start_total)} + {dur_h}h {dur_m}m = {ans_str}."
+        if rng.random() < 0.4:
+            hr = rng.randint(1, 10)
+            minute = rng.choice([5, 10, 15, 20, 25, 35, 40, 45, 50, 55])
+            h24 = hr + 12  # afternoon/evening 13:xx to 22:xx
+            total_m = h24 * 60 + minute
+            ans_str = _fmt_24h(total_m)
+            svg = _analogue_clock_svg(hr, minute)
+            period = "afternoon" if hr <= 5 else "evening"
+            stem = f"This clock shows a time in the {period}. Write this time using the 24-hour clock."
+            prompt_blocks = [TextBlock(content=stem), svg]
+            distractors = [
+                (_fmt_24h(hr * 60 + minute), "am_pm_confusion"),
+                (_fmt_24h((h24 + 1) * 60 + minute), "analogue_clock_hand_error"),
+                (_fmt_24h((h24 - 1) * 60 + minute), "analogue_clock_hand_error"),
+                (_fmt_24h(h24 * 60 + (60 - minute)), "analogue_clock_hand_error"),
+                (_fmt_24h((h24 + 2) * 60 + minute), "analogue_clock_hand_error"),
+            ]
+            hints = [
+                "Read the hour from the shorter dark hand and the minutes from the longer blue hand.",
+                "For afternoon or evening times (pm), add 12 to the hour to convert to 24-hour time.",
+                f"{hr} + 12 = {h24}, with {minute:02d} minutes past the hour.",
+            ]
+            explanation = f"The clock shows {hr}:{minute:02d} pm. Adding 12 to the hour gives {ans_str} in 24-hour time."
+        else:
+            start_h = rng.choice([10, 11, 13, 14])
+            start_m = rng.choice([25, 35, 40, 45, 50])
+            dur_h = rng.choice([1, 2])
+            dur_m = rng.choice([20, 25, 30, 35, 45])
+            dur = dur_h * 60 + dur_m
+            start_total = start_h * 60 + start_m
+            end_total = start_total + dur
+            ans_str = _fmt_12h(end_total)
+            wrong_ampm = _fmt_12h(end_total + 12 * 60)
+            stem = (
+                f"A coach leaves at {_fmt_12h(start_total)} and the journey takes "
+                f"{dur_h} hour{'s' if dur_h > 1 else ''} and {dur_m} minutes. What time does it arrive?"
+            )
+            distractors = [
+                (wrong_ampm, "am_pm_confusion"),
+                (_fmt_12h(end_total - 40), "base_100_time_error"),
+                (_fmt_12h(end_total + 15), "base_100_time_error"),
+                (_fmt_12h(start_total - dur), "elapsed_time_direction"),
+                (_fmt_12h(end_total - 15), "base_100_time_error"),
+            ]
+            hints = [
+                f"First add {dur_h} hour{'s' if dur_h > 1 else ''} to {_fmt_12h(start_total)} (watch for am switching to pm at 12:00).",
+                rule,
+                f"After adding the hour(s), add {60 - start_m} minutes to reach the next o'clock, then the rest.",
+            ]
+            explanation = f"{_fmt_12h(start_total)} + {dur_h}h {dur_m}m = {ans_str}."
     else:
         start_h = rng.randint(13, 17)
         start_m = rng.choice([15, 25, 35, 45, 50])
@@ -516,7 +899,7 @@ def gen_elapsed_time(
         difficulty=difficulty,
         seed=seed,
         interaction="mcq",
-        prompt=[TextBlock(content=stem)],
+        prompt=prompt_blocks or [TextBlock(content=stem)],
         options=options,
         answer=ans_id,
         hints=hints,

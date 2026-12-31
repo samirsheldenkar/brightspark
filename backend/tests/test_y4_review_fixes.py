@@ -311,3 +311,52 @@ def test_l_shape_is_clearly_asymmetric_so_rotation_never_looks_like_reflection()
     height = max(y for _, y in coords) - min(y for _, y in coords)
     # Height must be at least 1.6x width so a 90° turn (tall <-> wide) cannot look like a mirror flip.
     assert height / width >= 1.6, (width, height)
+
+
+@pytest.mark.parametrize(
+    ("skill", "level", "marker"),
+    [
+        ("maths.place_value_rounding", 1, "point P represent on this number line"),
+        ("maths.place_value_rounding", 1, "1,000"),
+        ("maths.place_value_rounding", 2, "point P represent on this number line"),
+        ("maths.place_value_rounding", 2, "flexible partitioning"),
+        ("maths.place_value_rounding", 3, "point P represent on this number line"),
+        ("maths.times_tables_inverse", 2, "using <, = or >"),
+        ("maths.times_tables_inverse", 3, "Multiply these three numbers together"),
+        ("maths.times_tables_inverse", 3, "Divide using partitioning"),
+        ("maths.elapsed_time", 1, "12-hour digital clock"),
+        ("maths.elapsed_time", 2, "24-hour clock"),
+        ("maths.four_operations", 1, "Complete the subtraction fact"),
+        ("maths.four_operations", 1, "bar model"),
+        ("maths.four_operations", 1, "Work out mentally"),
+        ("maths.four_operations", 2, "Use rounding to help you solve"),
+        ("maths.four_operations", 2, "equal parts"),
+        ("maths.four_operations", 3, "three-part bar model"),
+        ("maths.fractions_decimals", 2, "1 − "),
+        ("maths.fractions_decimals", 3, "to make 1 whole"),
+    ],
+)
+def test_atom_and_white_rose_y4_variants_are_generated(skill, level, marker):
+    g = get_generator(skill)
+    assert any(marker in _text(g(level, s, None)) for s in SEEDS)
+
+
+def test_relational_comparisons_have_three_fixed_symbol_options_and_correct_answer():
+    g = get_generator("maths.times_tables_inverse")
+    checked = 0
+    for level in (2, 3):
+        for seed in SEEDS:
+            q = g(level, seed, None)
+            stem = _text(q)
+            if "using <, = or >" not in stem:
+                continue
+            checked += 1
+            opts = _options(q)
+            assert opts == {"A": "<", "B": "=", "C": ">"}
+            expr_line = stem.split("\n\n", 1)[1]
+            lhs_s, rhs_s = [p.strip() for p in expr_line.split("□")]
+            lhs = eval(lhs_s.replace("×", "*").replace("−", "-"))
+            rhs = eval(rhs_s.replace("×", "*").replace("−", "-"))
+            expected = "<" if lhs < rhs else (">" if lhs > rhs else "=")
+            assert opts[q.answer] == expected, (level, seed, stem, lhs, rhs, opts[q.answer])
+    assert checked >= 50

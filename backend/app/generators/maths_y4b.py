@@ -32,6 +32,34 @@ _NAMES = [
 # 1. maths.four_operations
 # ---------------------------------------------------------------------------
 
+def _bar_model_svg(whole_label: str, part_labels: list[str]) -> SvgBlock:
+    """Two-row White Rose / Atom style part-whole or equal-parts bar model SVG."""
+    w, h = 280.0, 108.0
+    x0, bar_w, bar_h = 20.0, 240.0, 34.0
+    elems = [
+        f'<svg viewBox="0 0 {w:.0f} {h:.0f}" xmlns="http://www.w3.org/2000/svg">',
+        f'<rect x="2" y="2" width="{w - 4:.0f}" height="{h - 4:.0f}" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>',
+        f'<rect x="{x0:.1f}" y="16" width="{bar_w:.1f}" height="{bar_h:.1f}" fill="#e0f2fe" stroke="#1e293b" stroke-width="2"/>',
+        f'<text x="{x0 + bar_w / 2:.1f}" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">{whole_label}</text>',
+    ]
+    n = len(part_labels)
+    seg_w = bar_w / n
+    fills = ["#fef3c7", "#dcfce7", "#f3e8ff", "#fce7f3", "#ffedd5"]
+    for i, lbl in enumerate(part_labels):
+        rx = x0 + i * seg_w
+        fill = "#f8fafc" if lbl == "?" else fills[i % len(fills)]
+        text_col = "#0369a1" if lbl == "?" else "#0f172a"
+        elems.append(
+            f'<rect x="{rx:.1f}" y="54" width="{seg_w:.1f}" height="{bar_h:.1f}" fill="{fill}" stroke="#1e293b" stroke-width="2"/>'
+        )
+        elems.append(
+            f'<text x="{rx + seg_w / 2:.1f}" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="{text_col}">{lbl}</text>'
+        )
+    elems.append("</svg>")
+    alt = f"Bar model with whole {whole_label} on top and parts {', '.join(part_labels)} below"
+    return SvgBlock(view_box=f"0 0 {w:.0f} {h:.0f}", markup="".join(elems), alt_text=alt)
+
+
 @register_generator("maths.four_operations")
 def gen_four_operations(
     difficulty: int, seed: int, params: dict[str, Any] | None = None
@@ -40,9 +68,14 @@ def gen_four_operations(
     skill_id = "maths.four_operations"
     rule = "Line up place-value columns carefully when adding, subtracting, or multiplying, and multiply group counts for combination problems."
     name = rng.choice(_NAMES)
+    prompt_blocks: list[Any] = []
+    mcq_options: list[Option] | None = None
+    mcq_ans_id: str | None = None
 
     if difficulty == 1:
-        variant = rng.choice(["add4", "sub4", "factor_pair"])
+        variant = rng.choice([
+            "add4", "sub4", "factor_pair", "mental_sub_context", "reversed_equals", "bar_model_add_sub"
+        ])
         if variant == "add4":
             a = rng.randint(1234, 4899)
             b = rng.randint(1111, 4699)
@@ -66,6 +99,100 @@ def gen_four_operations(
                 f"Check your answer at the end by adding {b:,} back on to see if you reach {a:,}.",
             ]
             explanation = f"{a:,} − {b:,} = {ans:,} (check: {ans:,} + {b:,} = {a:,})."
+        elif variant == "mental_sub_context":
+            if rng.random() < 0.5:
+                total = rng.randint(135, 489)
+                sub = rng.choice([20, 30, 40, 50, 60, 70, 80])
+                ans = total - sub
+                context = rng.choice([
+                    f"An aeroplane has {total} seats. If {sub} seats are empty on a flight, how many seats are taken?",
+                    f"A bookshop had {total} copies of a comic. After selling {sub} copies, how many are left?",
+                    f"A theatre has {total} seats. If {sub} tickets are unsold, how many people are in the audience?",
+                ])
+                stem = context
+                hints = [
+                    f"Subtract {sub} from {total} mentally by taking away {sub // 10} tens.",
+                    "Notice the ones digit stays the same when subtracting a multiple of 10!",
+                    f"Work out {total} − {sub}.",
+                ]
+                explanation = f"{total} − {sub} = {ans}."
+            else:
+                total = rng.randint(215, 989)
+                sub = rng.choice([30, 40, 50, 60, 70, 80, 90])
+                ans = total - sub
+                stem = f"Work out mentally:  {total} − {sub} ="
+                hints = [
+                    f"Count back in tens from {total}, {sub // 10} times.",
+                    "Only the tens (and hundreds if crossing a hundred) change—the ones digit stays the same.",
+                    f"Bridge through the nearest hundred if needed to work out {total} − {sub}.",
+                ]
+                explanation = f"Taking {sub // 10} tens from {total} gives {ans}."
+        elif variant == "reversed_equals":
+            # Reversed equals sign: e.g. 30 = 90 - ?  or  80 = ? + 30
+            if rng.random() < 0.5:
+                res = rng.randint(2, 7) * 10
+                missing = rng.randint(2, 8) * 10
+                whole = res + missing
+                ans = missing
+                stem = f"Complete the subtraction fact:\n\n{res} = {whole} − ?"
+                distractors = [
+                    (str(whole + res), "reversed_equals_error"),
+                    (str(missing + 10), "column_regrouping_error"),
+                    (str(max(10, missing - 10)), "column_regrouping_error"),
+                    (str(whole), "reversed_equals_error"),
+                    (str(missing + 20), "column_regrouping_error"),
+                ]
+                hints = [
+                    "Read the equation carefully: the equals sign is on the left, so we need a number taken from "
+                    f"{whole} that leaves {res}.",
+                    f"Don't add {whole} and {res}! Find the difference: {whole} − {res}.",
+                    f"{whole // 10} tens take away {missing // 10} tens leaves {res // 10} tens.",
+                ]
+                explanation = f"To leave {res} from {whole}, we subtract {whole} − {res} = {ans} (check: {whole} − {ans} = {res})."
+            else:
+                part = rng.randint(2, 7) * 10
+                missing = rng.randint(3, 9) * 10
+                whole = part + missing
+                ans = missing
+                stem = f"Complete the addition fact:\n\n{whole} = ? + {part}"
+                distractors = [
+                    (str(whole + part), "reversed_equals_error"),
+                    (str(missing + 10), "column_regrouping_error"),
+                    (str(max(10, missing - 10)), "column_regrouping_error"),
+                    (str(part), "reversed_equals_error"),
+                    (str(missing + 20), "column_regrouping_error"),
+                ]
+                hints = [
+                    f"The total is on the left ({whole}). Ask: what number plus {part} makes {whole}?",
+                    f"Use the inverse operation: subtract {part} from {whole}.",
+                    f"Work out {whole} − {part}.",
+                ]
+                explanation = f"{whole} − {part} = {ans}, so {whole} = {ans} + {part}."
+            mcq_options, mcq_ans_id = build_text_mcq(rng, str(ans), distractors, count=5)
+        elif variant == "bar_model_add_sub":
+            part1 = rng.randint(120, 480)
+            part2 = rng.randint(115, 460)
+            whole = part1 + part2
+            if rng.random() < 0.5:
+                ans = part2
+                svg = _bar_model_svg(f"{whole:,}", [f"{part1:,}", "?"])
+                hints = [
+                    "The top bar shows the whole total; the two bottom bars add together to make that total.",
+                    f"To find a missing part, subtract the known part from the whole.",
+                    f"Work out {whole:,} − {part1:,}.",
+                ]
+                explanation = f"The missing part is {whole:,} − {part1:,} = {ans:,}."
+            else:
+                ans = whole
+                svg = _bar_model_svg("?", [f"{part1:,}", f"{part2:,}"])
+                hints = [
+                    "The top bar is the whole—it equals both bottom parts added together.",
+                    "Add the two parts on the bottom row.",
+                    f"Work out {part1:,} + {part2:,}.",
+                ]
+                explanation = f"Adding the two parts gives the whole: {part1:,} + {part2:,} = {ans:,}."
+            stem = "What is the missing number (?) in the bar model below?"
+            prompt_blocks = [TextBlock(content=stem), svg]
         else:
             f1 = rng.randint(3, 12)
             f2 = rng.randint(3, 12)
@@ -79,7 +206,9 @@ def gen_four_operations(
             ]
             explanation = f"{f1} × {f2} = {n}, so the missing factor in the pair is {f2}."
     elif difficulty == 2:
-        variant = rng.choice(["mul_3x1", "inverse_check", "missing_digit"])
+        variant = rng.choice([
+            "mul_3x1", "inverse_check", "missing_digit", "compensation", "bar_model_equal", "reversed_equals_3d"
+        ])
         if variant == "mul_3x1":
             n = rng.randint(114, 489)
             m = rng.randint(3, 8)
@@ -103,6 +232,77 @@ def gen_four_operations(
                 f"Look at the two numbers that were added to make {total:,}.",
             ]
             explanation = f"Since {a:,} + {b:,} = {total:,}, subtracting {a:,} leaves {b:,}."
+        elif variant == "compensation":
+            # Mental addition/subtraction using rounding and adjusting (e.g. 347 + 199 = 347 + 200 - 1)
+            base = rng.randint(235, 785)
+            round_h = rng.choice([100, 200, 300])
+            adj = rng.choice([1, 2])
+            near = round_h - adj
+            if rng.random() < 0.5:
+                ans = base + near
+                stem = f"Use rounding to help you solve this addition mentally:  {base} + {near} ="
+                hints = [
+                    f"{near} is just {adj} less than {round_h}.",
+                    f"Add {round_h} first ({base} + {round_h} = {base + round_h}), then subtract {adj}.",
+                    f"Work out {base + round_h} − {adj}.",
+                ]
+                explanation = f"Round {near} up to {round_h}: {base} + {round_h} = {base + round_h}, then subtract {adj} to get {ans}."
+            else:
+                if base <= round_h + 20:
+                    base += round_h
+                ans = base - near
+                stem = f"Use rounding to help you solve this subtraction mentally:  {base} − {near} ="
+                hints = [
+                    f"{near} is {adj} less than {round_h}.",
+                    f"Subtract {round_h} first ({base} − {round_h} = {base - round_h}), then add {adj} back on because you took away {adj} too many.",
+                    f"Work out {base - round_h} + {adj}.",
+                ]
+                explanation = f"Subtract {round_h} first: {base} − {round_h} = {base - round_h}, then add {adj} back to get {ans}."
+        elif variant == "bar_model_equal":
+            parts = rng.choice([3, 4, 5])
+            each = rng.randint(14, 48)
+            whole = parts * each
+            if rng.random() < 0.5:
+                ans = each
+                svg = _bar_model_svg(f"{whole:,}", ["?"] * parts)
+                stem = f"The bar model is split into {parts} equal parts. What is the value of one missing part (?)?"
+                hints = [
+                    f"All {parts} boxes on the bottom row are equal and add up to {whole:,}.",
+                    f"Divide the total ({whole:,}) equally by {parts}.",
+                    f"Work out {whole:,} ÷ {parts}.",
+                ]
+                explanation = f"Splitting {whole:,} into {parts} equal parts gives {whole:,} ÷ {parts} = {ans}."
+            else:
+                ans = whole
+                svg = _bar_model_svg("?", [str(each)] * parts)
+                stem = "What is the missing total (?) in the bar model below?"
+                hints = [
+                    f"There are {parts} equal parts of {each} on the bottom row.",
+                    f"Multiply {each} by {parts} to find the whole bar on top.",
+                    f"Work out {parts} × {each}.",
+                ]
+                explanation = f"{parts} equal parts of {each} make {parts} × {each} = {ans}."
+            prompt_blocks = [TextBlock(content=stem), svg]
+        elif variant == "reversed_equals_3d":
+            res = rng.randint(14, 45) * 10
+            missing = rng.randint(13, 42) * 10
+            whole = res + missing
+            ans = missing
+            stem = f"Find the missing number:\n\n{res} = {whole} − ?"
+            distractors = [
+                (str(whole + res), "reversed_equals_error"),
+                (str(missing + 100), "column_regrouping_error"),
+                (str(max(10, missing - 100)), "column_regrouping_error"),
+                (str(missing + 10), "column_regrouping_error"),
+                (str(max(10, missing - 10)), "column_regrouping_error"),
+            ]
+            hints = [
+                f"The equals sign is on the left: taking ? away from {whole} leaves {res}.",
+                f"Subtract {res} from {whole} (do not add them!).",
+                f"Work out {whole} − {res}.",
+            ]
+            explanation = f"{whole} − {res} = {ans}, so {res} = {whole} − {ans}."
+            mcq_options, mcq_ans_id = build_text_mcq(rng, str(ans), distractors, count=5)
         else:
             # Missing tens digit in a clean no-carry 3-digit sum
             h1, h2 = rng.randint(1, 4), rng.randint(1, 4)
@@ -122,7 +322,7 @@ def gen_four_operations(
             ]
             explanation = f"In the tens column, {t1} + {t2} = {t1 + t2}, so □ = {t1} ({h1}{t1}{o1} + {n2} = {total})."
     else:
-        variant = rng.choice(["correspondence", "two_step_hall"])
+        variant = rng.choice(["correspondence", "two_step_hall", "bar_model_two_step"])
         if variant == "correspondence":
             item_pairs = [
                 ("hats", "scarves", "hat-and-scarf outfits"),
@@ -144,6 +344,21 @@ def gen_four_operations(
                 f"Work out {a} × {b}.",
             ]
             explanation = f"Each of the {a} choices pairs with {b} options: {a} × {b} = {ans} {combo}."
+        elif variant == "bar_model_two_step":
+            p1 = rng.randint(145, 380)
+            p2 = rng.randint(135, 360)
+            p3 = rng.randint(120, 340)
+            whole = p1 + p2 + p3
+            ans = p3
+            svg = _bar_model_svg(f"{whole:,}", [f"{p1:,}", f"{p2:,}", "?"])
+            stem = "What is the missing number (?) in this three-part bar model?"
+            prompt_blocks = [TextBlock(content=stem), svg]
+            hints = [
+                "This is a two-step bar model—add the two known parts on the bottom first.",
+                f"Step 1: {p1:,} + {p2:,} = {p1 + p2:,}.",
+                f"Step 2: subtract {p1 + p2:,} from the whole ({whole:,}).",
+            ]
+            explanation = f"Known parts = {p1:,} + {p2:,} = {p1 + p2:,}. Missing part = {whole:,} − {p1 + p2:,} = {ans:,}."
         else:
             rows = rng.randint(6, 12)
             per_row = rng.randint(8, 15)
@@ -173,20 +388,37 @@ def gen_four_operations(
                 ]
                 explanation = f"{rows} × {per_row} = {rows * per_row}; {rows * per_row} − {extra} = {ans} chairs left."
 
-    q = Question(
-        id=deterministic_id(skill_id, difficulty, seed),
-        skill_id=skill_id,
-        subject="maths",
-        year_band="Y4",
-        difficulty=difficulty,
-        seed=seed,
-        interaction="numeric",
-        prompt=[TextBlock(content=stem)],
-        answer=str(ans),
-        hints=hints,
-        explanation=explanation,
-        rule_summary=rule,
-    )
+    if mcq_options is not None and mcq_ans_id is not None:
+        q = Question(
+            id=deterministic_id(skill_id, difficulty, seed),
+            skill_id=skill_id,
+            subject="maths",
+            year_band="Y4",
+            difficulty=difficulty,
+            seed=seed,
+            interaction="mcq",
+            prompt=prompt_blocks or [TextBlock(content=stem)],
+            options=mcq_options,
+            answer=mcq_ans_id,
+            hints=hints,
+            explanation=explanation,
+            rule_summary=rule,
+        )
+    else:
+        q = Question(
+            id=deterministic_id(skill_id, difficulty, seed),
+            skill_id=skill_id,
+            subject="maths",
+            year_band="Y4",
+            difficulty=difficulty,
+            seed=seed,
+            interaction="numeric",
+            prompt=prompt_blocks or [TextBlock(content=stem)],
+            answer=str(ans),
+            hints=hints,
+            explanation=explanation,
+            rule_summary=rule,
+        )
     validate_question(q)
     return q
 
@@ -344,8 +576,29 @@ def gen_fractions_decimals(
             stem, ans_str, distractors, hints, explanation = _fraction_decimal_question(rng)
             prompt_blocks = [TextBlock(content=stem)]
     elif difficulty == 2:
-        variant = rng.choice(["same_den_add_sub", "div_10_100"])
-        if variant == "same_den_add_sub":
+        variant = rng.choice(["same_den_add_sub", "div_10_100", "sub_from_whole"])
+        if variant == "sub_from_whole":
+            den = rng.choice([5, 6, 7, 8, 9, 10, 12])
+            num = rng.randint(1, den - 1)
+            ans_n = den - num
+            ans_str = f"{ans_n}/{den}"
+            stem = f"Work out:  1 − {num}/{den} ="
+            prompt_blocks = [TextBlock(content=stem)]
+            distractors = [
+                (f"{num}/{den}", "wrong_operation_add_sub"),
+                (f"{ans_n + 1}/{den}", "equivalent_fraction_error"),
+                (f"{max(1, ans_n - 1)}/{den}", "equivalent_fraction_error"),
+                (f"1/{den}", "equivalent_fraction_error"),
+                (f"{den + num}/{den}", "wrong_operation_add_sub"),
+                (f"{ans_n}/{den * 2}", "equivalent_fraction_error"),
+            ]
+            hints = [
+                f"Rewrite 1 whole as a fraction with denominator {den}: 1 = {den}/{den}.",
+                f"Now subtract {num}/{den} from {den}/{den}.",
+                f"{den} − {num} = {ans_n}, over {den}.",
+            ]
+            explanation = f"1 = {den}/{den}, so {den}/{den} − {num}/{den} = {ans_n}/{den}."
+        elif variant == "same_den_add_sub":
             den = rng.choice([5, 6, 7, 8, 9, 10, 12])
             if rng.random() < 0.5:
                 a = rng.randint(1, den - 2)
@@ -417,8 +670,30 @@ def gen_fractions_decimals(
             ]
             explanation = f"Shifting {num} {'1 place' if divisor == 10 else '2 places'} right gives {ans_str}."
     else:
-        variant = rng.choice(["compare_2dp", "round_1dp", "money"])
-        if variant == "compare_2dp":
+        variant = rng.choice(["compare_2dp", "round_1dp", "money", "make_whole_decimal"])
+        if variant == "make_whole_decimal":
+            h = rng.choice([x for x in range(11, 89) if x % 10 != 0])
+            comp = 100 - h
+            ans_str = f"0.{comp:02d}"
+            # Classic Year 4 mistake: tenths sum to 10 AND hundredths sum to 10 (e.g. 0.63 + 0.47 = 1.10)
+            over_ten = min(99, comp + 10)
+            under_ten = max(1, comp - 10)
+            stem = f"What decimal must be added to 0.{h:02d} to make 1 whole?  (0.{h:02d} + ? = 1)"
+            prompt_blocks = [TextBlock(content=stem)]
+            distractors = [
+                (f"0.{over_ten:02d}", "decimal_bond_to_one_error"),
+                (f"0.{under_ten:02d}", "decimal_bond_to_one_error"),
+                (f"0.{comp + 1:02d}", "decimal_bond_to_one_error"),
+                (f"0.{max(1, comp - 1):02d}", "decimal_bond_to_one_error"),
+                (f"1.{comp:02d}", "decimal_place_value_error"),
+            ]
+            hints = [
+                f"Think of 1 whole as 100 hundredths: how many hundredths from {h} up to 100?",
+                f"Count on from {h} to the next ten ({((h // 10) + 1) * 10}), then up to 100.",
+                f"Watch out! 0.{h:02d} + 0.{over_ten:02d} makes 1.10, not 1.00.",
+            ]
+            explanation = f"{h} hundredths + {comp} hundredths = 100 hundredths = 1, so 0.{h:02d} + {ans_str} = 1."
+        elif variant == "compare_2dp":
             base = rng.randint(1, 6)
             # Classic Year 4 decimal trap: e.g. 3.4 vs 3.39 vs 3.09 vs 3.31 vs 3.19
             t = rng.randint(3, 8)

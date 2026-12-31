@@ -28,6 +28,14 @@ distractors:
   angle_size_order_error: Ordered angles by the length of their lines instead of the size of the turn
   translated_not_reflected: Slid the pattern across the mirror line instead of reflecting (flipping) it
   mtc_time_out: Did not answer within the 6-second time limit of the Multiplication Tables Check
+  number_line_interval_error: Misread the size of each interval between tick marks on the number line
+  reversed_equals_error: Added instead of subtracting (or vice versa) when the equals sign appeared on the left
+  multiply_by_zero_error: Treated multiplying by 0 as multiplying by 1 or added instead of multiplying by 0
+  relational_comparison_error: Chose the wrong comparison symbol (<, =, or >) when comparing two expressions
+  bar_model_part_whole_error: Confused the whole bar with one of its parts in a bar model
+  compensation_adjustment_error: Rounded to calculate mentally but forgot to adjust back in the right direction
+  analogue_clock_hand_error: Confused the hour and minute hands or misread minutes on an analogue clock
+  decimal_bond_to_one_error: Misadded tenths or hundredths when making 1 whole (e.g. 0.63 + 0.47 = 1.10)
 
   # English
   opposite_meaning_trap: Picked an antonym when asked for a synonym (or vice versa)
