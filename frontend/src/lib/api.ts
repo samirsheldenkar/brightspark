@@ -1,9 +1,12 @@
 import type {
   AttemptReplayResponse,
   AuthStatusResponse,
+  AvatarColor,
   ExamBoard,
   GradeResponse,
   HealthResponse,
+  InviteDTO,
+  LearnerDTO,
   LearnerSettingsDTO,
   LoginResponse,
   ParentOverviewResponse,
@@ -58,14 +61,37 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 export const api = {
   health: () => request<HealthResponse>("/api/health"),
   authStatus: () => request<AuthStatusResponse>("/api/auth/status"),
-  appLogin: (payload: { username?: string; password: string }) =>
+  appLogin: (payload: { email?: string; username?: string; password: string }) =>
     request<LoginResponse>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ username: payload.username ?? "", password: payload.password }),
+      body: JSON.stringify({
+        email: payload.email ?? "",
+        username: payload.username ?? "",
+        password: payload.password,
+      }),
+    }),
+  appRegister: (payload: {
+    invite_code: string;
+    email: string;
+    display_name: string;
+    password: string;
+    parent_pin: string;
+    learner_name: string;
+    avatar_color: AvatarColor;
+  }) =>
+    request<LoginResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   appLogout: () =>
     request<{ logged_out: boolean }>("/api/auth/logout", {
       method: "POST",
+    }),
+  listLearners: () => request<LearnerDTO[]>("/api/learners"),
+  selectLearner: (learnerId: string) =>
+    request<LearnerDTO>("/api/learners/select", {
+      method: "POST",
+      body: JSON.stringify({ learner_id: learnerId }),
     }),
   getSettings: () => request<LearnerSettingsDTO>("/api/settings"),
   getSkills: (yearBand?: YearBand) =>
@@ -117,8 +143,13 @@ export const api = {
       headers: bearer(token),
     }),
 
-  parentOverview: (token: string) =>
-    request<ParentOverviewResponse>("/api/parent/overview", { headers: bearer(token) }),
+  parentOverview: (token: string, learnerId?: string) =>
+    request<ParentOverviewResponse>(
+      learnerId
+        ? `/api/parent/overview?learner_id=${encodeURIComponent(learnerId)}`
+        : "/api/parent/overview",
+      { headers: bearer(token) }
+    ),
 
   replayAttempt: (token: string, attemptId: string) =>
     request<AttemptReplayResponse>(`/api/parent/attempts/${encodeURIComponent(attemptId)}`, {
@@ -128,6 +159,7 @@ export const api = {
   updateSettings: (
     token: string,
     payload: Partial<{
+      learner_id: string;
       active_year_band: YearBand;
       exam_board_focus: ExamBoard;
       difficulty_cap: number;
@@ -140,10 +172,75 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  resetMastery: (token: string, scope: "all" | "skill", skillId?: string) =>
+  resetMastery: (token: string, scope: "all" | "skill", skillId?: string, learnerId?: string) =>
     request<{ reset: string }>("/api/parent/reset", {
       method: "POST",
       headers: bearer(token),
-      body: JSON.stringify({ scope, skill_id: skillId }),
+      body: JSON.stringify({ scope, skill_id: skillId, learner_id: learnerId }),
+    }),
+
+  createLearner: (
+    token: string,
+    payload: {
+      name: string;
+      avatar_color?: AvatarColor;
+      active_year_band?: YearBand;
+      exam_board_focus?: ExamBoard;
+      difficulty_cap?: number;
+      daily_target?: number;
+    }
+  ) =>
+    request<LearnerDTO>("/api/parent/learners", {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify(payload),
+    }),
+
+  updateLearner: (
+    token: string,
+    learnerId: string,
+    payload: Partial<{
+      name: string;
+      avatar_color: AvatarColor;
+      active_year_band: YearBand;
+      exam_board_focus: ExamBoard;
+      difficulty_cap: number;
+      daily_target: number;
+    }>
+  ) =>
+    request<LearnerDTO>(`/api/parent/learners/${encodeURIComponent(learnerId)}`, {
+      method: "PATCH",
+      headers: bearer(token),
+      body: JSON.stringify(payload),
+    }),
+
+  deleteLearner: (token: string, learnerId: string) =>
+    request<{ deleted: string; fallback_learner_id: string }>(
+      `/api/parent/learners/${encodeURIComponent(learnerId)}`,
+      {
+        method: "DELETE",
+        headers: bearer(token),
+      }
+    ),
+
+  listInvites: (token: string) =>
+    request<InviteDTO[]>("/api/parent/invites", {
+      headers: bearer(token),
+    }),
+
+  createInvite: (
+    token: string,
+    payload: { note?: string; max_uses?: number; expires_days?: number | null }
+  ) =>
+    request<InviteDTO>("/api/parent/invites", {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify(payload),
+    }),
+
+  deleteInvite: (token: string, code: string) =>
+    request<{ revoked: string }>(`/api/parent/invites/${encodeURIComponent(code)}`, {
+      method: "DELETE",
+      headers: bearer(token),
     }),
 };

@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import hmac
 import secrets
 import threading
@@ -5,6 +7,64 @@ import time
 from collections import deque
 
 from fastapi import HTTPException, Request
+
+_SCRYPT_N = 16384
+_SCRYPT_R = 8
+_SCRYPT_P = 1
+_SCRYPT_DKLEN = 32
+_INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def hash_secret(plain: str) -> str:
+    """Hash a password or PIN with per-secret random salt using stdlib scrypt."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(
+        plain.encode("utf-8"),
+        salt=salt,
+        n=_SCRYPT_N,
+        r=_SCRYPT_R,
+        p=_SCRYPT_P,
+        dklen=_SCRYPT_DKLEN,
+    )
+    salt_b64 = base64.b64encode(salt).decode("ascii")
+    hash_b64 = base64.b64encode(digest).decode("ascii")
+    return f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}${salt_b64}${hash_b64}"
+
+
+def verify_secret(candidate: str, stored_hash: str) -> bool:
+    """Constant-time verification of a password or PIN against a stored scrypt hash."""
+    if not candidate or not stored_hash:
+        return False
+    parts = stored_hash.split("$")
+    if len(parts) != 6 or parts[0] != "scrypt":
+        return False
+    try:
+        n, r, p = int(parts[1]), int(parts[2]), int(parts[3])
+        salt = base64.b64decode(parts[4].encode("ascii"))
+        expected = base64.b64decode(parts[5].encode("ascii"))
+        derived = hashlib.scrypt(
+            candidate.encode("utf-8"),
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            dklen=len(expected),
+        )
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(derived, expected)
+
+
+def hash_token(raw_token: str) -> str:
+    """One-way SHA-256 hash of a high-entropy opaque session token for DB storage."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def generate_invite_code() -> str:
+    """Generate a readable invite code such as SPARK-7K4M-9P2Q."""
+    p1 = "".join(secrets.choice(_INVITE_ALPHABET) for _ in range(4))
+    p2 = "".join(secrets.choice(_INVITE_ALPHABET) for _ in range(4))
+    return f"SPARK-{p1}-{p2}"
 
 
 def client_key(request: Request) -> str:

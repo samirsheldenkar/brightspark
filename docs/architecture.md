@@ -33,7 +33,7 @@ flowchart LR
     end
 
     subgraph Storage["Local Persistence (/data)"]
-        SQLite["SQLite (WAL Mode)<br/>7 SQLModel Tables + Alembic 0001–0004"]
+        SQLite["SQLite (WAL Mode)<br/>10 SQLModel Tables + Alembic 0001–0005"]
         YAML["Curated YAML Banks<br/>(skills, distractors, English & VR)"]
     end
 
@@ -114,6 +114,7 @@ SQLite runs in **WAL mode** with foreign keys enforced. Schema changes are manag
 - `0002_hints_given.py` — Adds `pending_questions.hints_given` for server-enforced progressive hint unlocking
 - `0003_session_skill_filter.py` — Adds `sessions.skill_filter` for single-skill sessions and MTC lock
 - `0004_session_preset.py` — Adds `sessions.preset` (`"standard" | "mtc"`) for statutory 6-second MTC enforcement
+- `0005_multi_user_accounts.py` — Multi-family beta schema: creates `accounts`, `invites`, `learners`, and `user_sessions`; moves per-child preferences off singleton `learner_settings` onto `learners`; adds `learner_id` ownership to `sessions`, `attempts`, and composite PK `(learner_id, skill_id)` on `skill_mastery`, losslessly preserving existing single-user data under the bootstrap admin account & default learner.
 
 ### Entity-Relationship Overview
 
@@ -284,9 +285,10 @@ $$\text{mastery}_{\text{new}} = \text{clamp}_{[0, 1]}\bigl(0.75 \cdot \text{mast
 
 ## 6. Security & Privacy Architecture
 
-1. **Two-Layer Authentication:**
-   - **App Login Gate (`/api/auth/*`):** Middleware in `main.py` blocks all `/api/*` routes (except `/api/health` and `/api/auth/*`) with `401 Unauthorized` unless a valid `HttpOnly; SameSite=Lax` cookie (`brightspark_session`, automatically `Secure` over HTTPS / `X-Forwarded-Proto: https`) is present. Uses `APP_PASSWORD` (3+ chars, rejecting common defaults; falls back to `PARENT_PIN` if unset) and optional `APP_USERNAME`.
-   - **Parent Dashboard Gate (`/api/parent/*`):** Requires a separate `PARENT_PIN` (4+ chars, rejecting `1234`, `0000`, `1111`, `123456`, blank — server refuses to start otherwise) exchanged via `POST /api/parent/verify` for a short-lived opaque Bearer token (`TokenStore`, 8h TTL, in-memory).
+1. **Multi-Account Two-Layer Authentication & Tenant Isolation (`backend/app/deps.py`, `backend/app/security.py`):**
+   - **Per-Family Accounts & Password Hashing:** Passwords and Parent PINs are stored as salted `scrypt` hashes (`hashlib.scrypt`, `n=16384, r=8, p=1`) in `accounts`. On startup, `seed_database()` bootstraps and keeps the owner's admin account synced with `.env` (`ADMIN_EMAIL` / `APP_USERNAME`, `APP_PASSWORD`, `PARENT_PIN`), while additional families register via admin-issued invite codes (`SPARK-XXXX-XXXX`, atomically claimed via `UPDATE invites ... WHERE uses_count < max_uses`).
+   - **Persistent DB Sessions (`user_sessions`):** Both the `HttpOnly; SameSite=Lax` app cookie (`brightspark_session`, automatically `Secure` over HTTPS / `X-Forwarded-Proto: https`) and Parent Dashboard Bearer tokens are stored as SHA-256 hashes in `user_sessions` so logins survive restarts and can be revoked server-side. App sessions also store `active_learner_id` for seamless sibling switching.
+   - **Strict Ownership & Cross-Tenant Isolation:** Every protected route depends on `require_auth_context` or `require_parent_context` (which additionally asserts the Parent Bearer token belongs to the same `account_id` as the app session cookie). All learner, session, attempt, mastery, and chat queries filter by `account_id` / owned `learner_id`, returning `404` on cross-tenant IDs (IDOR prevention).
 2. **Brute-Force & Rate Protection (`backend/app/security.py`):**
    - Separate `PinGuard` instances for App Login and Parent PIN (5 failures → 15-minute lockout returning `429` + `Retry-After`).
    - Constant-time credential checks via `hmac.compare_digest`.
@@ -306,12 +308,15 @@ $$\text{mastery}_{\text{new}} = \text{clamp}_{[0, 1]}\bigl(0.75 \cdot \text{mast
 
 All `/api/*` endpoints require a valid `brightspark_session` cookie except `/api/health` and `/api/auth/*`.
 
-### Authentication (`/api/auth`)
+### Authentication & Learner Profiles (`/api`)
 | Method | Endpoint | Auth | Purpose |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/auth/status` | Public | Returns `{authenticated, username_required}` |
-| `POST` | `/api/auth/login` | Public | Validates passcode (and username if configured); sets `HttpOnly` session cookie |
-| `POST` | `/api/auth/logout` | Public | Revokes server token and deletes session cookie |
+| `GET` | `/api/auth/status` | Public | Returns `{authenticated, username_required, account, active_learner_id, learners}` |
+| `POST` | `/api/auth/login` | Public | Validates credentials against `accounts` (`scrypt`); creates DB `user_sessions` row + `HttpOnly` cookie |
+| `POST` | `/api/auth/register` | Public + Invite Code | Atomically claims invite code, creates isolated family `Account` + first `Learner` + 32 baseline mastery rows, and signs in |
+| `POST` | `/api/auth/logout` | Public | Revokes DB session token and deletes session cookie |
+| `GET` | `/api/learners` | App session | Lists all child profiles belonging to the signed-in family account |
+| `POST` | `/api/learners/select` | App session | Switches `active_learner_id` on the current session (strictly owned by account) |
 
 ### Health & Curriculum (`/api`)
 | Method | Endpoint | Auth | Purpose |
@@ -339,10 +344,16 @@ All `/api/*` endpoints require a valid `brightspark_session` cookie except `/api
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/parent/verify` | App session + `X-Parent-Pin` | Verifies Parent PIN; issues opaque Bearer token |
 | `POST` | `/api/parent/logout` | App session + Parent Bearer | Revokes parent token |
-| `GET` | `/api/parent/overview` | App session + Parent Bearer | Settings, 32-skill mastery heatmap, top 5 recurring mistakes (14d), per-subject pacing, last 10 sessions, last 25 primary attempts |
-| `GET` | `/api/parent/attempts/{id}` | App session + Parent Bearer | Full immutable question snapshot + learner response for replay dialog |
-| `PATCH` | `/api/parent/settings` | App session + Parent Bearer | Update `active_year_band`, `exam_board_focus`, `difficulty_cap`, `daily_target` |
-| `POST` | `/api/parent/reset` | App session + Parent Bearer | Reset mastery for one `skill_id` (`scope: "skill"`) or all skills (`scope: "all"`) |
+| `GET` | `/api/parent/overview` | App session + Parent Bearer | Account, learners, settings, 32-skill mastery heatmap, top 5 recurring mistakes (14d), per-subject pacing, last 10 sessions, last 25 primary attempts (`?learner_id=...`) |
+| `GET` | `/api/parent/attempts/{id}` | App session + Parent Bearer | Full immutable question snapshot + learner response for replay dialog (account-scoped) |
+| `PATCH` | `/api/parent/settings` | App session + Parent Bearer | Update `active_year_band`, `exam_board_focus`, `difficulty_cap`, `daily_target` (optional `learner_id`) |
+| `POST` | `/api/parent/reset` | App session + Parent Bearer | Reset mastery for one `skill_id` (`scope: "skill"`) or all skills (`scope: "all"`) for a learner |
+| `POST` | `/api/parent/learners` | App session + Parent Bearer | Create an additional child profile (up to 8 per family) with 32 baseline mastery rows |
+| `PATCH` | `/api/parent/learners/{id}` | App session + Parent Bearer | Rename child, change avatar colour, or update per-child settings |
+| `DELETE` | `/api/parent/learners/{id}` | App session + Parent Bearer | Cascade-delete a child profile and its data (blocks deleting the last remaining learner) |
+| `GET` | `/api/parent/invites` | App session + Admin Parent Bearer | List invite codes generated by the admin account (`403` for non-admins) |
+| `POST` | `/api/parent/invites` | App session + Admin Parent Bearer | Generate a new `SPARK-XXXX-XXXX` family invite code (`note`, `max_uses`, `expires_days`) |
+| `DELETE` | `/api/parent/invites/{code}` | App session + Admin Parent Bearer | Revoke an invite code |
 
 ---
 
@@ -365,7 +376,8 @@ All `/api/*` endpoints require a valid `brightspark_session` cookie except `/api
 | :--- | :---: | :--- | :--- |
 | `PARENT_PIN` | **Yes** | *(none)* | Private 4+ char PIN for Parent Dashboard (refuses weak defaults) |
 | `APP_PASSWORD` | No | Falls back to `PARENT_PIN` | Separate 3+ char sign-in passcode for learners |
-| `APP_USERNAME` | No | `""` | If set, login page requires both username and password |
+| `APP_USERNAME` | No | `""` | If set, login page requires both email/username and password |
+| `ADMIN_EMAIL` | No | `APP_USERNAME` or `admin@brightspark.local` | Bootstrap admin account email for multi-family beta |
 | `DATABASE_URL` | No | `sqlite:///./data/brightspark.db` | SQLite path (`/data/brightspark.db` in Docker) |
 | `BRIGHTSPARK_BIND_HOST` | No | `127.0.0.1` | Host bind IP (`0.0.0.0` for Colima VM or LAN access) |
 | `BRIGHTSPARK_PORT` | No | `8000` | Host port in `docker-compose.prod.yml` |

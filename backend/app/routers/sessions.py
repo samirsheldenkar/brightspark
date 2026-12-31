@@ -10,13 +10,14 @@ from sqlmodel import Session, select
 from app.db.database import get_session
 from app.db.models import (
     Attempt,
-    LearnerSettings,
+    Learner,
     PendingQuestion,
     PracticeSession,
     Skill,
     SkillMastery,
     utc_now,
 )
+from app.deps import AuthContext, get_owned_session_or_404, require_auth_context
 from app.generators import get_distractor_label, get_generator
 from app.generators.base import question_fingerprint
 from app.schemas.api import (
@@ -196,16 +197,11 @@ def build_session_response(
     )
 
 
-def _get_session_or_404(db: Session, session_id: str) -> PracticeSession:
-    ps = db.get(PracticeSession, session_id)
-    if ps is None:
-        raise HTTPException(status_code=404, detail="Session not found")
-    return ps
-
-
 @router.post("", response_model=SessionResponse)
 def create_session(
-    req: CreateSessionRequest, db: Session = Depends(get_session)
+    req: CreateSessionRequest,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
 ) -> SessionResponse:
     if req.mode == "mock":
         raise HTTPException(
@@ -231,6 +227,7 @@ def create_session(
     try:
         select_next_skill(
             db,
+            learner_id=ctx.learner.id,
             year_band=req.year_band,
             subject_filter=subject_filter,
             skill_filter=skill_filter,
@@ -240,6 +237,7 @@ def create_session(
 
     ps = PracticeSession(
         id=str(uuid.uuid4()),
+        learner_id=ctx.learner.id,
         mode=mode,
         year_band=req.year_band,
         exam_board=req.exam_board,
@@ -257,15 +255,23 @@ def create_session(
 
 
 @router.get("/{session_id}", response_model=SessionResponse)
-def get_session_state(session_id: str, db: Session = Depends(get_session)) -> SessionResponse:
-    ps = _get_session_or_404(db, session_id)
+def get_session_state(
+    session_id: str,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
+) -> SessionResponse:
+    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
     expire_if_timed_out(db, ps)
     return build_session_response(db, ps, include_snapshots=ps.ended_at is not None)
 
 
 @router.get("/{session_id}/next")
-def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
-    ps = _get_session_or_404(db, session_id)
+def next_question(
+    session_id: str,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
+) -> dict:
+    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
     if ps.ended_at is not None:
         raise HTTPException(status_code=400, detail="Session has already ended")
     if expire_if_timed_out(db, ps):
@@ -287,11 +293,12 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
         elapsed_ms = max(0, int((utc_now() - _ensure_utc(latest.created_at)).total_seconds() * 1000))
         return client_question(q, skill.title if skill else None, latest.hints_given, elapsed_ms)
 
-    settings_row = db.get(LearnerSettings, 1)
-    difficulty_cap = settings_row.difficulty_cap if settings_row else 3
+    learner_row = db.get(Learner, ps.learner_id)
+    difficulty_cap = learner_row.difficulty_cap if learner_row else 3
 
     skill, difficulty = select_next_skill(
         db,
+        learner_id=ps.learner_id,
         year_band=ps.year_band,
         subject_filter=ps.subject_filter,
         difficulty_cap=difficulty_cap,
@@ -383,9 +390,12 @@ def next_question(session_id: str, db: Session = Depends(get_session)) -> dict:
 
 @router.post("/{session_id}/grade", response_model=GradeResponse)
 def grade_attempt(
-    session_id: str, req: GradeRequest, db: Session = Depends(get_session)
+    session_id: str,
+    req: GradeRequest,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
 ) -> GradeResponse:
-    ps = _get_session_or_404(db, session_id)
+    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
     if ps.ended_at is not None:
         raise HTTPException(status_code=409, detail="Session has already ended.")
     if expire_if_timed_out(db, ps):
@@ -420,6 +430,7 @@ def grade_attempt(
 
     attempt = Attempt(
         id=str(uuid.uuid4()),
+        learner_id=ps.learner_id,
         session_id=session_id,
         question_id=req.question_id,
         skill_id=question.skill_id,
@@ -437,9 +448,10 @@ def grade_attempt(
     )
     db.add(attempt)
 
-    mastery = db.get(SkillMastery, question.skill_id)
+    mastery = db.get(SkillMastery, (ps.learner_id, question.skill_id))
     if mastery is None:
         mastery = SkillMastery(
+            learner_id=ps.learner_id,
             skill_id=question.skill_id,
             mastery_score=0.30,
             streak=0,
@@ -487,8 +499,12 @@ def grade_attempt(
 
 
 @router.post("/{session_id}/end", response_model=SessionResponse)
-def end_session(session_id: str, db: Session = Depends(get_session)) -> SessionResponse:
-    ps = _get_session_or_404(db, session_id)
+def end_session(
+    session_id: str,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
+) -> SessionResponse:
+    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
     if not expire_if_timed_out(db, ps):
         ps.ended_at = utc_now()
         db.commit()

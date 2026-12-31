@@ -12,6 +12,7 @@ MAX_ID_CHARS = 64
 MAX_TIME_MS = 60 * 60 * 1000
 ExamBoard = Literal["GL", "ISEB", "mixed"]
 SessionPreset = Literal["standard", "mtc"]
+AvatarColor = Literal["sky", "emerald", "amber", "violet", "rose"]
 
 
 class HealthResponse(BaseModel):
@@ -21,19 +22,91 @@ class HealthResponse(BaseModel):
     skills_count: int
 
 
+class AccountDTO(BaseModel):
+    id: str
+    email: str
+    display_name: str
+    is_admin: bool
+
+
+class LearnerDTO(BaseModel):
+    id: str
+    name: str
+    avatar_color: AvatarColor
+    active_year_band: YearBand
+    exam_board_focus: ExamBoard
+    difficulty_cap: int
+    daily_target: int
+
+
 class AuthStatusResponse(BaseModel):
     authenticated: bool
     username_required: bool = False
+    account: AccountDTO | None = None
+    active_learner_id: str | None = None
+    learners: list[LearnerDTO] = Field(default_factory=list)
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(default="", max_length=128)
+    email: str = Field(default="", max_length=160)
+    username: str = Field(default="", max_length=160)
     password: str = Field(min_length=1, max_length=128)
 
 
 class LoginResponse(BaseModel):
     authenticated: bool
     expires_in: int
+    account: AccountDTO | None = None
+    active_learner_id: str | None = None
+    learners: list[LearnerDTO] = Field(default_factory=list)
+
+
+class RegisterRequest(BaseModel):
+    invite_code: str = Field(min_length=4, max_length=64)
+    email: str = Field(min_length=5, max_length=160)
+    display_name: str = Field(default="Family Account", min_length=1, max_length=80)
+    password: str = Field(min_length=6, max_length=128)
+    parent_pin: str = Field(min_length=4, max_length=64)
+    learner_name: str = Field(default="Learner 1", min_length=1, max_length=60)
+    avatar_color: AvatarColor = "sky"
+
+
+class SelectLearnerRequest(BaseModel):
+    learner_id: str = Field(min_length=1, max_length=MAX_ID_CHARS)
+
+
+class CreateLearnerRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    avatar_color: AvatarColor = "sky"
+    active_year_band: YearBand = "Y4"
+    exam_board_focus: ExamBoard = "GL"
+    difficulty_cap: int = Field(default=3, ge=1, le=3)
+    daily_target: int = Field(default=15, ge=5, le=100)
+
+
+class UpdateLearnerRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    avatar_color: AvatarColor | None = None
+    active_year_band: YearBand | None = None
+    exam_board_focus: ExamBoard | None = None
+    difficulty_cap: int | None = Field(default=None, ge=1, le=3)
+    daily_target: int | None = Field(default=None, ge=5, le=100)
+
+
+class CreateInviteRequest(BaseModel):
+    note: str = Field(default="", max_length=120)
+    max_uses: int = Field(default=1, ge=1, le=25)
+    expires_days: int | None = Field(default=14, ge=1, le=365)
+
+
+class InviteDTO(BaseModel):
+    code: str
+    note: str
+    max_uses: int
+    uses_count: int
+    expires_at: datetime | None
+    created_at: datetime
+    is_active: bool
 
 
 class SkillWithMastery(BaseModel):
@@ -60,6 +133,7 @@ class LearnerSettingsDTO(BaseModel):
 
 
 class UpdateSettingsRequest(BaseModel):
+    learner_id: str | None = Field(default=None, max_length=MAX_ID_CHARS)
     active_year_band: YearBand | None = None
     exam_board_focus: ExamBoard | None = None
     difficulty_cap: int | None = Field(default=None, ge=1, le=3)
@@ -173,6 +247,9 @@ class SubjectPacingDTO(BaseModel):
 
 
 class ParentOverviewResponse(BaseModel):
+    account: AccountDTO
+    active_learner: LearnerDTO
+    learners: list[LearnerDTO] = Field(default_factory=list)
     settings: LearnerSettingsDTO
     skills: list[SkillWithMastery]
     top_mistakes: list[RecurringMistakeDTO]
@@ -207,6 +284,7 @@ class ParentVerifyResponse(BaseModel):
 
 
 class ResetMasteryRequest(BaseModel):
+    learner_id: str | None = Field(default=None, max_length=MAX_ID_CHARS)
     scope: Literal["skill", "all"] = "all"
-    skill_id: str | None = None
+    skill_id: str | None = Field(default=None, max_length=MAX_ID_CHARS)
 

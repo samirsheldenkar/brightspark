@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.db.models import Skill, SkillMastery
-from app.db.seed import seed_database
+from app.db.seed import DEFAULT_LEARNER_ID, seed_database
 from app.services.mastery import update_skill_mastery
 from app.services.selector import map_mastery_to_difficulty, select_next_skill
 
@@ -20,6 +20,7 @@ def _make_memory_session() -> Session:
 def test_ema_mastery_and_spaced_repetition_progression():
     now = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
     m = SkillMastery(
+        learner_id=DEFAULT_LEARNER_ID,
         skill_id="maths.times_tables_inverse",
         mastery_score=0.30,
         streak=0,
@@ -93,6 +94,7 @@ def test_selector_60_25_15_and_cumulative_year_band_filtering():
             )
             db.add(
                 SkillMastery(
+                    learner_id=DEFAULT_LEARNER_ID,
                     skill_id=sid,
                     mastery_score=0.30,
                     streak=0,
@@ -106,14 +108,18 @@ def test_selector_60_25_15_and_cumulative_year_band_filtering():
         # Y4 selection must NEVER return Y5 or Y6 skills
         rng = random.Random(7)
         for _ in range(80):
-            sk, diff = select_next_skill(db, year_band="Y4", subject_filter="maths", rng=rng, now=now)
+            sk, diff = select_next_skill(
+                db, learner_id=DEFAULT_LEARNER_ID, year_band="Y4", subject_filter="maths", rng=rng, now=now
+            )
             assert sk.year_band == "Y4"
             assert 1 <= diff <= 3
 
         # Y5 selection may draw Y4 or Y5, never Y6
         y5_seen = set()
         for _ in range(80):
-            sk, _ = select_next_skill(db, year_band="Y5", subject_filter="maths", rng=rng, now=now)
+            sk, _ = select_next_skill(
+                db, learner_id=DEFAULT_LEARNER_ID, year_band="Y5", subject_filter="maths", rng=rng, now=now
+            )
             assert sk.year_band in ("Y4", "Y5")
             y5_seen.add(sk.year_band)
         assert "Y5" in y5_seen
@@ -121,7 +127,9 @@ def test_selector_60_25_15_and_cumulative_year_band_filtering():
         # Y6 selection can draw Y6
         y6_seen = set()
         for _ in range(100):
-            sk, _ = select_next_skill(db, year_band="Y6", subject_filter="maths", rng=rng, now=now)
+            sk, _ = select_next_skill(
+                db, learner_id=DEFAULT_LEARNER_ID, year_band="Y6", subject_filter="maths", rng=rng, now=now
+            )
             y6_seen.add(sk.year_band)
         assert "Y6" in y6_seen
 

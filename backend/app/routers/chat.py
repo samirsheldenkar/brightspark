@@ -4,7 +4,8 @@ from sqlmodel import Session
 
 from app.agents.orchestrator import TutorAccess, stream_tutor_response
 from app.db.database import get_session
-from app.db.models import PendingQuestion, PracticeSession
+from app.db.models import PendingQuestion
+from app.deps import AuthContext, get_owned_session_or_404, require_auth_context
 from app.routers.sessions import question_attempts
 from app.schemas.api import ChatRequest
 from app.security import client_key, raise_too_many
@@ -15,15 +16,17 @@ router = APIRouter(prefix="/api", tags=["chat"])
 
 @router.post("/chat")
 def tutor_chat(
-    req: ChatRequest, request: Request, db: Session = Depends(get_session)
+    req: ChatRequest,
+    request: Request,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
 ) -> StreamingResponse:
-    wait = request.app.state.chat_limiter.check(client_key(request))
+    rate_key = f"{ctx.account.id}:{client_key(request)}"
+    wait = request.app.state.chat_limiter.check(rate_key)
     if wait is not None:
         raise_too_many(wait, "The tutor needs a short break. Try again in a minute.")
 
-    ps = db.get(PracticeSession, req.session_id)
-    if ps is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+    ps = get_owned_session_or_404(db, req.session_id, ctx.account.id)
     if ps.ended_at is None and ps.mode in ("sprint", "mock"):
         raise HTTPException(status_code=403, detail="The tutor is not available during timed sessions.")
 

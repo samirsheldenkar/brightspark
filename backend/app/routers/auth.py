@@ -1,12 +1,41 @@
-from fastapi import APIRouter, HTTPException, Request, Response
+import uuid
+from datetime import UTC, datetime
 
-from app.config import settings
-from app.schemas.api import AuthStatusResponse, LoginRequest, LoginResponse
-from app.security import client_key, pin_matches, raise_too_many
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy import func, update
+from sqlmodel import Session, select
 
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+from app.config import INSECURE_APP_PASSWORDS, INSECURE_PARENT_PINS, settings
+from app.db.database import get_session
+from app.db.models import Account, Invite, Learner, utc_now
+from app.db.seed import ensure_learner_mastery
+from app.deps import (
+    APP_SESSION_COOKIE,
+    AuthContext,
+    account_to_dto,
+    create_user_session,
+    get_owned_learner_or_404,
+    learner_to_dto,
+    list_account_learners,
+    require_auth_context,
+    resolve_app_auth,
+    revoke_user_session,
+)
+from app.schemas.api import (
+    AuthStatusResponse,
+    LearnerDTO,
+    LoginRequest,
+    LoginResponse,
+    RegisterRequest,
+    SelectLearnerRequest,
+)
+from app.security import client_key, hash_secret, raise_too_many, verify_secret
 
-APP_SESSION_COOKIE = "brightspark_session"
+router = APIRouter(prefix="/api", tags=["auth"])
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
 
 
 def _is_https(request: Request) -> bool:
@@ -14,21 +43,48 @@ def _is_https(request: Request) -> bool:
     return request.url.scheme == "https" or proto.split(",")[0].strip().lower() == "https"
 
 
-def is_authenticated(request: Request) -> bool:
-    token = request.cookies.get(APP_SESSION_COOKIE)
-    return bool(token and request.app.state.app_tokens.is_valid(token))
-
-
-@router.get("/status", response_model=AuthStatusResponse)
-def auth_status(request: Request) -> AuthStatusResponse:
-    return AuthStatusResponse(
-        authenticated=is_authenticated(request),
-        username_required=bool((settings.app_username or "").strip()),
+def _set_session_cookie(request: Request, response: Response, raw_token: str) -> None:
+    response.set_cookie(
+        key=APP_SESSION_COOKIE,
+        value=raw_token,
+        max_age=settings.app_session_ttl_seconds,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+        path="/",
     )
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(req: LoginRequest, request: Request, response: Response) -> LoginResponse:
+def _username_required(db: Session) -> bool:
+    account_count = db.exec(select(func.count()).select_from(Account)).one()
+    return account_count > 1 or bool((settings.app_username or settings.admin_email).strip())
+
+
+@router.get("/auth/status", response_model=AuthStatusResponse)
+def auth_status(request: Request, db: Session = Depends(get_session)) -> AuthStatusResponse:
+    ctx = resolve_app_auth(request, db)
+    if ctx is None:
+        return AuthStatusResponse(
+            authenticated=False,
+            username_required=_username_required(db),
+        )
+    learners = [learner_to_dto(lr) for lr in list_account_learners(db, ctx.account.id)]
+    return AuthStatusResponse(
+        authenticated=True,
+        username_required=_username_required(db),
+        account=account_to_dto(ctx.account),
+        active_learner_id=ctx.learner.id,
+        learners=learners,
+    )
+
+
+@router.post("/auth/login", response_model=LoginResponse)
+def login(
+    req: LoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_session),
+) -> LoginResponse:
     guard = request.app.state.app_login_guard
     key = client_key(request)
     wait = guard.retry_after(key)
@@ -37,33 +93,174 @@ def login(req: LoginRequest, request: Request, response: Response) -> LoginRespo
             wait, f"Too many wrong sign-in attempts. Try again in {int(wait // 60) + 1} minute(s)."
         )
 
-    expected_user = (settings.app_username or "").strip()
-    expected_pass = settings.effective_app_password
-    user_ok = (not expected_user) or pin_matches(req.username.strip(), expected_user)
-    pass_ok = pin_matches(req.password.strip(), expected_pass)
+    identifier = (req.email or req.username or "").strip().lower()
+    account: Account | None = None
+    if identifier:
+        account = db.exec(select(Account).where(Account.email == identifier)).first()
+    elif not _username_required(db):
+        accounts = list(db.exec(select(Account)).all())
+        if len(accounts) == 1:
+            account = accounts[0]
 
-    if not (user_ok and pass_ok):
+    if account is None or not verify_secret(req.password.strip(), account.password_hash):
         guard.record_failure(key)
         raise HTTPException(status_code=401, detail="Incorrect sign-in details.")
 
     guard.record_success(key)
-    token = request.app.state.app_tokens.issue()
-    response.set_cookie(
-        key=APP_SESSION_COOKIE,
-        value=token,
-        max_age=settings.app_session_ttl_seconds,
-        httponly=True,
-        samesite="lax",
-        secure=_is_https(request),
-        path="/",
+    learners = list_account_learners(db, account.id)
+    active_learner_id = learners[0].id if learners else None
+    raw_token = create_user_session(
+        db,
+        account_id=account.id,
+        kind="app",
+        ttl_seconds=settings.app_session_ttl_seconds,
+        active_learner_id=active_learner_id,
     )
-    return LoginResponse(authenticated=True, expires_in=settings.app_session_ttl_seconds)
+    _set_session_cookie(request, response, raw_token)
+    return LoginResponse(
+        authenticated=True,
+        expires_in=settings.app_session_ttl_seconds,
+        account=account_to_dto(account),
+        active_learner_id=active_learner_id,
+        learners=[learner_to_dto(lr) for lr in learners],
+    )
 
 
-@router.post("/logout")
-def logout(request: Request, response: Response) -> dict:
-    token = request.cookies.get(APP_SESSION_COOKIE)
-    if token:
-        request.app.state.app_tokens.revoke(token)
+@router.post("/auth/register", response_model=LoginResponse)
+def register_with_invite(
+    req: RegisterRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_session),
+) -> LoginResponse:
+    guard = request.app.state.app_login_guard
+    key = client_key(request)
+    wait = guard.retry_after(key)
+    if wait is not None:
+        raise_too_many(
+            wait, f"Too many attempts. Try again in {int(wait // 60) + 1} minute(s)."
+        )
+
+    email = req.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+
+    pw = req.password.strip()
+    if len(pw) < 6 or pw.lower() in INSECURE_APP_PASSWORDS:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose a stronger password (at least 6 characters, not a common default).",
+        )
+
+    pin = req.parent_pin.strip()
+    if len(pin) < 4 or pin in INSECURE_PARENT_PINS:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose a private Parent PIN (at least 4 characters, not 1234 or 0000).",
+        )
+
+    code = req.invite_code.strip().upper()
+    invite = db.get(Invite, code)
+    now = utc_now()
+    if invite is None:
+        guard.record_failure(key)
+        raise HTTPException(status_code=400, detail="Invalid or expired invite code.")
+    if invite.expires_at is not None and _ensure_utc(invite.expires_at) <= now:
+        guard.record_failure(key)
+        raise HTTPException(status_code=400, detail="This invite code has expired.")
+    if invite.uses_count >= invite.max_uses:
+        guard.record_failure(key)
+        raise HTTPException(status_code=400, detail="This invite code has already been used.")
+
+    if db.exec(select(Account).where(Account.email == email)).first() is not None:
+        raise HTTPException(status_code=409, detail="An account with that email already exists.")
+
+    # Atomically claim one invite slot
+    claimed = db.execute(
+        update(Invite)
+        .where(Invite.code == code, Invite.uses_count < Invite.max_uses)
+        .values(uses_count=Invite.uses_count + 1)
+    )
+    if claimed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="This invite code has already been used.")
+
+    account = Account(
+        id=str(uuid.uuid4()),
+        email=email,
+        display_name=req.display_name.strip() or "Family Account",
+        password_hash=hash_secret(pw),
+        parent_pin_hash=hash_secret(pin),
+        is_admin=False,
+        created_at=now,
+    )
+    db.add(account)
+    db.flush()
+
+    inv_row = db.get(Invite, code)
+    if inv_row is not None:
+        inv_row.used_by_account_id = account.id
+
+    learner = Learner(
+        id=str(uuid.uuid4()),
+        account_id=account.id,
+        name=req.learner_name.strip() or "Learner 1",
+        avatar_color=req.avatar_color,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(learner)
+    db.flush()
+    ensure_learner_mastery(db, learner.id)
+    db.commit()
+
+    guard.record_success(key)
+    raw_token = create_user_session(
+        db,
+        account_id=account.id,
+        kind="app",
+        ttl_seconds=settings.app_session_ttl_seconds,
+        active_learner_id=learner.id,
+    )
+    _set_session_cookie(request, response, raw_token)
+    return LoginResponse(
+        authenticated=True,
+        expires_in=settings.app_session_ttl_seconds,
+        account=account_to_dto(account),
+        active_learner_id=learner.id,
+        learners=[learner_to_dto(learner)],
+    )
+
+
+@router.post("/auth/logout")
+def logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_session),
+) -> dict:
+    raw = request.cookies.get(APP_SESSION_COOKIE)
+    if raw:
+        revoke_user_session(db, raw)
     response.delete_cookie(key=APP_SESSION_COOKIE, path="/")
     return {"logged_out": True}
+
+
+@router.get("/learners", response_model=list[LearnerDTO])
+def list_my_learners(
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
+) -> list[LearnerDTO]:
+    return [learner_to_dto(lr) for lr in list_account_learners(db, ctx.account.id)]
+
+
+@router.post("/learners/select", response_model=LearnerDTO)
+def select_active_learner(
+    req: SelectLearnerRequest,
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
+) -> LearnerDTO:
+    learner = get_owned_learner_or_404(db, req.learner_id, ctx)
+    ctx.user_session.active_learner_id = learner.id
+    db.add(ctx.user_session)
+    db.commit()
+    return learner_to_dto(learner)

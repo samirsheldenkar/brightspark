@@ -33,6 +33,7 @@ def _ensure_utc(dt: datetime) -> datetime:
 
 def select_next_skill(
     session: Session,
+    learner_id: str,
     year_band: str = "Y4",
     subject_filter: str = "all",
     difficulty_cap: int = 3,
@@ -41,7 +42,7 @@ def select_next_skill(
     rng: random.Random | None = None,
     now: datetime | None = None,
 ) -> tuple[Skill, int]:
-    """Adaptive 60/25/15 skill sampler filtered by cumulative year band and subject.
+    """Adaptive 60/25/15 skill sampler filtered by learner, cumulative year band, and subject.
 
     Buckets:
       - 60% Due / Weak: attempts > 0 and (next_review_at <= now or mastery < 0.55)
@@ -52,7 +53,11 @@ def select_next_skill(
     ts = now or datetime.now(UTC)
     allowed_bands = eligible_year_bands(year_band)
 
-    stmt = select(Skill, SkillMastery).join(SkillMastery, Skill.id == SkillMastery.skill_id)
+    stmt = (
+        select(Skill, SkillMastery)
+        .join(SkillMastery, Skill.id == SkillMastery.skill_id)
+        .where(SkillMastery.learner_id == learner_id)
+    )
     rows = list(session.exec(stmt).all())
 
     eligible = [

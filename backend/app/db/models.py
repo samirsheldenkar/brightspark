@@ -7,15 +7,55 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-class LearnerSettings(SQLModel, table=True):
-    __tablename__ = "learner_settings"
+class Account(SQLModel, table=True):
+    __tablename__ = "accounts"
 
-    id: int = Field(default=1, primary_key=True)
+    id: str = Field(primary_key=True)
+    email: str = Field(index=True, unique=True)
+    display_name: str = Field(default="Family Account")
+    password_hash: str = Field(default="")
+    parent_pin_hash: str = Field(default="")
+    is_admin: bool = Field(default=False)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Invite(SQLModel, table=True):
+    __tablename__ = "invites"
+
+    code: str = Field(primary_key=True)
+    created_by_account_id: str = Field(foreign_key="accounts.id", index=True)
+    note: str = Field(default="")
+    max_uses: int = Field(default=1)
+    uses_count: int = Field(default=0)
+    expires_at: datetime | None = Field(default=None)
+    used_by_account_id: str | None = Field(default=None, foreign_key="accounts.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Learner(SQLModel, table=True):
+    __tablename__ = "learners"
+
+    id: str = Field(primary_key=True)
+    account_id: str = Field(foreign_key="accounts.id", index=True)
+    name: str = Field(default="Learner 1")
+    avatar_color: str = Field(default="sky")
     active_year_band: str = Field(default="Y4")
     exam_board_focus: str = Field(default="GL")
     difficulty_cap: int = Field(default=3)
     daily_target: int = Field(default=15)
+    created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
+
+
+class UserSession(SQLModel, table=True):
+    __tablename__ = "user_sessions"
+
+    token_hash: str = Field(primary_key=True)
+    account_id: str = Field(foreign_key="accounts.id", index=True)
+    active_learner_id: str | None = Field(default=None, foreign_key="learners.id")
+    kind: str = Field(default="app", index=True)  # "app" | "parent"
+    expires_at: datetime = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class Skill(SQLModel, table=True):
@@ -37,6 +77,7 @@ class PracticeSession(SQLModel, table=True):
     __tablename__ = "sessions"
 
     id: str = Field(primary_key=True)
+    learner_id: str = Field(foreign_key="learners.id", index=True)
     mode: str = Field(default="learn")
     year_band: str = Field(default="Y4")
     exam_board: str = Field(default="GL")
@@ -65,6 +106,7 @@ class Attempt(SQLModel, table=True):
     __tablename__ = "attempts"
 
     id: str = Field(primary_key=True)
+    learner_id: str = Field(foreign_key="learners.id", index=True)
     session_id: str = Field(foreign_key="sessions.id", index=True)
     question_id: str = Field(foreign_key="pending_questions.question_id", index=True)
     skill_id: str = Field(foreign_key="skills.id", index=True)
@@ -84,7 +126,8 @@ class Attempt(SQLModel, table=True):
 class SkillMastery(SQLModel, table=True):
     __tablename__ = "skill_mastery"
 
-    skill_id: str = Field(primary_key=True, foreign_key="skills.id")
+    learner_id: str = Field(primary_key=True, foreign_key="learners.id", index=True)
+    skill_id: str = Field(primary_key=True, foreign_key="skills.id", index=True)
     mastery_score: float = Field(default=0.30)
     streak: int = Field(default=0)
     attempts_count: int = Field(default=0)
@@ -101,4 +144,3 @@ class ChatMessage(SQLModel, table=True):
     role: str
     content: str
     created_at: datetime = Field(default_factory=utc_now)
-

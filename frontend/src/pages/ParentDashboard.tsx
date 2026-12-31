@@ -3,12 +3,19 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
   Eye,
   Lock,
   LogOut,
+  Pencil,
+  Plus,
   RotateCcw,
   Sliders,
+  Ticket,
+  Trash2,
+  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -17,7 +24,9 @@ import { SvgBlockView } from "../components/blocks/SvgBlockView";
 import { ApiError, api } from "../lib/api";
 import type {
   AttemptReplayResponse,
+  AvatarColor,
   ExamBoard,
+  InviteDTO,
   ParentOverviewResponse,
   Subject,
 } from "../types/api";
@@ -30,6 +39,22 @@ const SUBJECT_TITLES: Record<Subject, string> = {
   english: "English",
   vr: "Verbal Reasoning",
   nvr: "Non-Verbal & Spatial",
+};
+
+const AVATAR_SWATCHES: { id: AvatarColor; label: string; bg: string }[] = [
+  { id: "sky", label: "Sky", bg: "bg-sky-500 text-white" },
+  { id: "emerald", label: "Emerald", bg: "bg-emerald-500 text-white" },
+  { id: "amber", label: "Amber", bg: "bg-amber-400 text-slate-900" },
+  { id: "violet", label: "Violet", bg: "bg-violet-500 text-white" },
+  { id: "rose", label: "Rose", bg: "bg-rose-500 text-white" },
+];
+
+const AVATAR_MAP: Record<AvatarColor, string> = {
+  sky: "bg-sky-500 text-white",
+  emerald: "bg-emerald-500 text-white",
+  amber: "bg-amber-400 text-slate-900",
+  violet: "bg-violet-500 text-white",
+  rose: "bg-rose-500 text-white",
 };
 
 function formatDate(iso: string): string {
@@ -46,7 +71,11 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
 }
 
-export function ParentDashboard() {
+interface ParentDashboardProps {
+  onLearnersChanged?: () => void;
+}
+
+export function ParentDashboard({ onLearnersChanged }: ParentDashboardProps) {
   const [token, setToken] = useState<string>(() => {
     // Older builds stored the raw PIN; never keep it around.
     sessionStorage.removeItem(LEGACY_PIN_STORAGE_KEY);
@@ -57,20 +86,46 @@ export function ParentDashboard() {
   const [verifying, setVerifying] = useState(false);
 
   const [overview, setOverview] = useState<ParentOverviewResponse | null>(null);
+  const [selectedLearnerId, setSelectedLearnerId] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Native <dialog> refs for Replay and Reset Confirmation
+  // Child CRUD forms
+  const [showAddChild, setShowAddChild] = useState(false);
+  const [newChildName, setNewChildName] = useState("");
+  const [newChildColor, setNewChildColor] = useState<AvatarColor>("emerald");
+  const [savingChild, setSavingChild] = useState(false);
+
+  const [editingChild, setEditingChild] = useState(false);
+  const [editChildName, setEditChildName] = useState("");
+  const [editChildColor, setEditChildColor] = useState<AvatarColor>("sky");
+
+  // Admin invites state
+  const [invites, setInvites] = useState<InviteDTO[]>([]);
+  const [inviteNote, setInviteNote] = useState("");
+  const [inviteMaxUses, setInviteMaxUses] = useState<number>(1);
+  const [inviteExpiresDays, setInviteExpiresDays] = useState<string>("14");
+  const [creatingInvite, setCreatingInvite] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Native <dialog> refs for Replay, Reset Confirmation, and Delete Child Confirmation
   const replayDialogRef = useRef<HTMLDialogElement>(null);
   const resetDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteChildDialogRef = useRef<HTMLDialogElement>(null);
   const [replay, setReplay] = useState<AttemptReplayResponse | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
+
+  const flashStatus = useCallback((msg: string) => {
+    setStatusMsg(msg);
+    window.setTimeout(() => setStatusMsg(null), 3000);
+  }, []);
 
   const lock = useCallback((message: string | null) => {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken("");
     setOverview(null);
+    setInvites([]);
     setPinError(message);
   }, []);
 
@@ -87,11 +142,18 @@ export function ParentDashboard() {
   );
 
   const loadOverview = useCallback(
-    async (activeToken: string) => {
+    async (activeToken: string, learnerId?: string) => {
       setLoading(true);
       try {
-        const data = await api.parentOverview(activeToken);
+        const data = await api.parentOverview(activeToken, learnerId);
         setOverview(data);
+        setSelectedLearnerId(data.active_learner.id);
+        if (data.account.is_admin) {
+          const invList = await api.listInvites(activeToken).catch(() => []);
+          setInvites(invList);
+        } else {
+          setInvites([]);
+        }
       } catch (err) {
         handleActionError(err, "Could not load the dashboard.");
       } finally {
@@ -130,6 +192,76 @@ export function ParentDashboard() {
     if (current) void api.logout(current).catch(() => undefined);
   };
 
+  const handleSwitchChild = async (learnerId: string) => {
+    if (!token || learnerId === selectedLearnerId) return;
+    setEditingChild(false);
+    await loadOverview(token, learnerId);
+  };
+
+  const handleCreateChild = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token || !newChildName.trim() || savingChild) return;
+    setSavingChild(true);
+    try {
+      const created = await api.createLearner(token, {
+        name: newChildName.trim(),
+        avatar_color: newChildColor,
+      });
+      setNewChildName("");
+      setShowAddChild(false);
+      await loadOverview(token, created.id);
+      onLearnersChanged?.();
+      flashStatus(`Added learner profile "${created.name}".`);
+    } catch (err) {
+      handleActionError(err, "Could not add learner profile.");
+    } finally {
+      setSavingChild(false);
+    }
+  };
+
+  const startEditChild = () => {
+    if (!overview) return;
+    setEditChildName(overview.active_learner.name);
+    setEditChildColor(overview.active_learner.avatar_color);
+    setEditingChild(true);
+  };
+
+  const handleSaveEditChild = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token || !overview || !editChildName.trim() || savingChild) return;
+    setSavingChild(true);
+    try {
+      await api.updateLearner(token, overview.active_learner.id, {
+        name: editChildName.trim(),
+        avatar_color: editChildColor,
+      });
+      setEditingChild(false);
+      await loadOverview(token, overview.active_learner.id);
+      onLearnersChanged?.();
+      flashStatus("Profile updated.");
+    } catch (err) {
+      handleActionError(err, "Could not update learner profile.");
+    } finally {
+      setSavingChild(false);
+    }
+  };
+
+  const handleConfirmDeleteChild = async () => {
+    if (!token || !overview) return;
+    const victim = overview.active_learner;
+    try {
+      const res = await api.deleteLearner(token, victim.id);
+      deleteChildDialogRef.current?.close();
+      setEditingChild(false);
+      await loadOverview(token, res.fallback_learner_id);
+      onLearnersChanged?.();
+      flashStatus(`Removed profile "${victim.name}".`);
+    } catch (err) {
+      deleteChildDialogRef.current?.close();
+      handleActionError(err, "Could not delete learner profile.");
+    }
+  };
+
   const handleOpenReplay = async (attemptId: string) => {
     if (!token) return;
     setReplay(null);
@@ -149,28 +281,72 @@ export function ParentDashboard() {
   const handleUpdateSetting = async (
     patch: Partial<{ exam_board_focus: ExamBoard; difficulty_cap: number; daily_target: number }>
   ) => {
-    if (!token) return;
+    if (!token || !overview) return;
     try {
-      const updated = await api.updateSettings(token, patch);
+      const updated = await api.updateSettings(token, {
+        ...patch,
+        learner_id: overview.active_learner.id,
+      });
       setOverview((prev) => (prev ? { ...prev, settings: updated } : prev));
-      setStatusMsg("Settings saved.");
-      window.setTimeout(() => setStatusMsg(null), 2500);
+      onLearnersChanged?.();
+      flashStatus("Settings saved.");
     } catch (err) {
       handleActionError(err, "Could not save settings.");
     }
   };
 
   const handleConfirmResetAll = async () => {
-    if (!token) return;
+    if (!token || !overview) return;
     try {
-      await api.resetMastery(token, "all");
+      await api.resetMastery(token, "all", undefined, overview.active_learner.id);
       resetDialogRef.current?.close();
-      await loadOverview(token);
-      setStatusMsg("All skill mastery scores reset to baseline.");
-      window.setTimeout(() => setStatusMsg(null), 3000);
+      await loadOverview(token, overview.active_learner.id);
+      flashStatus(`Reset all mastery scores for ${overview.active_learner.name}.`);
     } catch (err) {
       resetDialogRef.current?.close();
       handleActionError(err, "Could not reset mastery.");
+    }
+  };
+
+  const handleCreateInvite = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token || creatingInvite) return;
+    setCreatingInvite(true);
+    try {
+      const expiresDays = inviteExpiresDays === "never" ? null : Number(inviteExpiresDays);
+      const inv = await api.createInvite(token, {
+        note: inviteNote.trim(),
+        max_uses: inviteMaxUses,
+        expires_days: expiresDays,
+      });
+      setInvites((prev) => [inv, ...prev]);
+      setInviteNote("");
+      flashStatus(`Invite code ${inv.code} created.`);
+    } catch (err) {
+      handleActionError(err, "Could not create invite code.");
+    } finally {
+      setCreatingInvite(false);
+    }
+  };
+
+  const handleRevokeInvite = async (code: string) => {
+    if (!token) return;
+    try {
+      await api.deleteInvite(token, code);
+      setInvites((prev) => prev.filter((i) => i.code !== code));
+      flashStatus(`Revoked invite ${code}.`);
+    } catch (err) {
+      handleActionError(err, "Could not revoke invite code.");
+    }
+  };
+
+  const handleCopyInvite = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      window.setTimeout(() => setCopiedCode((cur) => (cur === code ? null : cur)), 2000);
+    } catch {
+      // Fallback ignored if clipboard unavailable
     }
   };
 
@@ -202,7 +378,7 @@ export function ParentDashboard() {
               </div>
               <h1 className="text-2xl font-extrabold text-slate-900">Parent Dashboard</h1>
               <p className="text-sm text-slate-600">
-                Enter your Parent PIN to view mastery analytics and replay mistakes.
+                Enter your Parent PIN to view mastery analytics and manage learner profiles.
               </p>
             </div>
 
@@ -254,9 +430,16 @@ export function ParentDashboard() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Home
             </Link>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900">
-              Parent Dashboard · Year 4
-            </h1>
+            <div>
+              <h1 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                Parent Dashboard · Year 4
+              </h1>
+              {overview && (
+                <p className="text-xs font-semibold text-slate-500">
+                  {overview.account.display_name} ({overview.account.email})
+                </p>
+              )}
+            </div>
           </div>
 
           <button
@@ -289,10 +472,202 @@ export function ParentDashboard() {
           </div>
         )}
 
-        {loading || !overview ? (
+        {loading && !overview ? (
           <div className="py-12 text-center text-slate-500">Loading analytics...</div>
-        ) : (
+        ) : overview ? (
           <>
+            {/* Child Profiles Bar */}
+            <section
+              aria-labelledby="children-heading"
+              className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-slate-600" aria-hidden="true" />
+                  <h2 id="children-heading" className="text-lg font-extrabold text-slate-900">
+                    Child Profiles
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={startEditChild}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-stone-50"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit {overview.active_learner.name}
+                  </button>
+                  {overview.learners.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => deleteChildDialogRef.current?.showModal()}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-800 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remove
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddChild((v) => !v);
+                      setEditingChild(false);
+                    }}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 text-xs font-bold text-white hover:bg-sky-700"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add Child
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2.5" role="group" aria-label="Select child profile">
+                {overview.learners.map((lr) => {
+                  const active = lr.id === overview.active_learner.id;
+                  const initial = (lr.name.trim()[0] || "L").toUpperCase();
+                  return (
+                    <button
+                      key={lr.id}
+                      type="button"
+                      onClick={() => void handleSwitchChild(lr.id)}
+                      aria-pressed={active}
+                      className={`inline-flex min-h-[46px] items-center gap-2.5 rounded-2xl border-2 pl-2.5 pr-4 text-sm font-bold transition ${
+                        active
+                          ? "border-sky-600 bg-sky-50 text-slate-900 ring-2 ring-sky-100"
+                          : "border-stone-200 bg-stone-50/70 text-slate-700 hover:border-sky-300 hover:bg-white"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-xl text-xs font-extrabold ${
+                          AVATAR_MAP[lr.avatar_color] ?? AVATAR_MAP.sky
+                        }`}
+                      >
+                        {initial}
+                      </span>
+                      <span>{lr.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Inline Add Child Form */}
+              {showAddChild && (
+                <form
+                  onSubmit={handleCreateChild}
+                  className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 flex flex-wrap items-end gap-3"
+                >
+                  <div className="flex-1 min-w-[200px] space-y-1">
+                    <label htmlFor="new-child-name" className="block text-xs font-bold uppercase text-slate-600">
+                      Child&apos;s First Name or Nickname
+                    </label>
+                    <input
+                      id="new-child-name"
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={newChildName}
+                      onChange={(e) => setNewChildName(e.target.value)}
+                      placeholder="e.g. Leo"
+                      className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-xs font-bold uppercase text-slate-600">Colour</span>
+                    <div className="flex items-center gap-1.5 min-h-[42px]">
+                      {AVATAR_SWATCHES.map((sw) => (
+                        <button
+                          key={sw.id}
+                          type="button"
+                          onClick={() => setNewChildColor(sw.id)}
+                          aria-label={sw.label}
+                          aria-pressed={newChildColor === sw.id}
+                          className={`h-7 w-7 rounded-full ${sw.bg} transition ${
+                            newChildColor === sw.id
+                              ? "ring-2 ring-slate-900 ring-offset-2"
+                              : "opacity-75 hover:opacity-100"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingChild || !newChildName.trim()}
+                      className="min-h-[42px] rounded-xl bg-sky-600 px-4 text-xs font-extrabold text-white hover:bg-sky-700 disabled:opacity-50"
+                    >
+                      {savingChild ? "Adding..." : "Save Child"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddChild(false)}
+                      className="min-h-[42px] rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-stone-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Inline Edit Child Form */}
+              {editingChild && (
+                <form
+                  onSubmit={handleSaveEditChild}
+                  className="rounded-2xl border border-stone-200 bg-stone-50 p-4 flex flex-wrap items-end gap-3"
+                >
+                  <div className="flex-1 min-w-[200px] space-y-1">
+                    <label htmlFor="edit-child-name" className="block text-xs font-bold uppercase text-slate-600">
+                      Rename Profile
+                    </label>
+                    <input
+                      id="edit-child-name"
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={editChildName}
+                      onChange={(e) => setEditChildName(e.target.value)}
+                      className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-xs font-bold uppercase text-slate-600">Colour</span>
+                    <div className="flex items-center gap-1.5 min-h-[42px]">
+                      {AVATAR_SWATCHES.map((sw) => (
+                        <button
+                          key={sw.id}
+                          type="button"
+                          onClick={() => setEditChildColor(sw.id)}
+                          aria-label={sw.label}
+                          aria-pressed={editChildColor === sw.id}
+                          className={`h-7 w-7 rounded-full ${sw.bg} transition ${
+                            editChildColor === sw.id
+                              ? "ring-2 ring-slate-900 ring-offset-2"
+                              : "opacity-75 hover:opacity-100"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingChild || !editChildName.trim()}
+                      className="min-h-[42px] rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      Save Changes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingChild(false)}
+                      className="min-h-[42px] rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-stone-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+
             {/* Settings Bar */}
             <section
               aria-labelledby="settings-heading"
@@ -302,7 +677,7 @@ export function ParentDashboard() {
                 <div className="flex items-center gap-2">
                   <Sliders className="h-5 w-5 text-slate-600" aria-hidden="true" />
                   <h2 id="settings-heading" className="text-lg font-extrabold text-slate-900">
-                    Learner Controls
+                    Learner Controls · {overview.active_learner.name}
                   </h2>
                 </div>
                 <button
@@ -502,7 +877,7 @@ export function ParentDashboard() {
               className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-4"
             >
               <h2 id="history-heading" className="text-lg font-extrabold text-slate-900">
-                Recent Attempts (Click to Replay)
+                Recent Attempts · {overview.active_learner.name} (Click to Replay)
               </h2>
               {overview.recent_attempts.length === 0 ? (
                 <p className="text-sm text-slate-500">No questions answered yet.</p>
@@ -560,8 +935,159 @@ export function ParentDashboard() {
                 </div>
               )}
             </section>
+
+            {/* Admin-only Family Invite Codes */}
+            {overview.account.is_admin && (
+              <section
+                aria-labelledby="invites-heading"
+                className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Ticket className="h-5 w-5 text-sky-600" aria-hidden="true" />
+                    <div>
+                      <h2 id="invites-heading" className="text-lg font-extrabold text-slate-900">
+                        Family Invite Codes (Admin)
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Share a private invite code so another family can create their own isolated account.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleCreateInvite}
+                  className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 flex flex-wrap items-end gap-3"
+                >
+                  <div className="flex-1 min-w-[200px] space-y-1">
+                    <label htmlFor="invite-note" className="block text-xs font-bold uppercase text-slate-500">
+                      Label / Note (optional)
+                    </label>
+                    <input
+                      id="invite-note"
+                      type="text"
+                      maxLength={120}
+                      value={inviteNote}
+                      onChange={(e) => setInviteNote(e.target.value)}
+                      placeholder="e.g. Sarah's family"
+                      className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="invite-uses" className="block text-xs font-bold uppercase text-slate-500">
+                      Max Uses
+                    </label>
+                    <select
+                      id="invite-uses"
+                      value={inviteMaxUses}
+                      onChange={(e) => setInviteMaxUses(Number(e.target.value))}
+                      className="min-h-[42px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold text-slate-800"
+                    >
+                      <option value={1}>1 family</option>
+                      <option value={3}>3 families</option>
+                      <option value={5}>5 families</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="invite-expires" className="block text-xs font-bold uppercase text-slate-500">
+                      Expires
+                    </label>
+                    <select
+                      id="invite-expires"
+                      value={inviteExpiresDays}
+                      onChange={(e) => setInviteExpiresDays(e.target.value)}
+                      className="min-h-[42px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold text-slate-800"
+                    >
+                      <option value="7">In 7 days</option>
+                      <option value="14">In 14 days</option>
+                      <option value="30">In 30 days</option>
+                      <option value="never">Never</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={creatingInvite}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {creatingInvite ? "Generating..." : "Generate Invite"}
+                  </button>
+                </form>
+
+                {invites.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No invite codes generated yet. Create one above to invite another family.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {invites.map((inv) => {
+                      const statusLabel = inv.is_active
+                        ? "Active"
+                        : inv.uses_count >= inv.max_uses
+                        ? "Used"
+                        : "Expired";
+                      const statusBadge = inv.is_active
+                        ? "bg-emerald-100 text-emerald-900"
+                        : inv.uses_count >= inv.max_uses
+                        ? "bg-stone-200 text-slate-700"
+                        : "bg-rose-100 text-rose-900";
+                      return (
+                        <div
+                          key={inv.code}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3"
+                        >
+                          <div className="flex flex-wrap items-center gap-3">
+                            <code className="rounded-lg bg-stone-100 px-2.5 py-1 font-mono text-sm font-extrabold text-slate-900">
+                              {inv.code}
+                            </code>
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${statusBadge}`}>
+                              {statusLabel}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-600">
+                              {inv.uses_count}/{inv.max_uses} used
+                              {inv.expires_at ? ` · expires ${formatDate(inv.expires_at)}` : " · no expiry"}
+                            </span>
+                            {inv.note && (
+                              <span className="text-xs text-slate-500">— {inv.note}</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyInvite(inv.code)}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-bold text-slate-700 hover:bg-stone-100"
+                            >
+                              {copiedCode === inv.code ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Copy
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleRevokeInvite(inv.code)}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-800 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              Revoke
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
           </>
-        )}
+        ) : null}
       </main>
 
       {/* Native Modal <dialog>: Visual Mistake Replay */}
@@ -668,11 +1194,12 @@ export function ParentDashboard() {
         className="m-auto w-[min(92vw,420px)] rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl space-y-4"
       >
         <h1 id="reset-dialog-title" className="text-xl font-extrabold text-slate-900">
-          Reset all mastery progress?
+          Reset all mastery progress for {overview?.active_learner.name ?? "this learner"}?
         </h1>
         <p className="text-sm text-slate-600">
-          This resets every Year 4 skill back to its starting baseline (30%) and clears streaks.
-          Past attempt history remains available for review.
+          This resets every Year 4 skill for {overview?.active_learner.name ?? "this learner"} back to
+          its starting baseline (30%) and clears streaks. Past attempt history remains available for
+          review.
         </p>
         <div className="flex justify-end gap-3 pt-2">
           <form method="dialog">
@@ -693,7 +1220,39 @@ export function ParentDashboard() {
           </button>
         </div>
       </dialog>
+
+      {/* Native Modal <dialog>: Delete Child Profile Confirmation */}
+      <dialog
+        ref={deleteChildDialogRef}
+        aria-labelledby="delete-child-dialog-title"
+        className="m-auto w-[min(92vw,420px)] rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl space-y-4"
+      >
+        <h1 id="delete-child-dialog-title" className="text-xl font-extrabold text-slate-900">
+          Remove {overview?.active_learner.name ?? "this learner"}?
+        </h1>
+        <p className="text-sm text-slate-600">
+          This permanently deletes {overview?.active_learner.name ?? "this learner"}&apos;s practice
+          sessions, attempts, and skill mastery data. Other children in your family are unaffected.
+        </p>
+        <div className="flex justify-end gap-3 pt-2">
+          <form method="dialog">
+            <button
+              type="submit"
+              autoFocus
+              className="min-h-[46px] rounded-2xl border border-stone-300 bg-white px-5 text-sm font-bold text-slate-800 hover:bg-stone-50"
+            >
+              Cancel
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={() => void handleConfirmDeleteChild()}
+            className="min-h-[46px] rounded-2xl bg-rose-600 px-5 text-sm font-bold text-white hover:bg-rose-700"
+          >
+            Remove Profile
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }
-

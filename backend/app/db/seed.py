@@ -1,20 +1,45 @@
 import json
+import uuid
 from pathlib import Path
 
 import yaml
-from sqlmodel import Session
+from sqlmodel import Session, select
 
-from app.db.models import LearnerSettings, Skill, SkillMastery, utc_now
+from app.config import settings
+from app.db.models import Account, Learner, Skill, SkillMastery, utc_now
+from app.security import hash_secret, verify_secret
 
 CONTENT_DIR = Path(__file__).resolve().parents[2] / "content"
+DEFAULT_ACCOUNT_ID = "00000000-0000-0000-0000-000000000001"
+DEFAULT_LEARNER_ID = "00000000-0000-0000-0000-000000000002"
+
+
+def ensure_learner_mastery(session: Session, learner_id: str) -> None:
+    """Create initial SkillMastery rows for every seeded skill this learner does not yet have."""
+    now = utc_now()
+    skill_ids = list(session.exec(select(Skill.id)).all())
+    existing = set(
+        session.exec(
+            select(SkillMastery.skill_id).where(SkillMastery.learner_id == learner_id)
+        ).all()
+    )
+    for skill_id in skill_ids:
+        if skill_id not in existing:
+            session.add(
+                SkillMastery(
+                    learner_id=learner_id,
+                    skill_id=skill_id,
+                    mastery_score=0.30,
+                    streak=0,
+                    attempts_count=0,
+                    next_review_at=now,
+                    updated_at=now,
+                )
+            )
 
 
 def seed_database(session: Session) -> int:
-    """Idempotently seed default LearnerSettings, 24 Phase 1 Year 4 skills, and initial mastery."""
-    settings_row = session.get(LearnerSettings, 1)
-    if settings_row is None:
-        session.add(LearnerSettings(id=1, updated_at=utc_now()))
-
+    """Idempotently seed skills, bootstrap the default admin account & learner, and ensure mastery."""
     skills_path = CONTENT_DIR / "skills.yaml"
     with skills_path.open("r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
@@ -52,19 +77,63 @@ def seed_database(session: Session) -> int:
             existing.interaction = item.get("interaction", "mcq")
             existing.rule_summary = item["rule_summary"]
 
-        mastery = session.get(SkillMastery, skill_id)
-        if mastery is None:
-            session.add(
-                SkillMastery(
-                    skill_id=skill_id,
-                    mastery_score=0.30,
-                    streak=0,
-                    attempts_count=0,
-                    next_review_at=now,
-                    updated_at=now,
-                )
+    session.flush()
+
+    # Bootstrap or hydrate the initial admin account from .env credentials.
+    accounts = list(session.exec(select(Account)).all())
+    if not accounts:
+        admin_acc = Account(
+            id=DEFAULT_ACCOUNT_ID,
+            email=settings.effective_admin_email,
+            display_name="Family Account",
+            password_hash=hash_secret(settings.effective_app_password),
+            parent_pin_hash=hash_secret(settings.parent_pin.strip()),
+            is_admin=True,
+            created_at=now,
+        )
+        session.add(admin_acc)
+        session.flush()
+        accounts = [admin_acc]
+    else:
+        for acc in accounts:
+            if acc.id == DEFAULT_ACCOUNT_ID:
+                # Keep the bootstrap admin account synced with .env credentials on startup.
+                if not acc.password_hash or not verify_secret(
+                    settings.effective_app_password, acc.password_hash
+                ):
+                    acc.password_hash = hash_secret(settings.effective_app_password)
+                if not acc.parent_pin_hash or not verify_secret(
+                    settings.parent_pin.strip(), acc.parent_pin_hash
+                ):
+                    acc.parent_pin_hash = hash_secret(settings.parent_pin.strip())
+                if acc.email != settings.effective_admin_email:
+                    conflict = session.exec(
+                        select(Account).where(
+                            Account.email == settings.effective_admin_email,
+                            Account.id != acc.id,
+                        )
+                    ).first()
+                    if conflict is None:
+                        acc.email = settings.effective_admin_email
+
+    # Ensure every account has at least one learner profile and full mastery rows.
+    for acc in accounts:
+        learners = list(session.exec(select(Learner).where(Learner.account_id == acc.id)).all())
+        if not learners:
+            lid = DEFAULT_LEARNER_ID if acc.id == DEFAULT_ACCOUNT_ID else str(uuid.uuid4())
+            default_learner = Learner(
+                id=lid,
+                account_id=acc.id,
+                name="Learner 1",
+                avatar_color="sky",
+                created_at=now,
+                updated_at=now,
             )
+            session.add(default_learner)
+            session.flush()
+            learners = [default_learner]
+        for learner in learners:
+            ensure_learner_mastery(session, learner.id)
 
     session.commit()
     return len(skills_list)
-

@@ -4,6 +4,7 @@ export type SubjectFilter = "all" | Subject;
 export type SessionMode = "learn" | "practice" | "sprint" | "mock";
 export type ExamBoard = "GL" | "ISEB" | "mixed";
 export type InteractionType = "mcq" | "short_input" | "numeric";
+export type AvatarColor = "sky" | "emerald" | "amber" | "violet" | "rose";
 
 export interface TextBlock {
   type: "text";
@@ -74,14 +75,47 @@ export interface HealthResponse {
   skills_count: number;
 }
 
+export interface AccountDTO {
+  id: string;
+  email: string;
+  display_name: string;
+  is_admin: boolean;
+}
+
+export interface LearnerDTO {
+  id: string;
+  name: string;
+  avatar_color: AvatarColor;
+  active_year_band: YearBand;
+  exam_board_focus: ExamBoard;
+  difficulty_cap: number;
+  daily_target: number;
+}
+
+export interface InviteDTO {
+  code: string;
+  note: string;
+  max_uses: number;
+  uses_count: number;
+  expires_at: string | null;
+  created_at: string;
+  is_active: boolean;
+}
+
 export interface AuthStatusResponse {
   authenticated: boolean;
   username_required: boolean;
+  account?: AccountDTO | null;
+  active_learner_id?: string | null;
+  learners?: LearnerDTO[];
 }
 
 export interface LoginResponse {
   authenticated: boolean;
   expires_in: number;
+  account?: AccountDTO | null;
+  active_learner_id?: string | null;
+  learners?: LearnerDTO[];
 }
 
 export interface SkillWithMastery {
@@ -197,6 +231,9 @@ export interface SubjectPacingDTO {
 }
 
 export interface ParentOverviewResponse {
+  account: AccountDTO;
+  active_learner: LearnerDTO;
+  learners: LearnerDTO[];
   settings: LearnerSettingsDTO;
   skills: SkillWithMastery[];
   top_mistakes: RecurringMistakeDTO[];

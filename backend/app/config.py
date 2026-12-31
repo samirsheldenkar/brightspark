@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     parent_pin_lockout_seconds: int = 15 * 60
     app_username: str = ""
     app_password: str = ""
+    admin_email: str = ""
     app_session_ttl_seconds: int = 7 * 24 * 60 * 60
     app_login_max_failures: int = 5
     app_login_lockout_seconds: int = 15 * 60
@@ -32,6 +33,11 @@ class Settings(BaseSettings):
     @property
     def llm_configured(self) -> bool:
         return bool(self.llm_api_key and self.llm_api_key.strip())
+
+    @property
+    def effective_admin_email(self) -> str:
+        raw = (self.admin_email or self.app_username or "").strip().lower()
+        return raw or "admin@brightspark.local"
 
     @property
     def effective_app_password(self) -> str:

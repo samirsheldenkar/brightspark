@@ -12,9 +12,25 @@ import {
   Shapes,
   Sparkles,
   Timer,
+  Users,
 } from "lucide-react";
 import { api } from "../lib/api";
-import type { LearnerSettingsDTO, SessionMode, SubjectFilter } from "../types/api";
+import type {
+  AccountDTO,
+  AvatarColor,
+  LearnerDTO,
+  LearnerSettingsDTO,
+  SessionMode,
+  SubjectFilter,
+} from "../types/api";
+
+const AVATAR_STYLES: Record<AvatarColor, string> = {
+  sky: "bg-sky-500 text-white",
+  emerald: "bg-emerald-500 text-white",
+  amber: "bg-amber-400 text-slate-900",
+  violet: "bg-violet-500 text-white",
+  rose: "bg-rose-500 text-white",
+};
 
 const MODES: {
   id: SessionMode;
@@ -70,15 +86,33 @@ const SUBJECTS: {
   { id: "nvr", label: "Non-Verbal & Spatial", icon: Shapes, color: "bg-amber-100 text-amber-900" },
 ];
 
-export function Home({ onSignOut }: { onSignOut?: () => void }) {
+interface HomeProps {
+  account?: AccountDTO | null;
+  learners?: LearnerDTO[];
+  activeLearnerId?: string | null;
+  onSelectLearner?: (learnerId: string) => Promise<void>;
+  onSignOut?: () => void;
+}
+
+export function Home({
+  account,
+  learners = [],
+  activeLearnerId,
+  onSelectLearner,
+  onSignOut,
+}: HomeProps) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<SessionMode>("learn");
   const [subject, setSubject] = useState<SubjectOption>("all");
   const [targetCount, setTargetCount] = useState<number>(10);
   const [settings, setSettings] = useState<LearnerSettingsDTO | null>(null);
+  const [switchingLearner, setSwitchingLearner] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isMtc = subject === "mtc";
+
+  const activeLearner =
+    learners.find((lr) => lr.id === activeLearnerId) ?? learners[0] ?? null;
 
   useEffect(() => {
     document.title = "Home | BrightSpark 11+ (Year 4)";
@@ -88,7 +122,20 @@ export function Home({ onSignOut }: { onSignOut?: () => void }) {
       .catch(() => {
         // Non-blocking
       });
-  }, []);
+  }, [activeLearnerId]);
+
+  const handleSelectLearner = async (learnerId: string) => {
+    if (!onSelectLearner || learnerId === activeLearner?.id || switchingLearner) return;
+    setSwitchingLearner(true);
+    setError(null);
+    try {
+      await onSelectLearner(learnerId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not switch learner profile");
+    } finally {
+      setSwitchingLearner(false);
+    }
+  };
 
   const handleSelectSubject = (next: SubjectOption) => {
     setSubject(next);
@@ -137,7 +184,9 @@ export function Home({ onSignOut }: { onSignOut?: () => void }) {
                 BrightSpark 11+
               </span>
               <span className="block text-xs font-semibold text-slate-500">
-                UK Key Stage 2 &amp; 11+ Foundation
+                {account?.display_name
+                  ? `${account.display_name} · Year 4 11+ Foundation`
+                  : "UK Key Stage 2 & 11+ Foundation"}
               </span>
             </div>
           </div>
@@ -169,12 +218,14 @@ export function Home({ onSignOut }: { onSignOut?: () => void }) {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
-        {/* Hero + Year Band Selector */}
+        {/* Hero + Learner Switcher + Year Band Selector */}
         <section className="rounded-3xl border border-stone-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1.5">
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                Ready for today&apos;s practice?
+                {activeLearner
+                  ? `Ready to practice, ${activeLearner.name}?`
+                  : "Ready for today's practice?"}
               </h1>
               <p className="text-base text-slate-600">
                 Calm, step-by-step Year 4 11+ puzzles across Maths, English, VR, and Non-Verbal Reasoning.
@@ -199,6 +250,52 @@ export function Home({ onSignOut }: { onSignOut?: () => void }) {
               </span>
             </div>
           </div>
+
+          {learners.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-stone-100 pt-4">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                {learners.length > 1 ? "Who is practising?" : "Practising as"}
+              </span>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Learner profile">
+                {learners.map((lr) => {
+                  const isActive = lr.id === activeLearner?.id;
+                  const initial = (lr.name.trim()[0] || "L").toUpperCase();
+                  return (
+                    <button
+                      key={lr.id}
+                      type="button"
+                      disabled={switchingLearner || learners.length === 1}
+                      onClick={() => void handleSelectLearner(lr.id)}
+                      aria-pressed={isActive}
+                      className={`inline-flex min-h-[42px] items-center gap-2 rounded-2xl border-2 pl-2 pr-3.5 text-sm font-bold transition ${
+                        isActive
+                          ? "border-sky-600 bg-sky-50 text-slate-900 shadow-xs"
+                          : "border-stone-200 bg-white text-slate-600 hover:border-sky-300 hover:text-slate-900"
+                      } ${learners.length === 1 ? "cursor-default" : ""}`}
+                    >
+                      <span
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-xl text-xs font-extrabold ${
+                          AVATAR_STYLES[lr.avatar_color] ?? AVATAR_STYLES.sky
+                        }`}
+                      >
+                        {initial}
+                      </span>
+                      <span>{lr.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {learners.length === 1 && (
+                <Link
+                  to="/parent"
+                  className="ml-auto text-xs font-bold text-sky-700 hover:underline"
+                >
+                  + Add sibling profile in Parent Dashboard
+                </Link>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Step 1: Mode Selector */}
@@ -332,7 +429,7 @@ export function Home({ onSignOut }: { onSignOut?: () => void }) {
 
           <button
             type="button"
-            disabled={starting}
+            disabled={starting || switchingLearner}
             onClick={handleStart}
             className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-sky-600 px-8 text-lg font-extrabold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
           >
@@ -350,4 +447,3 @@ export function Home({ onSignOut }: { onSignOut?: () => void }) {
     </div>
   );
 }
-

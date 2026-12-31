@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
@@ -11,8 +11,7 @@ from app.db.database import engine, run_migrations
 from app.db.seed import seed_database
 from app.generators import list_generators  # ensures all generators are registered
 from app.routers import auth, chat, health, parent, sessions
-from app.routers.auth import is_authenticated
-from app.security import PinGuard, SlidingWindowLimiter, TokenStore
+from app.security import PinGuard, SlidingWindowLimiter
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -21,12 +20,6 @@ CONTENT_SECURITY_POLICY = (
 )
 # Swagger UI loads its assets from a CDN, so it is exempt from the strict policy.
 CSP_EXEMPT_PREFIXES = ("/docs", "/redoc", "/openapi.json")
-PUBLIC_API_PATHS = frozenset({
-    "/api/health",
-    "/api/auth/status",
-    "/api/auth/login",
-    "/api/auth/logout",
-})
 
 
 @asynccontextmanager
@@ -44,7 +37,7 @@ async def lifespan(_app: FastAPI):
 def create_app() -> FastAPI:
     application = FastAPI(
         title="BrightSpark 11+ (Year 4)",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
     )
     application.state.chat_limiter = SlidingWindowLimiter(
@@ -54,21 +47,10 @@ def create_app() -> FastAPI:
         max_failures=settings.parent_pin_max_failures,
         lockout_seconds=settings.parent_pin_lockout_seconds,
     )
-    application.state.parent_tokens = TokenStore(ttl_seconds=settings.parent_token_ttl_seconds)
     application.state.app_login_guard = PinGuard(
         max_failures=settings.app_login_max_failures,
         lockout_seconds=settings.app_login_lockout_seconds,
     )
-    application.state.app_tokens = TokenStore(ttl_seconds=settings.app_session_ttl_seconds)
-
-    # Registered before security_headers so Starlette runs security_headers outermost (even on 401s).
-    @application.middleware("http")
-    async def require_app_session(request: Request, call_next):
-        path = request.url.path
-        if path.startswith("/api/") and path not in PUBLIC_API_PATHS:
-            if not is_authenticated(request):
-                return JSONResponse(status_code=401, content={"detail": "Authentication required."})
-        return await call_next(request)
 
     @application.middleware("http")
     async def security_headers(request: Request, call_next):

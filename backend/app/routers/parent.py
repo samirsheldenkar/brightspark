@@ -1,81 +1,114 @@
 import json
-from datetime import timedelta
+import uuid
+from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy import case, func
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from app.config import settings
 from app.db.database import get_session
 from app.db.models import (
     Attempt,
-    LearnerSettings,
+    ChatMessage,
+    Invite,
+    Learner,
+    PendingQuestion,
     PracticeSession,
     Skill,
     SkillMastery,
+    UserSession,
     utc_now,
 )
+from app.db.seed import ensure_learner_mastery
+from app.deps import (
+    AuthContext,
+    account_to_dto,
+    create_user_session,
+    get_owned_learner_or_404,
+    learner_to_dto,
+    list_account_learners,
+    require_auth_context,
+    require_parent_context,
+    revoke_user_session,
+)
 from app.generators import get_distractor_label
-from app.routers.health import get_settings, list_skills
+from app.routers.health import learner_settings_dto, list_learner_skills
 from app.routers.sessions import build_session_response
 from app.schemas.api import (
     AttemptReplayResponse,
     AttemptSummary,
+    CreateInviteRequest,
+    CreateLearnerRequest,
+    InviteDTO,
+    LearnerDTO,
     LearnerSettingsDTO,
     ParentOverviewResponse,
     ParentVerifyResponse,
     RecurringMistakeDTO,
     ResetMasteryRequest,
     SubjectPacingDTO,
+    UpdateLearnerRequest,
     UpdateSettingsRequest,
 )
-from app.security import client_key, pin_matches, raise_too_many
+from app.security import client_key, generate_invite_code, raise_too_many, verify_secret
 
 router = APIRouter(prefix="/api/parent", tags=["parent"])
 
 SUBJECTS = ("maths", "english", "vr", "nvr")
 
 
-def _bearer_token(authorization: str | None) -> str | None:
-    if not authorization:
-        return None
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
-        return None
-    return token.strip()
+def _ensure_utc(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
 
 
-def require_parent_token(
-    request: Request, authorization: str | None = Header(default=None)
-) -> str:
-    token = _bearer_token(authorization)
-    if token is None or not request.app.state.parent_tokens.is_valid(token):
-        raise HTTPException(status_code=401, detail="Parent session expired. Enter your PIN again.")
-    return token
+def _invite_to_dto(inv: Invite, now: datetime) -> InviteDTO:
+    not_expired = inv.expires_at is None or _ensure_utc(inv.expires_at) > now
+    return InviteDTO(
+        code=inv.code,
+        note=inv.note,
+        max_uses=inv.max_uses,
+        uses_count=inv.uses_count,
+        expires_at=inv.expires_at,
+        created_at=inv.created_at,
+        is_active=not_expired and inv.uses_count < inv.max_uses,
+    )
 
 
 @router.post("/verify", response_model=ParentVerifyResponse)
 def verify_pin(
-    request: Request, x_parent_pin: str | None = Header(default=None)
+    request: Request,
+    x_parent_pin: str | None = Header(default=None),
+    ctx: AuthContext = Depends(require_auth_context),
+    db: Session = Depends(get_session),
 ) -> ParentVerifyResponse:
     guard = request.app.state.pin_guard
-    key = client_key(request)
+    key = f"{ctx.account.id}:{client_key(request)}"
     wait = guard.retry_after(key)
     if wait is not None:
         raise_too_many(wait, f"Too many wrong PINs. Try again in {int(wait // 60) + 1} minute(s).")
-    if not x_parent_pin or not pin_matches(x_parent_pin.strip(), settings.parent_pin.strip()):
+    if not x_parent_pin or not verify_secret(x_parent_pin.strip(), ctx.account.parent_pin_hash):
         guard.record_failure(key)
         raise HTTPException(status_code=401, detail="Incorrect PIN.")
     guard.record_success(key)
-    token = request.app.state.parent_tokens.issue()
+    token = create_user_session(
+        db,
+        account_id=ctx.account.id,
+        kind="parent",
+        ttl_seconds=settings.parent_token_ttl_seconds,
+    )
     return ParentVerifyResponse(
         verified=True, token=token, expires_in=settings.parent_token_ttl_seconds
     )
 
 
 @router.post("/logout")
-def logout(request: Request, token: str = Depends(require_parent_token)) -> dict:
-    request.app.state.parent_tokens.revoke(token)
+def logout(
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> dict:
+    _, raw_token = parent_ctx
+    revoke_user_session(db, raw_token)
     return {"logged_out": True}
 
 
@@ -103,13 +136,18 @@ def _attempt_summary(a: Attempt, skill_map: dict[str, Skill]) -> AttemptSummary:
 
 @router.get("/overview", response_model=ParentOverviewResponse)
 def parent_overview(
-    _: str = Depends(require_parent_token),
+    learner_id: str | None = Query(default=None),
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
     db: Session = Depends(get_session),
 ) -> ParentOverviewResponse:
-    learner_settings = get_settings(db)
-    skills = list_skills(year_band=None, subject=None, db=db)
+    ctx, _ = parent_ctx
+    learner = get_owned_learner_or_404(db, learner_id, ctx)
+    learners = [learner_to_dto(lr) for lr in list_account_learners(db, ctx.account.id)]
+
+    learner_settings = learner_settings_dto(db, learner)
+    skills = list_learner_skills(db, learner.id, year_band=None, subject=None)
     skill_rows = {s.id: s for s in db.exec(select(Skill)).all()}
-    primary = Attempt.is_retry == False
+    primary = (Attempt.is_retry == False) & (Attempt.learner_id == learner.id)
 
     cutoff = utc_now() - timedelta(days=14)
     mistake_rows = db.exec(
@@ -160,7 +198,12 @@ def parent_overview(
         )
 
     sessions_rows = list(
-        db.exec(select(PracticeSession).order_by(PracticeSession.started_at.desc()).limit(10)).all()
+        db.exec(
+            select(PracticeSession)
+            .where(PracticeSession.learner_id == learner.id)
+            .order_by(PracticeSession.started_at.desc())
+            .limit(10)
+        ).all()
     )
     recent_sessions = [
         build_session_response(db, s, include_snapshots=False, skill_map=skill_rows)
@@ -173,6 +216,9 @@ def parent_overview(
     recent_attempts = [_attempt_summary(a, skill_rows) for a in recent_rows]
 
     return ParentOverviewResponse(
+        account=account_to_dto(ctx.account),
+        active_learner=learner_to_dto(learner),
+        learners=learners,
         settings=learner_settings,
         skills=skills,
         top_mistakes=top_mistakes,
@@ -185,10 +231,15 @@ def parent_overview(
 @router.get("/attempts/{attempt_id}", response_model=AttemptReplayResponse)
 def replay_attempt(
     attempt_id: str,
-    _: str = Depends(require_parent_token),
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
     db: Session = Depends(get_session),
 ) -> AttemptReplayResponse:
-    attempt = db.get(Attempt, attempt_id)
+    ctx, _ = parent_ctx
+    attempt = db.exec(
+        select(Attempt)
+        .join(Learner, Learner.id == Attempt.learner_id)
+        .where(Attempt.id == attempt_id, Learner.account_id == ctx.account.id)
+    ).first()
     if attempt is None:
         raise HTTPException(status_code=404, detail="Attempt not found")
     skill = db.get(Skill, attempt.skill_id)
@@ -216,9 +267,10 @@ def replay_attempt(
 @router.patch("/settings", response_model=LearnerSettingsDTO)
 def update_settings(
     req: UpdateSettingsRequest,
-    _: str = Depends(require_parent_token),
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
     db: Session = Depends(get_session),
 ) -> LearnerSettingsDTO:
+    ctx, _ = parent_ctx
     seeded_bands = set(db.exec(select(Skill.year_band).distinct()).all())
     if req.active_year_band is not None and req.active_year_band not in seeded_bands:
         raise HTTPException(
@@ -226,36 +278,36 @@ def update_settings(
             detail=f"Year band {req.active_year_band} is not seeded yet (available: {sorted(seeded_bands)}).",
         )
 
-    row = db.get(LearnerSettings, 1)
-    if row is None:
-        row = LearnerSettings(id=1)
-        db.add(row)
-
+    learner = get_owned_learner_or_404(db, req.learner_id, ctx)
     if req.active_year_band is not None:
-        row.active_year_band = req.active_year_band
+        learner.active_year_band = req.active_year_band
     if req.exam_board_focus is not None:
-        row.exam_board_focus = req.exam_board_focus
+        learner.exam_board_focus = req.exam_board_focus
     if req.difficulty_cap is not None:
-        row.difficulty_cap = req.difficulty_cap
+        learner.difficulty_cap = req.difficulty_cap
     if req.daily_target is not None:
-        row.daily_target = req.daily_target
-    row.updated_at = utc_now()
+        learner.daily_target = req.daily_target
+    learner.updated_at = utc_now()
 
+    db.add(learner)
     db.commit()
-    return get_settings(db)
+    db.refresh(learner)
+    return learner_settings_dto(db, learner)
 
 
 @router.post("/reset")
 def reset_mastery(
     req: ResetMasteryRequest,
-    _: str = Depends(require_parent_token),
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
     db: Session = Depends(get_session),
 ) -> dict:
+    ctx, _ = parent_ctx
+    learner = get_owned_learner_or_404(db, req.learner_id, ctx)
     now = utc_now()
     if req.scope == "skill":
         if not req.skill_id:
             raise HTTPException(status_code=400, detail="skill_id is required when scope='skill'")
-        mastery = db.get(SkillMastery, req.skill_id)
+        mastery = db.get(SkillMastery, (learner.id, req.skill_id))
         if mastery is None:
             raise HTTPException(status_code=404, detail="Skill mastery record not found")
         mastery.mastery_score = 0.30
@@ -264,9 +316,11 @@ def reset_mastery(
         mastery.next_review_at = now
         mastery.updated_at = now
         db.commit()
-        return {"reset": "skill", "skill_id": req.skill_id}
+        return {"reset": "skill", "learner_id": learner.id, "skill_id": req.skill_id}
 
-    rows = list(db.exec(select(SkillMastery)).all())
+    rows = list(
+        db.exec(select(SkillMastery).where(SkillMastery.learner_id == learner.id)).all()
+    )
     for m in rows:
         m.mastery_score = 0.30
         m.streak = 0
@@ -274,4 +328,181 @@ def reset_mastery(
         m.next_review_at = now
         m.updated_at = now
     db.commit()
-    return {"reset": "all", "count": len(rows)}
+    return {"reset": "all", "learner_id": learner.id, "count": len(rows)}
+
+
+# ---------------- LEARNER PROFILE MANAGEMENT ----------------
+
+
+@router.post("/learners", response_model=LearnerDTO)
+def create_learner(
+    req: CreateLearnerRequest,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> LearnerDTO:
+    ctx, _ = parent_ctx
+    seeded_bands = set(db.exec(select(Skill.year_band).distinct()).all())
+    if req.active_year_band not in seeded_bands:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Year band {req.active_year_band} is not seeded yet (available: {sorted(seeded_bands)}).",
+        )
+    existing = list_account_learners(db, ctx.account.id)
+    if len(existing) >= 8:
+        raise HTTPException(status_code=400, detail="Maximum of 8 learner profiles per family account.")
+
+    now = utc_now()
+    learner = Learner(
+        id=str(uuid.uuid4()),
+        account_id=ctx.account.id,
+        name=req.name.strip(),
+        avatar_color=req.avatar_color,
+        active_year_band=req.active_year_band,
+        exam_board_focus=req.exam_board_focus,
+        difficulty_cap=req.difficulty_cap,
+        daily_target=req.daily_target,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(learner)
+    db.flush()
+    ensure_learner_mastery(db, learner.id)
+    db.commit()
+    db.refresh(learner)
+    return learner_to_dto(learner)
+
+
+@router.patch("/learners/{learner_id}", response_model=LearnerDTO)
+def update_learner(
+    learner_id: str,
+    req: UpdateLearnerRequest,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> LearnerDTO:
+    ctx, _ = parent_ctx
+    learner = get_owned_learner_or_404(db, learner_id, ctx)
+    if req.name is not None:
+        learner.name = req.name.strip()
+    if req.avatar_color is not None:
+        learner.avatar_color = req.avatar_color
+    if req.active_year_band is not None:
+        seeded_bands = set(db.exec(select(Skill.year_band).distinct()).all())
+        if req.active_year_band not in seeded_bands:
+            raise HTTPException(status_code=400, detail=f"Year band {req.active_year_band} is not seeded yet.")
+        learner.active_year_band = req.active_year_band
+    if req.exam_board_focus is not None:
+        learner.exam_board_focus = req.exam_board_focus
+    if req.difficulty_cap is not None:
+        learner.difficulty_cap = req.difficulty_cap
+    if req.daily_target is not None:
+        learner.daily_target = req.daily_target
+    learner.updated_at = utc_now()
+    db.add(learner)
+    db.commit()
+    db.refresh(learner)
+    return learner_to_dto(learner)
+
+
+@router.delete("/learners/{learner_id}")
+def delete_learner(
+    learner_id: str,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> dict:
+    ctx, _ = parent_ctx
+    learner = get_owned_learner_or_404(db, learner_id, ctx)
+    all_learners = list_account_learners(db, ctx.account.id)
+    if len(all_learners) <= 1:
+        raise HTTPException(status_code=400, detail="Cannot delete the last remaining learner profile.")
+    fallback_learner = next(lr for lr in all_learners if lr.id != learner.id)
+
+    # Re-point any active sessions using this learner to the fallback learner
+    sessions_using = list(
+        db.exec(select(UserSession).where(UserSession.active_learner_id == learner.id)).all()
+    )
+    for us in sessions_using:
+        us.active_learner_id = fallback_learner.id
+        db.add(us)
+
+    # Cascade delete learner practice data in FK order
+    session_ids = list(
+        db.exec(select(PracticeSession.id).where(PracticeSession.learner_id == learner.id)).all()
+    )
+    if session_ids:
+        db.exec(delete(ChatMessage).where(ChatMessage.session_id.in_(session_ids)))
+        db.exec(delete(Attempt).where(Attempt.session_id.in_(session_ids)))
+        db.exec(delete(PendingQuestion).where(PendingQuestion.session_id.in_(session_ids)))
+        db.exec(delete(PracticeSession).where(PracticeSession.id.in_(session_ids)))
+    db.exec(delete(Attempt).where(Attempt.learner_id == learner.id))
+    db.exec(delete(SkillMastery).where(SkillMastery.learner_id == learner.id))
+    db.delete(learner)
+    db.commit()
+    return {"deleted": learner_id, "fallback_learner_id": fallback_learner.id}
+
+
+# ---------------- ADMIN INVITE CODE MANAGEMENT ----------------
+
+
+@router.get("/invites", response_model=list[InviteDTO])
+def list_invites(
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> list[InviteDTO]:
+    ctx, _ = parent_ctx
+    if not ctx.account.is_admin:
+        raise HTTPException(status_code=403, detail="Only admin accounts can manage invite codes.")
+    now = utc_now()
+    rows = list(
+        db.exec(
+            select(Invite)
+            .where(Invite.created_by_account_id == ctx.account.id)
+            .order_by(Invite.created_at.desc())
+        ).all()
+    )
+    return [_invite_to_dto(inv, now) for inv in rows]
+
+
+@router.post("/invites", response_model=InviteDTO)
+def create_invite(
+    req: CreateInviteRequest,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> InviteDTO:
+    ctx, _ = parent_ctx
+    if not ctx.account.is_admin:
+        raise HTTPException(status_code=403, detail="Only admin accounts can create invite codes.")
+    now = utc_now()
+    code = generate_invite_code()
+    while db.get(Invite, code) is not None:
+        code = generate_invite_code()
+    expires_at = now + timedelta(days=req.expires_days) if req.expires_days else None
+    inv = Invite(
+        code=code,
+        created_by_account_id=ctx.account.id,
+        note=req.note.strip(),
+        max_uses=req.max_uses,
+        uses_count=0,
+        expires_at=expires_at,
+        created_at=now,
+    )
+    db.add(inv)
+    db.commit()
+    db.refresh(inv)
+    return _invite_to_dto(inv, now)
+
+
+@router.delete("/invites/{code}")
+def delete_invite(
+    code: str,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> dict:
+    ctx, _ = parent_ctx
+    if not ctx.account.is_admin:
+        raise HTTPException(status_code=403, detail="Only admin accounts can revoke invite codes.")
+    inv = db.get(Invite, code.strip().upper())
+    if inv is None or inv.created_by_account_id != ctx.account.id:
+        raise HTTPException(status_code=404, detail="Invite code not found.")
+    db.delete(inv)
+    db.commit()
+    return {"revoked": inv.code}

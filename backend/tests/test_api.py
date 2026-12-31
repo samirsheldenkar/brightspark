@@ -12,6 +12,7 @@ import app.main as app_main
 from app.config import settings
 from app.db.database import create_db_engine, get_session
 from app.db.models import Attempt, PendingQuestion, PracticeSession
+from app.db.seed import DEFAULT_ACCOUNT_ID, seed_database
 from app.main import create_app
 
 PIN = "468213"
@@ -442,7 +443,7 @@ def test_parent_pin_lockout_and_token_lifecycle(client: TestClient):
     assert locked.status_code == 429
     assert int(locked.headers["Retry-After"]) > 0
 
-    client.app.state.pin_guard.record_success("testclient")
+    client.app.state.pin_guard.record_success(f"{DEFAULT_ACCOUNT_ID}:testclient")
     auth = _parent_auth(client)
     assert client.get("/api/parent/overview", headers=auth).status_code == 200
     assert client.post("/api/parent/logout", headers=auth).status_code == 200
@@ -739,7 +740,9 @@ def test_app_login_gate_lockout_separate_credentials_and_logout(client: TestClie
     client.cookies.clear()
     assert client.get("/api/health").status_code == 200
     status = client.get("/api/auth/status").json()
-    assert status == {"authenticated": False, "username_required": False}
+    assert status["authenticated"] is False
+    assert status["username_required"] is False
+    assert status["account"] is None
 
     # All protected API routes must reject unauthenticated callers with 401 + security headers
     for method, path in (
@@ -754,9 +757,11 @@ def test_app_login_gate_lockout_separate_credentials_and_logout(client: TestClie
         assert r.json()["detail"] == "Authentication required."
         assert r.headers["X-Frame-Options"] == "DENY"
 
-    # Separate APP_PASSWORD + APP_USERNAME overrides PARENT_PIN fallback
+    # Separate APP_PASSWORD + APP_USERNAME overrides PARENT_PIN fallback on startup seed
     monkeypatch.setattr(settings, "app_username", "family")
     monkeypatch.setattr(settings, "app_password", "spark-9942")
+    with Session(client.test_engine) as s:
+        seed_database(s)
     assert client.get("/api/auth/status").json()["username_required"] is True
 
     # Parent PIN no longer unlocks app login when APP_PASSWORD is set
@@ -799,12 +804,20 @@ def test_app_refuses_to_start_with_weak_app_password(tmp_path, monkeypatch, bad_
 
 def test_app_allows_three_character_app_password(tmp_path, monkeypatch):
     db_url = f"sqlite:///{tmp_path / 'three_char_pass.db'}"
+    eng = create_db_engine(db_url)
     monkeypatch.setattr(settings, "parent_pin", PIN)
     monkeypatch.setattr(settings, "app_username", "")
     monkeypatch.setattr(settings, "app_password", "fox")
     monkeypatch.setattr(settings, "database_url", db_url)
-    monkeypatch.setattr(app_main, "engine", create_db_engine(db_url))
+    monkeypatch.setattr(app_main, "engine", eng)
 
-    with TestClient(create_app()) as tc:
+    app = create_app()
+
+    def _override_session():
+        with Session(eng) as s:
+            yield s
+
+    app.dependency_overrides[get_session] = _override_session
+    with TestClient(app) as tc:
         assert tc.post("/api/auth/login", json={"password": "fox"}).status_code == 200
         assert tc.get("/api/auth/status").json()["authenticated"] is True
