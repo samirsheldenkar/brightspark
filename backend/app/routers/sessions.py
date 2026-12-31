@@ -17,7 +17,7 @@ from app.db.models import (
     SkillMastery,
     utc_now,
 )
-from app.deps import AuthContext, get_owned_session_or_404, require_auth_context
+from app.deps import AuthContext, get_learner_session_or_404, require_auth_context
 from app.generators import get_distractor_label, get_generator
 from app.generators.base import question_fingerprint
 from app.schemas.api import (
@@ -260,7 +260,7 @@ def get_session_state(
     ctx: AuthContext = Depends(require_auth_context),
     db: Session = Depends(get_session),
 ) -> SessionResponse:
-    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
+    ps = get_learner_session_or_404(db, session_id, ctx)
     expire_if_timed_out(db, ps)
     return build_session_response(db, ps, include_snapshots=ps.ended_at is not None)
 
@@ -271,7 +271,7 @@ def next_question(
     ctx: AuthContext = Depends(require_auth_context),
     db: Session = Depends(get_session),
 ) -> dict:
-    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
+    ps = get_learner_session_or_404(db, session_id, ctx)
     if ps.ended_at is not None:
         raise HTTPException(status_code=400, detail="Session has already ended")
     if expire_if_timed_out(db, ps):
@@ -395,7 +395,7 @@ def grade_attempt(
     ctx: AuthContext = Depends(require_auth_context),
     db: Session = Depends(get_session),
 ) -> GradeResponse:
-    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
+    ps = get_learner_session_or_404(db, session_id, ctx)
     if ps.ended_at is not None:
         raise HTTPException(status_code=409, detail="Session has already ended.")
     if expire_if_timed_out(db, ps):
@@ -504,7 +504,7 @@ def end_session(
     ctx: AuthContext = Depends(require_auth_context),
     db: Session = Depends(get_session),
 ) -> SessionResponse:
-    ps = get_owned_session_or_404(db, session_id, ctx.account.id)
+    ps = get_learner_session_or_404(db, session_id, ctx)
     if not expire_if_timed_out(db, ps):
         ps.ended_at = utc_now()
         db.commit()

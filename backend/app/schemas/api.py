@@ -71,6 +71,16 @@ class RegisterRequest(BaseModel):
     avatar_color: AvatarColor = "sky"
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class ChangePinRequest(BaseModel):
+    current_pin: str = Field(min_length=1, max_length=64)
+    new_pin: str = Field(min_length=4, max_length=64)
+
+
 class SelectLearnerRequest(BaseModel):
     learner_id: str = Field(min_length=1, max_length=MAX_ID_CHARS)
 

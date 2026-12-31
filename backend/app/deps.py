@@ -61,8 +61,12 @@ def create_user_session(
     kind: str,
     ttl_seconds: int,
     active_learner_id: str | None = None,
+    app_session_hash: str | None = None,
 ) -> str:
-    """Create a persistent DB-backed session token (stored as SHA-256 hash)."""
+    """Create a persistent DB-backed session token (stored as SHA-256 hash).
+
+    Parent tokens carry the hash of the app session that unlocked them, so they die with it.
+    """
     now = utc_now()
     # Prune expired tokens for this account
     db.exec(
@@ -78,6 +82,7 @@ def create_user_session(
             account_id=account_id,
             active_learner_id=active_learner_id,
             kind=kind,
+            app_session_hash=app_session_hash,
             expires_at=now + timedelta(seconds=ttl_seconds),
             created_at=now,
         )
@@ -87,11 +92,26 @@ def create_user_session(
 
 
 def revoke_user_session(db: Session, raw_token: str) -> None:
-    row = db.get(UserSession, hash_token(raw_token))
-    if row is not None:
-        db.delete(row)
-        db.commit()
+    token_hash = hash_token(raw_token)
+    db.exec(delete(UserSession).where(UserSession.app_session_hash == token_hash))
+    db.exec(delete(UserSession).where(UserSession.token_hash == token_hash))
+    db.commit()
 
+
+def revoke_account_sessions(
+    db: Session,
+    account_id: str,
+    kinds: tuple[str, ...] = ("app", "parent"),
+    keep_hashes: tuple[str, ...] = (),
+) -> None:
+    """Delete an account's sessions of the given kinds, except the ones listed in keep_hashes."""
+    stmt = delete(UserSession).where(
+        UserSession.account_id == account_id, UserSession.kind.in_(kinds)
+    )
+    if keep_hashes:
+        stmt = stmt.where(UserSession.token_hash.not_in(keep_hashes))
+    db.exec(stmt)
+    db.commit()
 
 def _bearer_token(authorization: str | None) -> str | None:
     if not authorization:
@@ -157,6 +177,7 @@ def require_parent_context(
         ps_tok is None
         or ps_tok.kind != "parent"
         or ps_tok.account_id != ctx.account.id
+        or ps_tok.app_session_hash != ctx.user_session.token_hash
         or _ensure_utc(ps_tok.expires_at) <= utc_now()
     ):
         if ps_tok is not None and _ensure_utc(ps_tok.expires_at) <= utc_now():
@@ -177,13 +198,18 @@ def get_owned_learner_or_404(
     return learner
 
 
-def get_owned_session_or_404(
-    db: Session, session_id: str, account_id: str
+def get_learner_session_or_404(
+    db: Session, session_id: str, ctx: AuthContext
 ) -> PracticeSession:
+    """A practice session owned by the active learner; siblings' sessions are treated as missing."""
     row = db.exec(
         select(PracticeSession)
         .join(Learner, Learner.id == PracticeSession.learner_id)
-        .where(PracticeSession.id == session_id, Learner.account_id == account_id)
+        .where(
+            PracticeSession.id == session_id,
+            PracticeSession.learner_id == ctx.learner.id,
+            Learner.account_id == ctx.account.id,
+        )
     ).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Session not found")

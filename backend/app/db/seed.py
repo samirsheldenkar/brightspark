@@ -1,17 +1,31 @@
 import json
+import logging
 import uuid
 from pathlib import Path
 
 import yaml
-from sqlmodel import Session, select
+from sqlalchemy import inspect
+from sqlmodel import Session, delete, select
 
 from app.config import settings
-from app.db.models import Account, Learner, Skill, SkillMastery, utc_now
+from app.db.models import Account, Learner, Skill, SkillMastery, UserSession, utc_now
 from app.security import hash_secret, verify_secret
 
 CONTENT_DIR = Path(__file__).resolve().parents[2] / "content"
 DEFAULT_ACCOUNT_ID = "00000000-0000-0000-0000-000000000001"
 DEFAULT_LEARNER_ID = "00000000-0000-0000-0000-000000000002"
+
+logger = logging.getLogger(__name__)
+
+
+def multi_family_startup_problem(session: Session) -> str | None:
+    """Block startup when invited families exist but the admin credentials are not safe to share."""
+    if not inspect(session.get_bind()).has_table("accounts"):
+        return None
+    family = session.exec(select(Account.id).where(Account.is_admin == False)).first()
+    if family is None:
+        return None
+    return settings.multi_family_problem()
 
 
 def ensure_learner_mastery(session: Session, learner_id: str) -> None:
@@ -97,15 +111,22 @@ def seed_database(session: Session) -> int:
     else:
         for acc in accounts:
             if acc.id == DEFAULT_ACCOUNT_ID:
-                # Keep the bootstrap admin account synced with .env credentials on startup.
+                # Keep the bootstrap admin account synced with .env credentials on startup,
+                # and sign out existing sessions when a credential changes.
                 if not acc.password_hash or not verify_secret(
                     settings.effective_app_password, acc.password_hash
                 ):
                     acc.password_hash = hash_secret(settings.effective_app_password)
+                    session.exec(delete(UserSession).where(UserSession.account_id == acc.id))
                 if not acc.parent_pin_hash or not verify_secret(
                     settings.parent_pin.strip(), acc.parent_pin_hash
                 ):
                     acc.parent_pin_hash = hash_secret(settings.parent_pin.strip())
+                    session.exec(
+                        delete(UserSession).where(
+                            UserSession.account_id == acc.id, UserSession.kind == "parent"
+                        )
+                    )
                 if acc.email != settings.effective_admin_email:
                     conflict = session.exec(
                         select(Account).where(
@@ -115,6 +136,13 @@ def seed_database(session: Session) -> int:
                     ).first()
                     if conflict is None:
                         acc.email = settings.effective_admin_email
+                    else:
+                        logger.warning(
+                            "ADMIN_EMAIL %s already belongs to another family; the admin still "
+                            "signs in as %s. Choose a different ADMIN_EMAIL.",
+                            settings.effective_admin_email,
+                            acc.email,
+                        )
 
     # Ensure every account has at least one learner profile and full mastery rows.
     for acc in accounts:

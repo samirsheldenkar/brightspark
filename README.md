@@ -36,8 +36,13 @@ No source code or build tools are needed on the target server—just Docker and 
 1. On the server, create a directory with `docker-compose.prod.yml` and a `.env` file:
    ```env
    PARENT_PIN=your-private-pin
-   # Optional: separate learner sign-in password (if blank, the login page accepts PARENT_PIN)
+   # Optional for one family: separate sign-in password (if blank, the login page accepts PARENT_PIN).
+   # Required (and different from PARENT_PIN) before inviting other families.
    APP_PASSWORD=your-learner-passcode
+   # Required before creating family invite codes: the admin's sign-in email
+   # ADMIN_EMAIL=you@example.com
+   # Behind a reverse proxy: trust its X-Forwarded-For so sign-in lockouts are per user, not per proxy
+   # TRUSTED_PROXIES=172.16.0.0/12
    # Optional: require a username alongside the password on the login page
    # APP_USERNAME=family
    # Optional: set to 0.0.0.0 to reach from other devices on your LAN (or leave 127.0.0.1 behind a reverse proxy)

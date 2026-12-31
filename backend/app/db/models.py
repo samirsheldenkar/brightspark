@@ -54,6 +54,7 @@ class UserSession(SQLModel, table=True):
     account_id: str = Field(foreign_key="accounts.id", index=True)
     active_learner_id: str | None = Field(default=None, foreign_key="learners.id")
     kind: str = Field(default="app", index=True)  # "app" | "parent"
+    app_session_hash: str | None = Field(default=None, index=True)
     expires_at: datetime = Field(index=True)
     created_at: datetime = Field(default_factory=utc_now)
 

@@ -8,10 +8,10 @@ from sqlmodel import Session
 
 from app.config import settings
 from app.db.database import engine, run_migrations
-from app.db.seed import seed_database
+from app.db.seed import multi_family_startup_problem, seed_database
 from app.generators import list_generators  # ensures all generators are registered
 from app.routers import auth, chat, health, parent, sessions
-from app.security import PinGuard, SlidingWindowLimiter
+from app.security import LoginThrottle, PinGuard, SlidingWindowLimiter
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -30,6 +30,9 @@ async def lifespan(_app: FastAPI):
     run_migrations()
     _ = list_generators()
     with Session(engine) as db:
+        problem = multi_family_startup_problem(db)
+        if problem:
+            raise RuntimeError(f"Refusing to start: {problem}")
         seed_database(db)
     yield
 
@@ -47,8 +50,10 @@ def create_app() -> FastAPI:
         max_failures=settings.parent_pin_max_failures,
         lockout_seconds=settings.parent_pin_lockout_seconds,
     )
-    application.state.app_login_guard = PinGuard(
-        max_failures=settings.app_login_max_failures,
+    application.state.app_login_guard = LoginThrottle(
+        pair_max=settings.app_login_max_failures,
+        ip_max=settings.app_login_ip_max_failures,
+        identifier_max=settings.app_login_account_max_failures,
         lockout_seconds=settings.app_login_lockout_seconds,
     )
 

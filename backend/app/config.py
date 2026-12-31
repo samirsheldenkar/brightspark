@@ -26,7 +26,11 @@ class Settings(BaseSettings):
     admin_email: str = ""
     app_session_ttl_seconds: int = 7 * 24 * 60 * 60
     app_login_max_failures: int = 5
+    app_login_ip_max_failures: int = 30
+    app_login_account_max_failures: int = 50
     app_login_lockout_seconds: int = 15 * 60
+    trusted_proxies: str = ""
+    session_cookie_secure: bool | None = None
     chat_rate_limit_per_minute: int = 20
     frontend_dist_dir: str = str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
 
@@ -38,6 +42,10 @@ class Settings(BaseSettings):
     def effective_admin_email(self) -> str:
         raw = (self.admin_email or self.app_username or "").strip().lower()
         return raw or "admin@brightspark.local"
+
+    @property
+    def admin_email_configured(self) -> bool:
+        return bool((self.admin_email or self.app_username or "").strip())
 
     @property
     def effective_app_password(self) -> str:
@@ -59,6 +67,15 @@ class Settings(BaseSettings):
             return "APP_PASSWORD uses a well-known default. Choose a private password in .env."
         if len(raw) < 3:
             return "APP_PASSWORD must be at least 3 characters."
+        return None
+
+    def multi_family_problem(self) -> str | None:
+        """Why this install must not host other families yet, or None if it may."""
+        if not self.admin_email_configured:
+            return "Set ADMIN_EMAIL in .env so the admin account has a known sign-in email."
+        raw = (self.app_password or "").strip()
+        if not raw or raw == (self.parent_pin or "").strip():
+            return "Set APP_PASSWORD in .env to a sign-in password that differs from PARENT_PIN."
         return None
 
 

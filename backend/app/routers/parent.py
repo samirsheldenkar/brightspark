@@ -30,6 +30,7 @@ from app.deps import (
     list_account_learners,
     require_auth_context,
     require_parent_context,
+    revoke_account_sessions,
     revoke_user_session,
 )
 from app.generators import get_distractor_label
@@ -38,6 +39,8 @@ from app.routers.sessions import build_session_response
 from app.schemas.api import (
     AttemptReplayResponse,
     AttemptSummary,
+    ChangePasswordRequest,
+    ChangePinRequest,
     CreateInviteRequest,
     CreateLearnerRequest,
     InviteDTO,
@@ -51,7 +54,16 @@ from app.schemas.api import (
     UpdateLearnerRequest,
     UpdateSettingsRequest,
 )
-from app.security import client_key, generate_invite_code, raise_too_many, verify_secret
+from app.security import (
+    client_key,
+    generate_invite_code,
+    hash_secret,
+    hash_token,
+    password_problem,
+    pin_problem,
+    raise_too_many,
+    verify_secret,
+)
 
 router = APIRouter(prefix="/api/parent", tags=["parent"])
 
@@ -96,6 +108,7 @@ def verify_pin(
         account_id=ctx.account.id,
         kind="parent",
         ttl_seconds=settings.parent_token_ttl_seconds,
+        app_session_hash=ctx.user_session.token_hash,
     )
     return ParentVerifyResponse(
         verified=True, token=token, expires_in=settings.parent_token_ttl_seconds
@@ -471,6 +484,9 @@ def create_invite(
     ctx, _ = parent_ctx
     if not ctx.account.is_admin:
         raise HTTPException(status_code=403, detail="Only admin accounts can create invite codes.")
+    problem = settings.multi_family_problem()
+    if problem:
+        raise HTTPException(status_code=409, detail=f"Before inviting families: {problem}")
     now = utc_now()
     code = generate_invite_code()
     while db.get(Invite, code) is not None:
@@ -506,3 +522,77 @@ def delete_invite(
     db.delete(inv)
     db.commit()
     return {"revoked": inv.code}
+
+
+# ---------------- ACCOUNT CREDENTIALS ----------------
+
+
+def _check_current_secret(
+    request: Request, ctx: AuthContext, candidate: str, stored_hash: str, label: str
+) -> None:
+    guard = request.app.state.pin_guard
+    key = f"{ctx.account.id}:{client_key(request)}"
+    wait = guard.retry_after(key)
+    if wait is not None:
+        raise_too_many(wait, f"Too many wrong attempts. Try again in {int(wait // 60) + 1} minute(s).")
+    if not verify_secret(candidate.strip(), stored_hash):
+        guard.record_failure(key)
+        # 400, not 401: the dashboard treats 401 as an expired parent session and locks itself.
+        raise HTTPException(status_code=400, detail=f"Your current {label} is incorrect.")
+    guard.record_success(key)
+
+
+def _reject_admin_credential_change(ctx: AuthContext) -> None:
+    if ctx.account.is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="The admin password and PIN are set in .env (APP_PASSWORD, PARENT_PIN).",
+        )
+
+
+@router.post("/account/password")
+def change_password(
+    req: ChangePasswordRequest,
+    request: Request,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> dict:
+    ctx, raw_parent_token = parent_ctx
+    _reject_admin_credential_change(ctx)
+    _check_current_secret(request, ctx, req.current_password, ctx.account.password_hash, "password")
+    new_pw = req.new_password.strip()
+    problem = password_problem(new_pw)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
+    ctx.account.password_hash = hash_secret(new_pw)
+    db.add(ctx.account)
+    db.commit()
+    revoke_account_sessions(
+        db,
+        ctx.account.id,
+        keep_hashes=(ctx.user_session.token_hash, hash_token(raw_parent_token)),
+    )
+    return {"changed": "password"}
+
+
+@router.post("/account/pin")
+def change_pin(
+    req: ChangePinRequest,
+    request: Request,
+    parent_ctx: tuple[AuthContext, str] = Depends(require_parent_context),
+    db: Session = Depends(get_session),
+) -> dict:
+    ctx, raw_parent_token = parent_ctx
+    _reject_admin_credential_change(ctx)
+    _check_current_secret(request, ctx, req.current_pin, ctx.account.parent_pin_hash, "PIN")
+    new_pin = req.new_pin.strip()
+    problem = pin_problem(new_pin)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
+    ctx.account.parent_pin_hash = hash_secret(new_pin)
+    db.add(ctx.account)
+    db.commit()
+    revoke_account_sessions(
+        db, ctx.account.id, kinds=("parent",), keep_hashes=(hash_token(raw_parent_token),)
+    )
+    return {"changed": "pin"}

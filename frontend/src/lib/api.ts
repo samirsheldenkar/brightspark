@@ -223,6 +223,20 @@ export const api = {
       }
     ),
 
+  changePassword: (token: string, currentPassword: string, newPassword: string) =>
+    request<{ changed: string }>("/api/parent/account/password", {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }),
+
+  changePin: (token: string, currentPin: string, newPin: string) =>
+    request<{ changed: string }>("/api/parent/account/pin", {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify({ current_pin: currentPin, new_pin: newPin }),
+    }),
+
   listInvites: (token: string) =>
     request<InviteDTO[]>("/api/parent/invites", {
       headers: bearer(token),

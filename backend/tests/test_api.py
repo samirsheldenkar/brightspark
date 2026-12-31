@@ -769,15 +769,15 @@ def test_app_login_gate_lockout_separate_credentials_and_logout(client: TestClie
     # Wrong username fails
     assert client.post("/api/auth/login", json={"username": "other", "password": "spark-9942"}).status_code == 401
 
-    # 3 more wrong attempts hit the 5-failure lockout
-    for _ in range(3):
+    # 4 more wrong attempts for this username hit the 5-failure lockout
+    for _ in range(4):
         assert client.post("/api/auth/login", json={"username": "family", "password": "wrong"}).status_code == 401
     locked = client.post("/api/auth/login", json={"username": "family", "password": "spark-9942"})
     assert locked.status_code == 429
     assert int(locked.headers["Retry-After"]) >= 1
 
     # Reset lockout and verify successful login + cookie + logout
-    client.app.state.app_login_guard.record_success("testclient")
+    client.app.state.app_login_guard.record_success("testclient", "family")
     ok = client.post("/api/auth/login", json={"username": "family", "password": "spark-9942"})
     assert ok.status_code == 200
     assert ok.json()["authenticated"] is True

@@ -3,9 +3,10 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func, update
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.config import INSECURE_APP_PASSWORDS, INSECURE_PARENT_PINS, settings
+from app.config import settings
 from app.db.database import get_session
 from app.db.models import Account, Invite, Learner, utc_now
 from app.db.seed import ensure_learner_mastery
@@ -29,18 +30,25 @@ from app.schemas.api import (
     RegisterRequest,
     SelectLearnerRequest,
 )
-from app.security import client_key, hash_secret, raise_too_many, verify_secret
+from app.security import (
+    burn_secret_check,
+    client_key,
+    hash_secret,
+    password_problem,
+    pin_problem,
+    raise_too_many,
+    request_is_https,
+    verify_secret,
+)
 
 router = APIRouter(prefix="/api", tags=["auth"])
+
+REGISTER_THROTTLE_ID = "@register"
+EMAIL_TAKEN = "An account with that email already exists."
 
 
 def _ensure_utc(dt: datetime) -> datetime:
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
-
-
-def _is_https(request: Request) -> bool:
-    proto = request.headers.get("x-forwarded-proto", "")
-    return request.url.scheme == "https" or proto.split(",")[0].strip().lower() == "https"
 
 
 def _set_session_cookie(request: Request, response: Response, raw_token: str) -> None:
@@ -50,7 +58,7 @@ def _set_session_cookie(request: Request, response: Response, raw_token: str) ->
         max_age=settings.app_session_ttl_seconds,
         httponly=True,
         samesite="lax",
-        secure=_is_https(request),
+        secure=request_is_https(request),
         path="/",
     )
 
@@ -85,15 +93,15 @@ def login(
     response: Response,
     db: Session = Depends(get_session),
 ) -> LoginResponse:
-    guard = request.app.state.app_login_guard
-    key = client_key(request)
-    wait = guard.retry_after(key)
+    throttle = request.app.state.app_login_guard
+    ip = client_key(request)
+    identifier = (req.email or req.username or "").strip().lower()
+    wait = throttle.retry_after(ip, identifier)
     if wait is not None:
         raise_too_many(
             wait, f"Too many wrong sign-in attempts. Try again in {int(wait // 60) + 1} minute(s)."
         )
 
-    identifier = (req.email or req.username or "").strip().lower()
     account: Account | None = None
     if identifier:
         account = db.exec(select(Account).where(Account.email == identifier)).first()
@@ -102,11 +110,14 @@ def login(
         if len(accounts) == 1:
             account = accounts[0]
 
-    if account is None or not verify_secret(req.password.strip(), account.password_hash):
-        guard.record_failure(key)
+    password = req.password.strip()
+    if account is None:
+        burn_secret_check(password)
+    if account is None or not verify_secret(password, account.password_hash):
+        throttle.record_failure(ip, identifier)
         raise HTTPException(status_code=401, detail="Incorrect sign-in details.")
 
-    guard.record_success(key)
+    throttle.record_success(ip, identifier)
     learners = list_account_learners(db, account.id)
     active_learner_id = learners[0].id if learners else None
     raw_token = create_user_session(
@@ -133,12 +144,18 @@ def register_with_invite(
     response: Response,
     db: Session = Depends(get_session),
 ) -> LoginResponse:
-    guard = request.app.state.app_login_guard
-    key = client_key(request)
-    wait = guard.retry_after(key)
+    throttle = request.app.state.app_login_guard
+    ip = client_key(request)
+    wait = throttle.retry_after(ip, REGISTER_THROTTLE_ID)
     if wait is not None:
         raise_too_many(
             wait, f"Too many attempts. Try again in {int(wait // 60) + 1} minute(s)."
+        )
+
+    if settings.multi_family_problem() is not None:
+        raise HTTPException(
+            status_code=503,
+            detail="Registration is not available right now. Ask the person who invited you.",
         )
 
     email = req.email.strip().lower()
@@ -146,34 +163,31 @@ def register_with_invite(
         raise HTTPException(status_code=400, detail="Please enter a valid email address.")
 
     pw = req.password.strip()
-    if len(pw) < 6 or pw.lower() in INSECURE_APP_PASSWORDS:
-        raise HTTPException(
-            status_code=400,
-            detail="Choose a stronger password (at least 6 characters, not a common default).",
-        )
+    problem = password_problem(pw)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
 
     pin = req.parent_pin.strip()
-    if len(pin) < 4 or pin in INSECURE_PARENT_PINS:
-        raise HTTPException(
-            status_code=400,
-            detail="Choose a private Parent PIN (at least 4 characters, not 1234 or 0000).",
-        )
+    problem = pin_problem(pin)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
 
     code = req.invite_code.strip().upper()
     invite = db.get(Invite, code)
     now = utc_now()
     if invite is None:
-        guard.record_failure(key)
+        throttle.record_failure(ip, REGISTER_THROTTLE_ID)
         raise HTTPException(status_code=400, detail="Invalid or expired invite code.")
     if invite.expires_at is not None and _ensure_utc(invite.expires_at) <= now:
-        guard.record_failure(key)
+        throttle.record_failure(ip, REGISTER_THROTTLE_ID)
         raise HTTPException(status_code=400, detail="This invite code has expired.")
     if invite.uses_count >= invite.max_uses:
-        guard.record_failure(key)
+        throttle.record_failure(ip, REGISTER_THROTTLE_ID)
         raise HTTPException(status_code=400, detail="This invite code has already been used.")
 
     if db.exec(select(Account).where(Account.email == email)).first() is not None:
-        raise HTTPException(status_code=409, detail="An account with that email already exists.")
+        throttle.record_failure(ip, REGISTER_THROTTLE_ID)
+        raise HTTPException(status_code=409, detail=EMAIL_TAKEN)
 
     # Atomically claim one invite slot
     claimed = db.execute(
@@ -185,36 +199,42 @@ def register_with_invite(
         db.rollback()
         raise HTTPException(status_code=400, detail="This invite code has already been used.")
 
-    account = Account(
-        id=str(uuid.uuid4()),
-        email=email,
-        display_name=req.display_name.strip() or "Family Account",
-        password_hash=hash_secret(pw),
-        parent_pin_hash=hash_secret(pin),
-        is_admin=False,
-        created_at=now,
-    )
-    db.add(account)
-    db.flush()
+    try:
+        account = Account(
+            id=str(uuid.uuid4()),
+            email=email,
+            display_name=req.display_name.strip() or "Family Account",
+            password_hash=hash_secret(pw),
+            parent_pin_hash=hash_secret(pin),
+            is_admin=False,
+            created_at=now,
+        )
+        db.add(account)
+        db.flush()
 
-    inv_row = db.get(Invite, code)
-    if inv_row is not None:
-        inv_row.used_by_account_id = account.id
+        inv_row = db.get(Invite, code)
+        if inv_row is not None:
+            inv_row.used_by_account_id = account.id
 
-    learner = Learner(
-        id=str(uuid.uuid4()),
-        account_id=account.id,
-        name=req.learner_name.strip() or "Learner 1",
-        avatar_color=req.avatar_color,
-        created_at=now,
-        updated_at=now,
-    )
-    db.add(learner)
-    db.flush()
-    ensure_learner_mastery(db, learner.id)
-    db.commit()
+        learner = Learner(
+            id=str(uuid.uuid4()),
+            account_id=account.id,
+            name=req.learner_name.strip() or "Learner 1",
+            avatar_color=req.avatar_color,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(learner)
+        db.flush()
+        ensure_learner_mastery(db, learner.id)
+        db.commit()
+    except IntegrityError:
+        # A concurrent registration took the same email between the check above and the insert;
+        # rolling back also releases the claimed invite slot.
+        db.rollback()
+        raise HTTPException(status_code=409, detail=EMAIL_TAKEN) from None
 
-    guard.record_success(key)
+    throttle.record_success(ip, REGISTER_THROTTLE_ID)
     raw_token = create_user_session(
         db,
         account_id=account.id,

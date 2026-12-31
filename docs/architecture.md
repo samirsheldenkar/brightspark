@@ -114,6 +114,7 @@ SQLite runs in **WAL mode** with foreign keys enforced. Schema changes are manag
 - `0002_hints_given.py` — Adds `pending_questions.hints_given` for server-enforced progressive hint unlocking
 - `0003_session_skill_filter.py` — Adds `sessions.skill_filter` for single-skill sessions and MTC lock
 - `0004_session_preset.py` — Adds `sessions.preset` (`"standard" | "mtc"`) for statutory 6-second MTC enforcement
+- `0006_parent_token_binding.py` — Adds `user_sessions.app_session_hash` so each Parent Dashboard token is bound to the app session that unlocked it (signing out ends both); drops unbound legacy parent tokens
 - `0005_multi_user_accounts.py` — Multi-family beta schema: creates `accounts`, `invites`, `learners`, and `user_sessions`; moves per-child preferences off singleton `learner_settings` onto `learners`; adds `learner_id` ownership to `sessions`, `attempts`, and composite PK `(learner_id, skill_id)` on `skill_mastery`, losslessly preserving existing single-user data under the bootstrap admin account & default learner.
 
 ### Entity-Relationship Overview
@@ -287,11 +288,13 @@ $$\text{mastery}_{\text{new}} = \text{clamp}_{[0, 1]}\bigl(0.75 \cdot \text{mast
 
 1. **Multi-Account Two-Layer Authentication & Tenant Isolation (`backend/app/deps.py`, `backend/app/security.py`):**
    - **Per-Family Accounts & Password Hashing:** Passwords and Parent PINs are stored as salted `scrypt` hashes (`hashlib.scrypt`, `n=16384, r=8, p=1`) in `accounts`. On startup, `seed_database()` bootstraps and keeps the owner's admin account synced with `.env` (`ADMIN_EMAIL` / `APP_USERNAME`, `APP_PASSWORD`, `PARENT_PIN`), while additional families register via admin-issued invite codes (`SPARK-XXXX-XXXX`, atomically claimed via `UPDATE invites ... WHERE uses_count < max_uses`).
-   - **Persistent DB Sessions (`user_sessions`):** Both the `HttpOnly; SameSite=Lax` app cookie (`brightspark_session`, automatically `Secure` over HTTPS / `X-Forwarded-Proto: https`) and Parent Dashboard Bearer tokens are stored as SHA-256 hashes in `user_sessions` so logins survive restarts and can be revoked server-side. App sessions also store `active_learner_id` for seamless sibling switching.
-   - **Strict Ownership & Cross-Tenant Isolation:** Every protected route depends on `require_auth_context` or `require_parent_context` (which additionally asserts the Parent Bearer token belongs to the same `account_id` as the app session cookie). All learner, session, attempt, mastery, and chat queries filter by `account_id` / owned `learner_id`, returning `404` on cross-tenant IDs (IDOR prevention).
+   - **Persistent DB Sessions (`user_sessions`):** Both the `HttpOnly; SameSite=Lax` app cookie (`brightspark_session`, `Secure` over HTTPS, via `X-Forwarded-Proto` from a trusted proxy, or forced with `SESSION_COOKIE_SECURE`) and Parent Dashboard Bearer tokens are stored as SHA-256 hashes in `user_sessions` so logins survive restarts and can be revoked server-side. Each parent token records the hash of the app session that unlocked it (`app_session_hash`) and is rejected with any other cookie; signing out deletes both. App sessions also store `active_learner_id` for seamless sibling switching.
+   - **Multi-Family Preconditions:** Invite codes can only be created (and registration only succeeds) once `ADMIN_EMAIL` is set and `APP_PASSWORD` is set and differs from `PARENT_PIN`. If invited families exist without that, the server refuses to start. The admin's password and PIN always come from `.env`; when `seed_database()` detects they changed it signs out the admin's existing sessions. Families change their own password and PIN in the Parent Dashboard (`/api/parent/account/password`, `/api/parent/account/pin`), which signs out their other sessions.
+   - **Strict Ownership & Cross-Tenant Isolation:** Every protected route depends on `require_auth_context` or `require_parent_context` (which additionally asserts the Parent Bearer token belongs to the same `account_id` as the app session cookie). All learner, session, attempt, mastery, and chat queries filter by `account_id` / owned `learner_id`, returning `404` on cross-tenant IDs (IDOR prevention). Practice session and tutor endpoints additionally require the session to belong to the currently selected learner, so siblings cannot grade or end each other's sessions.
 2. **Brute-Force & Rate Protection (`backend/app/security.py`):**
-   - Separate `PinGuard` instances for App Login and Parent PIN (5 failures → 15-minute lockout returning `429` + `Retry-After`).
-   - Constant-time credential checks via `hmac.compare_digest`.
+   - App sign-in uses `LoginThrottle`: 5 failures per email + client IP, 30 per client IP, and 50 per email across all IPs, each giving a 15-minute lockout (`429` + `Retry-After`). A successful sign-in only clears the email + IP counter. Parent PIN checks use a `PinGuard` keyed by account + client IP (5 failures).
+   - The client IP comes from `X-Forwarded-For` only when the direct peer is listed in `TRUSTED_PROXIES`; otherwise the socket peer address is used.
+   - Constant-time credential checks via `hmac.compare_digest`; sign-in with an unknown email still runs a scrypt check so response time does not reveal which emails have accounts.
    - Sliding-window rate limiter on `/api/chat` (default 20 requests/min/client).
 3. **HTTP Security Headers (`main.py`):**
    - Applied outermost (including on `401` responses): `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, and strict `Content-Security-Policy` (`default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'`).
@@ -352,8 +355,10 @@ All `/api/*` endpoints require a valid `brightspark_session` cookie except `/api
 | `PATCH` | `/api/parent/learners/{id}` | App session + Parent Bearer | Rename child, change avatar colour, or update per-child settings |
 | `DELETE` | `/api/parent/learners/{id}` | App session + Parent Bearer | Cascade-delete a child profile and its data (blocks deleting the last remaining learner) |
 | `GET` | `/api/parent/invites` | App session + Admin Parent Bearer | List invite codes generated by the admin account (`403` for non-admins) |
-| `POST` | `/api/parent/invites` | App session + Admin Parent Bearer | Generate a new `SPARK-XXXX-XXXX` family invite code (`note`, `max_uses`, `expires_days`) |
+| `POST` | `/api/parent/invites` | App session + Admin Parent Bearer | Generate a new `SPARK-XXXX-XXXX` family invite code (`note`, `max_uses`, `expires_days`); `409` until `ADMIN_EMAIL` and a separate `APP_PASSWORD` are configured |
 | `DELETE` | `/api/parent/invites/{code}` | App session + Admin Parent Bearer | Revoke an invite code |
+| `POST` | `/api/parent/account/password` | App session + Parent Bearer | Change the family's sign-in password (`current_password`, `new_password`); signs out other sessions. `403` for the admin (set in `.env`) |
+| `POST` | `/api/parent/account/pin` | App session + Parent Bearer | Change the family's Parent PIN (`current_pin`, `new_pin`); ends other parent sessions. `403` for the admin |
 
 ---
 
@@ -375,9 +380,11 @@ All `/api/*` endpoints require a valid `brightspark_session` cookie except `/api
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `PARENT_PIN` | **Yes** | *(none)* | Private 4+ char PIN for Parent Dashboard (refuses weak defaults) |
-| `APP_PASSWORD` | No | Falls back to `PARENT_PIN` | Separate 3+ char sign-in passcode for learners |
+| `APP_PASSWORD` | For multi-family | Falls back to `PARENT_PIN` | Admin sign-in password (3+ chars). Must be set and differ from `PARENT_PIN` before inviting families |
 | `APP_USERNAME` | No | `""` | If set, login page requires both email/username and password |
-| `ADMIN_EMAIL` | No | `APP_USERNAME` or `admin@brightspark.local` | Bootstrap admin account email for multi-family beta |
+| `ADMIN_EMAIL` | For multi-family | `APP_USERNAME` or `admin@brightspark.local` | Admin sign-in email; required before creating invite codes |
+| `TRUSTED_PROXIES` | Behind a proxy | `""` | Comma-separated proxy IPs/CIDRs whose `X-Forwarded-For`/`X-Forwarded-Proto` are trusted |
+| `SESSION_COOKIE_SECURE` | No | auto | Force the session cookie's `Secure` flag (`true`/`false`) |
 | `DATABASE_URL` | No | `sqlite:///./data/brightspark.db` | SQLite path (`/data/brightspark.db` in Docker) |
 | `BRIGHTSPARK_BIND_HOST` | No | `127.0.0.1` | Host bind IP (`0.0.0.0` for Colima VM or LAN access) |
 | `BRIGHTSPARK_PORT` | No | `8000` | Host port in `docker-compose.prod.yml` |

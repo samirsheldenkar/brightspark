@@ -5,7 +5,7 @@ from sqlmodel import Session
 from app.agents.orchestrator import TutorAccess, stream_tutor_response
 from app.db.database import get_session
 from app.db.models import PendingQuestion
-from app.deps import AuthContext, get_owned_session_or_404, require_auth_context
+from app.deps import AuthContext, get_learner_session_or_404, require_auth_context
 from app.routers.sessions import question_attempts
 from app.schemas.api import ChatRequest
 from app.security import client_key, raise_too_many
@@ -26,7 +26,7 @@ def tutor_chat(
     if wait is not None:
         raise_too_many(wait, "The tutor needs a short break. Try again in a minute.")
 
-    ps = get_owned_session_or_404(db, req.session_id, ctx.account.id)
+    ps = get_learner_session_or_404(db, req.session_id, ctx)
     if ps.ended_at is None and ps.mode in ("sprint", "mock"):
         raise HTTPException(status_code=403, detail="The tutor is not available during timed sessions.")
 

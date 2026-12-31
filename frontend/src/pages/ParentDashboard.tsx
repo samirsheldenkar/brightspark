@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Copy,
   Eye,
+  KeyRound,
   Lock,
   LogOut,
   Pencil,
@@ -108,6 +109,13 @@ export function ParentDashboard({ onLearnersChanged }: ParentDashboardProps) {
   const [inviteExpiresDays, setInviteExpiresDays] = useState<string>("14");
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Account security forms
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [savingCredential, setSavingCredential] = useState(false);
 
   // Native <dialog> refs for Replay, Reset Confirmation, and Delete Child Confirmation
   const replayDialogRef = useRef<HTMLDialogElement>(null);
@@ -340,6 +348,37 @@ export function ParentDashboard({ onLearnersChanged }: ParentDashboardProps) {
     }
   };
 
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token || savingCredential) return;
+    setSavingCredential(true);
+    try {
+      await api.changePassword(token, currentPassword, newPassword.trim());
+      setCurrentPassword("");
+      setNewPassword("");
+      flashStatus("Password updated. Other devices have been signed out.");
+    } catch (err) {
+      handleActionError(err, "Could not change the password.");
+    } finally {
+      setSavingCredential(false);
+    }
+  };
+
+  const handleChangePin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token || savingCredential) return;
+    setSavingCredential(true);
+    try {
+      await api.changePin(token, currentPin, newPin.trim());
+      setCurrentPin("");
+      setNewPin("");
+      flashStatus("Parent PIN updated.");
+    } catch (err) {
+      handleActionError(err, "Could not change the PIN.");
+    } finally {
+      setSavingCredential(false);
+    }
+  };
   const handleCopyInvite = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -936,6 +975,121 @@ export function ParentDashboard({ onLearnersChanged }: ParentDashboardProps) {
               )}
             </section>
 
+            {/* Account Security: change password and Parent PIN */}
+            <section
+              aria-labelledby="security-heading"
+              className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5"
+            >
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-slate-600" aria-hidden="true" />
+                <div>
+                  <h2 id="security-heading" className="text-lg font-extrabold text-slate-900">
+                    Account Security
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {overview.account.is_admin
+                      ? "The admin sign-in password and Parent PIN are set in the server's .env file (APP_PASSWORD and PARENT_PIN)."
+                      : "Changing your password signs out your other devices. Changing your PIN locks the Parent Dashboard on other devices."}
+                  </p>
+                </div>
+              </div>
+
+              {!overview.account.is_admin && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <form
+                    onSubmit={handleChangePassword}
+                    className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 space-y-3"
+                  >
+                    <h3 className="text-sm font-extrabold text-slate-800">Change sign-in password</h3>
+                    <div className="space-y-1">
+                      <label htmlFor="current-password" className="block text-xs font-bold uppercase text-slate-600">
+                        Current password
+                      </label>
+                      <input
+                        id="current-password"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        maxLength={128}
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="new-password" className="block text-xs font-bold uppercase text-slate-600">
+                        New password (6+ characters)
+                      </label>
+                      <input
+                        id="new-password"
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={6}
+                        maxLength={128}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingCredential || !currentPassword || newPassword.trim().length < 6}
+                      className="min-h-[42px] rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      Update Password
+                    </button>
+                  </form>
+
+                  <form
+                    onSubmit={handleChangePin}
+                    className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 space-y-3"
+                  >
+                    <h3 className="text-sm font-extrabold text-slate-800">Change Parent PIN</h3>
+                    <div className="space-y-1">
+                      <label htmlFor="current-pin" className="block text-xs font-bold uppercase text-slate-600">
+                        Current PIN
+                      </label>
+                      <input
+                        id="current-pin"
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        required
+                        maxLength={64}
+                        value={currentPin}
+                        onChange={(e) => setCurrentPin(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="new-pin" className="block text-xs font-bold uppercase text-slate-600">
+                        New PIN (4+ characters)
+                      </label>
+                      <input
+                        id="new-pin"
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        required
+                        minLength={4}
+                        maxLength={64}
+                        value={newPin}
+                        onChange={(e) => setNewPin(e.target.value)}
+                        className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingCredential || !currentPin || newPin.trim().length < 4}
+                      className="min-h-[42px] rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      Update PIN
+                    </button>
+                  </form>
+                </div>
+              )}
+            </section>
             {/* Admin-only Family Invite Codes */}
             {overview.account.is_admin && (
               <section
